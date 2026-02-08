@@ -15,8 +15,23 @@
 set -euo pipefail
 
 # Configuration
-MODEL_REPO="LibraxisAI/whisper-large-v3-turbo-mlx-q8"
-MODEL_NAME="whisper-large-v3-turbo-mlx-q8"
+DEFAULT_REPO="LibraxisAI/whisper-large-v3-turbo-mlx-q8"
+MODEL_REPO="${CODESCRIBE_EMBED_MODEL:-$DEFAULT_REPO}"
+
+# If CODESCRIBE_EMBED_MODEL points to a local path, skip download.
+if [[ -n "${CODESCRIBE_EMBED_MODEL:-}" ]] && [[ -d "${CODESCRIBE_EMBED_MODEL}" ]]; then
+    if [[ -f "${CODESCRIBE_EMBED_MODEL}/config.json" ]]; then
+        echo "✓ Whisper model found at ${CODESCRIBE_EMBED_MODEL} (local path). Skipping download."
+        exit 0
+    fi
+fi
+
+# If override isn't an HF repo, fall back to default repo.
+if [[ "$MODEL_REPO" != */* ]]; then
+    MODEL_REPO="$DEFAULT_REPO"
+fi
+
+MODEL_NAME="${MODEL_REPO##*/}"
 
 echo "═══════════════════════════════════════════════════════════"
 echo "  CodeScribe Model Download"
