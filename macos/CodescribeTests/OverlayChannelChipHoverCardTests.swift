@@ -463,10 +463,11 @@ final class OverlayChannelChipHoverCardTests: XCTestCase {
       symbol: "arrow.down.left")
     let size = OverlayChannelChipHoverCard.size(lines: long)
     XCTAssertEqual(size.width, ceiling, "a long preview takes the card to the ceiling, no further")
-    let oneLine = OverlayChannelChipHoverCard.oneLine(OverlayChannelChipHoverCard.font(long[3]))
+    let oneLineHeight = OverlayChannelChipHoverCard.oneLine(
+      OverlayChannelChipHoverCard.font(long[3]))
     XCTAssertEqual(
       OverlayChannelChipHoverCard.height(long[3], within: size.width - 20),
-      CGFloat(OverlayChannelChipHoverCard.replyPreviewLineLimit) * oneLine,
+      CGFloat(OverlayChannelChipHoverCard.replyPreviewLineLimit) * oneLineHeight,
       "the preview has room for three measured lines")
     XCTAssertGreaterThan(
       size.height, OverlayChannelChipHoverCard.size(lines: Self.brunoLines).height,
