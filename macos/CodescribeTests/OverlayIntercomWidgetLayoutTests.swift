@@ -174,7 +174,8 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
       let bodyHeight =
         bodyLineCount * (type.lineHeight + Layout.compactPreviewBodyLineSpacing)
         - Layout.compactPreviewBodyLineSpacing
-      let minimumPreviewHeight = row + Layout.contextStripHeight(scale: scale)
+      let minimumPreviewHeight =
+        row + Layout.contextStripHeight(scale: scale)
         + bodyHeight + 2 * Layout.compactPreviewVerticalPadding
         + Layout.compactPreviewSpacing
       let beforeInline = minimumPreviewHeight - 0.5
@@ -236,7 +237,8 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
     let bodyHeight =
       bodyLineCount * (type.lineHeight + Layout.compactPreviewBodyLineSpacing)
       - Layout.compactPreviewBodyLineSpacing
-    let inlineThreshold = Layout.controlHeight(scale: 1) + Layout.contextStripHeight(scale: 1)
+    let inlineThreshold =
+      Layout.controlHeight(scale: 1) + Layout.contextStripHeight(scale: 1)
       + bodyHeight + type.metadataLineHeight
       + 2 * Layout.compactPreviewVerticalPadding + Layout.compactPreviewSpacing
     let cardHeight = inlineThreshold - 0.5
