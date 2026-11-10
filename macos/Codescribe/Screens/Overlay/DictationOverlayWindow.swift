@@ -1692,7 +1692,7 @@ enum DictationOverlayWindow {
   static let brandWordWidth: CGFloat = {
     let font = NSFont.systemFont(ofSize: miniWordSize, weight: .bold)
     return ceil(
-      ("codescribe" as NSString).size(withAttributes: [.font: font, .kern: miniWordTracking])
+      ("x9bus" as NSString).size(withAttributes: [.font: font, .kern: miniWordTracking])
         .width) + 1
   }()
 

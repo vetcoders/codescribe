@@ -1734,7 +1734,8 @@ private struct OverlayIntercomHeader: View {
       Menu {
         intercomMenuActions(broadcast: broadcast, inbox: inbox)
       } label: {
-        OverlayIntercomDotsGlyph(scale: scale)
+        Image(systemName: "circle.grid.2x2.fill")
+          .csFont(round(10 * scale), .semibold)
           .rotationEffect(.degrees(isMenuHovered ? 180 : 0))
           .scaleEffect(isMenuHovered ? 0.88 : 1.0)
           .animation(.easeInOut(duration: 0.5), value: isMenuHovered)

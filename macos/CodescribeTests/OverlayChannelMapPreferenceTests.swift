@@ -164,7 +164,7 @@ final class OverlayChannelMapPreferenceTests: XCTestCase {
     let font = NSFont.systemFont(ofSize: W.miniWordSize, weight: .bold)
     let word =
       ceil(
-        ("codescribe" as NSString).size(withAttributes: [.font: font, .kern: W.miniWordTracking])
+        ("x9bus" as NSString).size(withAttributes: [.font: font, .kern: W.miniWordTracking])
           .width) + 1
     let row = W.miniFloorWidth + W.miniBrandGap + word
     XCTAssertEqual(W.miniBrandWidth, ceil(row))

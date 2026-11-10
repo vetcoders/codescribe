@@ -553,7 +553,7 @@ struct Wordmark<Dot: View>: View {
     HStack(spacing: spacing) {
       dot()
       if showsWord {
-        Text(verbatim: "codescribe")
+        Text(verbatim: "x9bus")
           .font(CSFont.ui(size, .bold))
           .tracking(-0.3)
           .foregroundStyle(CSColor.textHigh)
