@@ -2370,8 +2370,6 @@ private struct OverlayIntercomCard: View {
     let row = expanded ? IntercomRowControls.all : controller.rowControls
     let contentTier = controller.contentMetrics.cardContent(
       width: controller.groupWidth, cardHeight: controller.groupCardHeight)
-    let hasInlinePreview = contentTier == .preview
-    let hasMessage = conversation?.messages.isEmpty == false
     // A header-only card has no context strip below it, so the metadata joins
     // the name line instead of vanishing with the card height (Maciej,
     // 2026-10-28: "meta … na niskim … powinien wchodzić w skład linii").
@@ -2386,25 +2384,19 @@ private struct OverlayIntercomCard: View {
       return (text?.isEmpty ?? true) ? nil : text
     }()
     let detached = controller.desktop.openInstance(for: identity) != nil
-    let targetConversation = state.conversations.first(where: { identity.matches($0) })
-    let nameHint = OverlayHeaderControlChrome(
-      title: identity.displayDigit + " · " + name, accent: nil, palette: palette,
-      hintLeading: true,
-      showsHint: !expanded && !detached
-        && controller.groupCardHeight <= OverlayIntercomWidgetLayout.controlHeight(scale: scale)
-        && !hasInlinePreview,
-      hintContent: hasMessage && targetConversation != nil
-        ? AnyView(
-          OverlayRosterMessagePreview(
-            session: OverlayRosterPreviewSession(conversation: targetConversation),
-            palette: palette,
-            onOpen: { if canOpenConversation { controller.expand(identity) } }
-          )
-          .environment(\.csTextScale, scale)
-          .environment(\.colorScheme, colorScheme)) : nil,
-      hintSize: hasMessage ? CGSize(width: 280 * scale, height: 180 * scale) : nil,
-      hintFitsContentHeight: true,
-      hintInteractive: true)
+    let previewShowsComposer =
+      controller.contentMetrics.compactPreviewLayout(
+        width: controller.groupWidth, cardHeight: controller.groupCardHeight)?.showsComposer
+      ?? false
+    let nameHint = OverlayRosterMessageHint(
+      conversation: conversation,
+      palette: palette,
+      textScale: scale,
+      emptyHint: identity.displayDigit + " · " + name,
+      isOpen: expanded || detached || previewShowsComposer,
+      onOpen: { if canOpenConversation { controller.expand(identity) } },
+      dot: channelRow.map { roster.presenceDotKind(for: $0) }
+    )
     // The grip stays separate from the open button at every content tier.
     // Its full-height native hit area never overlaps audio or the agent name.
     let detachGrip = OverlayIntercomDetachGrip(palette: palette, highlighted: hovering)

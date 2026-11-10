@@ -438,4 +438,69 @@ final class OverlayLocalHoldTests: XCTestCase {
     XCTAssertNil(heldRow(state, in: lena.id))
     XCTAssertTrue(state.heldSends.isEmpty)
   }
+
+  func testRefusedHeldSendInDraftSyncReturnsAttachmentsOnlyToFailedPeer() async throws {
+    let configDirectory = CodescribeConfig().configDir()
+    guard configDirectory != NSHomeDirectory() + "/.codescribe" else {
+      throw XCTSkip("needs an isolated CODESCRIBE_DATA_DIR, as make test-swift provides")
+    }
+    let store = ConversationAttachmentPointer.configDirectory
+      .appendingPathComponent("attachments/\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: store) }
+    let files = try ["screen-1.png", "screen-2.png"].map { name -> String in
+      let url = store.appendingPathComponent(name)
+      try Data(name.utf8).write(to: url)
+      return url.resolvingSymlinksInPath().path
+    }
+
+    let agents = try ["1", "2", "3"].map(agent)
+    let failedID = agents[2].id
+    var delivered: [String] = []
+    let state = state(agents: agents) { owner, _, _, _ in
+      if owner?.id == failedID {
+        throw CocoaError(.fileWriteNoPermission)
+      }
+      if let id = owner?.id {
+        delivered.append(id)
+      }
+      return Self.published
+    }
+    XCTAssertTrue(state.toggleDraftSync(from: Self.all.id, with: agents[0].id))
+    XCTAssertTrue(state.toggleDraftSync(from: Self.all.id, with: agents[1].id))
+    XCTAssertTrue(state.toggleDraftSync(from: Self.all.id, with: agents[2].id))
+
+    let attachmentDraft = ConversationDraft.compose(text: "", attachments: files)
+    state.setConversationDraft(attachmentDraft, for: Self.all.id)
+    for peer in agents {
+      XCTAssertEqual(
+        ConversationDraft.split(state.conversationDraft(for: peer.id)).attachments.count, 2)
+    }
+
+    await state.sendConversationText(Self.all)
+    XCTAssertEqual(state.conversationDraft(for: Self.all.id), "")
+    for peer in agents {
+      XCTAssertEqual(state.conversationDraft(for: peer.id), "")
+    }
+
+    advance(10, state)
+    await settle {
+      state.heldSends.count == 2 && state.heldSends.allSatisfy { $0.phase == .dispatched }
+    }
+
+    XCTAssertEqual(Set(delivered), [agents[0].id, agents[1].id])
+    XCTAssertEqual(
+      state.conversationDraft(for: Self.all.id), "",
+      "Returned attachment from one failed peer must not re-populate 0 · All")
+    XCTAssertEqual(
+      state.conversationDraft(for: agents[0].id), "",
+      "Returned attachment from one failed peer must not re-broadcast to delivered peer 1")
+    XCTAssertEqual(
+      state.conversationDraft(for: agents[1].id), "",
+      "Returned attachment from one failed peer must not re-broadcast to delivered peer 2")
+    let failedParts = ConversationDraft.split(state.conversationDraft(for: failedID))
+    XCTAssertEqual(
+      failedParts.attachments.count, 2,
+      "Failed peer retains its returned attachments privately for retry")
+  }
 }

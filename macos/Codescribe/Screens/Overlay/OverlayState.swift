@@ -1825,10 +1825,14 @@ final class OverlayState {
     _ text: String, to target: OverlayConversation, revision: UUID,
     attachments: [String] = [], reply: OverlayUserReplyReference? = nil
   ) -> Bool {
+    reconcileDraftSyncOwners()
     let old = conversationDraft(for: target.id)
     let merged = Self.mergeReturnedComposerDraft(
       existing: old, returnedText: text, returnedAttachments: attachments)
-    setConversationDraft(merged, for: target.id)
+    conversationDrafts[target.id] = merged
+    if let index = draftGroupIndex(for: target.id) {
+      resetDraftSyncEpoch(at: index)
+    }
     if conversationReplies[target.id] == nil, let reply {
       conversationReplies[target.id] = reply
     }
@@ -3587,10 +3591,13 @@ final class OverlayState {
   }
 
   private func returnHeldSendToComposer(_ send: OverlayHeldSend) {
+    reconcileDraftSyncOwners()
     let current = conversationDraft(for: send.conversationID)
-    setConversationDraft(
-      Self.mergeReturnedComposerDraft(existing: current, returnedText: send.text),
-      for: send.conversationID)
+    conversationDrafts[send.conversationID] = Self.mergeReturnedComposerDraft(
+      existing: current, returnedText: send.text)
+    if let index = draftGroupIndex(for: send.conversationID) {
+      resetDraftSyncEpoch(at: index)
+    }
     if conversationReplies[send.conversationID] == nil, let reply = send.reply {
       conversationReplies[send.conversationID] = reply
     }
@@ -4346,12 +4353,16 @@ final class OverlayState {
   /// Hand one staging's files back to the conversation's manual draft. Send
   /// stays an explicit choice; the info line tells the Founder where they went.
   private func returnCaptureAttachmentsToDraft(in id: String) {
+    reconcileDraftSyncOwners()
     guard let staged = captureAttachmentDrafts[id] else { return }
     let draft = ConversationDraft.split(conversationDraft(for: id))
     let added = staged.paths.filter { !draft.attachments.contains($0) }
-    setConversationDraft(
-      ConversationDraft.compose(text: draft.text, attachments: draft.attachments + added), for: id
+    conversationDrafts[id] = ConversationDraft.compose(
+      text: draft.text, attachments: draft.attachments + added
     )
+    if let index = draftGroupIndex(for: id) {
+      resetDraftSyncEpoch(at: index)
+    }
     captureAttachmentDrafts.removeValue(forKey: id)
     captureAttachmentErrors.removeValue(forKey: id)
     textMessageErrors[id] = String(
