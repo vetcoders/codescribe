@@ -110,7 +110,7 @@ enum AgentBridgeInstallationError: LocalizedError {
       )
     case .payloadUnavailable:
       return String(
-        localized: "The app bundle does not contain the x9bus agent bridge payload."
+        localized: "The app bundle does not contain the X9Bus agent bridge payload."
       )
     case .invalidManifest(let reason):
       return String(
@@ -119,7 +119,7 @@ enum AgentBridgeInstallationError: LocalizedError {
       )
     case .conflict(let path, let reason):
       return String(
-        localized: "x9bus will not overwrite \(path): \(reason)",
+        localized: "X9Bus will not overwrite \(path): \(reason)",
         comment: "First placeholder is a file path, second a technical diagnostic"
       )
     case .transaction(let reason):
@@ -413,7 +413,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
   private func automaticReplacementRefusal(
     receipt: AgentBridgeReceipt, manifest: AgentBridgeBundleManifest
   ) -> String? {
-    let commands = Set(["bin/x9bus", "bin/x9say", "bin/cs-bus", "bin/cs-say"])
+    let commands = Set(["bin/X9Bus", "bin/x9say", "bin/cs-bus", "bin/cs-say"])
     let installedCommands = Set(receipt.payloadFiles.map(\.path)).intersection(commands)
     let bundledCommands = Set(manifest.files.map(\.path)).intersection(commands)
     guard installedCommands.isSubset(of: bundledCommands) else {
@@ -1270,7 +1270,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
       throw AgentBridgeInstallationError.conflict(
         path: destination.path,
         reason: AppBranding.localized(
-          x9bus: "the X9bus-managed marker is missing or does not match this client and bridge root",
+          x9bus: "the X9Bus-managed marker is missing or does not match this client and bridge root",
           codescribe: "the Codescribe-managed marker is missing or does not match this client and bridge root")
       )
     }
@@ -1308,7 +1308,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
   private func commandManifestPath(for name: String) -> String {
     switch name {
     case "x9bus":
-      return "bin/x9bus"
+      return "bin/X9Bus"
     case "cs-bus":
       return "bin/cs-bus"
     case "x9say":

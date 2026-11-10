@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP_NAME="${CODESCRIBE_APP_NAME:-X9bus}"
+APP_NAME="${CODESCRIBE_APP_NAME:-X9Bus}"
 DISPLAY_NAME="${CODESCRIBE_DISPLAY_NAME:-$APP_NAME}"
 BUNDLE_ID="${CODESCRIBE_BUNDLE_ID:-com.vetcoders.x9bus}"
 APP_ICON_NAME="${CODESCRIBE_APP_ICON_NAME:-X9busAppIcon}"
