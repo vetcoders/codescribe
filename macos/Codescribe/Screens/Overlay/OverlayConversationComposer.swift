@@ -1035,7 +1035,8 @@ private struct ConversationMessageField: NSViewRepresentable {
     editor.onFocusChange = { [weak coordinator = context.coordinator] in
       coordinator?.noteFocusChange($0)
     }
-    editor.onMicrophoneRedirect = onMicrophoneRedirect
+    editor.registerForDraggedTypes(MessageTextView.supportedDragTypes)
+    scroll.registerForDraggedTypes(MessageTextView.supportedDragTypes)
     scroll.onHeightChange = { context.coordinator.updateHeight($0) }
     scroll.documentView = editor
     return scroll
@@ -1086,6 +1087,10 @@ private struct ConversationMessageField: NSViewRepresentable {
     editor.pastedText = {
       try ConversationClipboardAttachment.text(
         from: clipboard, saveImage: saveImage, saveFile: saveFile)
+    }
+    editor.droppedText = { board in
+      try ConversationClipboardAttachment.textForDrop(
+        from: board, saveImage: saveImage, saveFile: saveFile)
     }
     editor.onPasteError = onPasteError
     editor.hasAttachments = hasAttachments
@@ -1604,9 +1609,34 @@ private struct ConversationMessageField: NSViewRepresentable {
         editor.scrollRangeToVisible(editor.selectedRange())
       }
     }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+      (documentView as? MessageTextView)?.draggingEntered(sender) ?? []
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+      (documentView as? MessageTextView)?.draggingUpdated(sender) ?? []
+    }
+
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+      (documentView as? MessageTextView)?.prepareForDragOperation(sender) ?? false
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+      (documentView as? MessageTextView)?.performDragOperation(sender) ?? false
+    }
   }
 
-  private final class MessageTextView: NSTextView, ComposerMicrophoneRedirecting {
+  final class MessageTextView: NSTextView, ComposerMicrophoneRedirecting {
+    static let supportedDragTypes: [NSPasteboard.PasteboardType] = [
+      .fileURL,
+      NSPasteboard.PasteboardType("NSFilenamesPboardType"),
+      .png,
+      .tiff,
+      .pdf,
+      .string,
+    ]
+
     var onMicrophoneRedirect: (() -> Void)?
     var sending = false
     var submissionBlocked = false
@@ -1616,6 +1646,7 @@ private struct ConversationMessageField: NSViewRepresentable {
     var onEditorActive: (Bool) -> Void = { _ in }
     var onTypingActivity: () -> Void = {}
     var pastedText: (() throws -> String?)?
+    var droppedText: ((NSPasteboard) throws -> String?)?
     var onPasteError: (String?) -> Void = { _ in }
     /// Read at Return: a paste can add a pill before SwiftUI updates the view.
     var hasAttachments: () -> Bool = { false }
@@ -1628,6 +1659,14 @@ private struct ConversationMessageField: NSViewRepresentable {
       didSet {
         if oldValue != firstLineOffset { invalidateTextContainerOrigin() }
       }
+    }
+
+    override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
+      var types = super.acceptableDragTypes
+      for extra in Self.supportedDragTypes where !types.contains(extra) {
+        types.append(extra)
+      }
+      return types
     }
 
     override var textContainerOrigin: NSPoint {
@@ -1756,6 +1795,65 @@ private struct ConversationMessageField: NSViewRepresentable {
         onPasteError(
           String(localized: "Could not paste this attachment. Use files up to 50 MB and try again.")
         )
+      }
+    }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+      guard !sending, isEditable else { return [] }
+      if sender.draggingPasteboard.availableType(from: Self.supportedDragTypes) != nil {
+        return .copy
+      }
+      return super.draggingEntered(sender)
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+      guard !sending, isEditable else { return [] }
+      if sender.draggingPasteboard.availableType(from: Self.supportedDragTypes) != nil {
+        return .copy
+      }
+      return super.draggingUpdated(sender)
+    }
+
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+      guard !sending, isEditable else { return false }
+      if sender.draggingPasteboard.availableType(from: Self.supportedDragTypes) != nil {
+        return true
+      }
+      return super.prepareForDragOperation(sender)
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+      performDrop(from: sender.draggingPasteboard) {
+        super.performDragOperation(sender)
+      }
+    }
+
+    @discardableResult
+    func performDrop(
+      from board: NSPasteboard,
+      fallback: () -> Bool = { false }
+    ) -> Bool {
+      guard !sending, isEditable else { return false }
+      do {
+        if let text = try droppedText?(board) {
+          let parts = ConversationDraft.split(text)
+          if !parts.attachments.isEmpty { onAttach(parts.attachments) }
+          let prose =
+            parts.attachments.isEmpty ? text : parts.text.trimmingCharacters(in: .newlines)
+          if !prose.isEmpty {
+            insertText(prose, replacementRange: selectedRange())
+          }
+          onPasteError(nil)
+          onTypingActivity()
+          return true
+        }
+        onPasteError(nil)
+        return fallback()
+      } catch {
+        onPasteError(
+          String(localized: "Could not paste this attachment. Use files up to 50 MB and try again.")
+        )
+        return false
       }
     }
 
