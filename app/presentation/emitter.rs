@@ -4640,11 +4640,15 @@ impl PresentationEmitter {
             return;
         };
         if let Some(snapshot) = coalesced_overlay_document(events) {
-            self.with_active_presentation(|| callback(&snapshot));
+            if !self.suppresses_raw_overlay_event(&snapshot) {
+                self.with_active_presentation(|| callback(&snapshot));
+            }
             return;
         }
         for event in events {
-            self.with_active_presentation(|| callback(event));
+            if !self.suppresses_raw_overlay_event(event) {
+                self.with_active_presentation(|| callback(event));
+            }
         }
     }
 

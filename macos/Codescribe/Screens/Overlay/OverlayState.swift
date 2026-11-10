@@ -3586,7 +3586,9 @@ final class OverlayState {
     } catch {
       NSLog("codescribe: held sends not saved: \(error)")
     }
-    refreshHeldSendRows(now: heldSendNow())
+    let settledNow = heldSendNow()
+    retireSettledHeldSends(seenIn: busConversationSource, now: settledNow)
+    refreshHeldSendRows(now: settledNow)
     runHeldSendClock()
   }
 
@@ -3646,6 +3648,32 @@ final class OverlayState {
     }
   }
 
+  private static func isHeldSendObserved(
+    _ send: OverlayHeldSend, in messages: [OverlayConversationMessage]
+  ) -> Bool {
+    guard send.phase != .holding else { return false }
+    if let messageID = send.messageID {
+      return messages.contains {
+        !OverlayHeldSend.isLocal($0.id)
+          && ($0.controlIdentity == messageID || $0.id == "typed:\(messageID)")
+      }
+    }
+    let parts = ConversationAttachmentPointer.extract(from: send.text)
+    let earliest = send.acceptedAt.addingTimeInterval(-2)
+    return messages.contains { msg in
+      guard msg.kind == .user, !OverlayHeldSend.isLocal(msg.id),
+        msg.id.hasPrefix("typed:"),
+        msg.bodyText == parts.text,
+        (msg.attachments?.map(\.path) ?? []) == parts.paths,
+        msg.userReplyTo == send.reply
+      else { return false }
+      guard let emitted = MessageTimestamp.date(fromISO8601: msg.emittedAt) else {
+        return true
+      }
+      return emitted >= earliest
+    }
+  }
+
   /// A published row gives way to the reader's copy, or after a short window.
   private func retireSettledHeldSends(seenIn conversations: [OverlayConversation], now: Date) {
     guard heldSends.contains(where: { $0.phase == .dispatched }) else { return }
@@ -3654,7 +3682,12 @@ final class OverlayState {
     heldSends.removeAll { send in
       guard send.phase == .dispatched else { return false }
       guard let messageID = send.messageID else { return true }
+      let seenInConversation =
+        conversations.first(where: { $0.id == send.conversationID }).map {
+          Self.isHeldSendObserved(send, in: $0.messages)
+        } ?? false
       return published.contains(messageID)
+        || seenInConversation
         || now.timeIntervalSince(send.dispatchedAt ?? now) >= Self.heldSendSettleWindow
     }
   }
@@ -3671,6 +3704,9 @@ final class OverlayState {
         continue
       }
       var messages = merged[index].messages
+      if Self.isHeldSendObserved(send, in: messages) {
+        continue
+      }
       messages.append(send.row(order: merged[index].maxMessageOrder + 1, now: now))
       merged[index].messages = messages
     }

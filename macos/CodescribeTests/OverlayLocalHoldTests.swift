@@ -503,4 +503,58 @@ final class OverlayLocalHoldTests: XCTestCase {
       failedParts.attachments.count, 2,
       "Failed peer retains its returned attachments privately for retry")
   }
+
+  func testBusSnapshotDuringDispatchAndOnCompletionNeverDuplicatesBubble() async throws {
+    let lena = try agent("1")
+    let entered = expectation(description: "dispatch started")
+    let (release, releaser) = AsyncStream<Void>.makeStream()
+    let state = state(agents: [lena]) { _, _, _, _ in
+      entered.fulfill()
+      for await _ in release { break }
+      return Self.published
+    }
+    let prose = "Obstawiam niedokończoną migrację zachowań w make install-app"
+    state.setConversationDraft(prose, for: Self.all.id)
+    await state.sendConversationText(Self.all)
+    XCTAssertEqual(state.conversations.first(where: { $0.id == "0" })?.messages.count, 1)
+
+    // Hold expires -> send enters `.dispatching` while `cs-bus --send-text` runs wakeups.
+    advance(10, state)
+    await fulfillment(of: [entered], timeout: 2)
+    XCTAssertEqual(state.heldSends.map(\.phase), [.dispatching])
+
+    // Reader observes the committed JSONL row on disk while `cs-bus` is still waking recipients.
+    var committed = OverlayConversationMessage(
+      id: "typed:\(Self.published.messageID)", kind: .user, text: prose, order: 1,
+      emittedAt: ISO8601DateFormatter().string(from: clock), owner: nil,
+      recipients: [
+        OverlayConversationRecipient(
+          owner: try XCTUnwrap(lena.owner), deliveryID: "d-1",
+          queued: true, accepted: false, acknowledged: false)
+      ],
+      deliveryID: nil, replyTo: nil, unsolicited: false, playback: nil, busPath: "")
+    committed.sourceChannel = "0"
+    committed.controlIdentity = Self.published.messageID
+    committed.deliverySealed = true
+    var allWithCommitted = Self.all
+    allWithCommitted.messages = [committed]
+    state.applyConversationSnapshot(
+      OverlayChannelDeliverySnapshot(
+        deliveries: [], conversations: [allWithCommitted, lena], archivedOwners: []),
+      now: clock)
+
+    // Even while `send.phase == .dispatching`, only ONE bubble is shown in `0 · All`.
+    let duringDispatch = try XCTUnwrap(state.conversations.first(where: { $0.id == "0" }))
+    XCTAssertEqual(
+      duringDispatch.messages.map(\.id), ["typed:\(Self.published.messageID)"],
+      "Committed bus row must not be accompanied by a duplicate local-hold bubble during dispatch")
+
+    // When `dispatchConversationText` finishes and returns `messageID`, the held send retires
+    // immediately without waiting for another snapshot or clock tick.
+    releaser.yield(())
+    await settle { state.heldSends.isEmpty }
+    let afterCompletion = try XCTUnwrap(state.conversations.first(where: { $0.id == "0" }))
+    XCTAssertEqual(afterCompletion.messages.map(\.id), ["typed:\(Self.published.messageID)"])
+    XCTAssertTrue(state.heldSends.isEmpty)
+  }
 }

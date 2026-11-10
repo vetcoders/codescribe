@@ -338,3 +338,152 @@ async fn stop_preserves_current_live_correction_for_distinct_document_and_captur
         );
     }
 }
+
+#[tokio::test]
+async fn live_formatter_suppresses_raw_flicker_and_republishes_when_revision_advances() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let bus = Arc::new(
+        TranscriptBus::open_at(
+            crate::presentation::transcript_bus::TranscriptSession {
+                session_id: LIVE_TAKE.into(),
+                mode: crate::presentation::transcript_bus::TranscriptMode::Dictation,
+                has_latched_target: true,
+                latched_target_is_self: false,
+                audience: None,
+                badge_only: false,
+            },
+            dir.path().join("live-no-flicker.jsonl"),
+            None,
+        )
+        .expect("bus")
+        .with_capture_session(LIVE_TAKE.into()),
+    );
+    bus.publish_started();
+    let ledger = Arc::new(StdMutex::new(AcousticLedger::new()));
+    let all_events: Arc<StdMutex<Vec<TranscriptBusEvidenceEvent>>> =
+        Arc::new(StdMutex::new(Vec::new()));
+    let all_sink = Arc::clone(&all_events);
+    let projection_callback: ProjectionObserver =
+        Arc::new(move |event: &TranscriptBusEvidenceEvent| {
+            all_sink.lock().expect("lock").push(event.clone());
+        });
+    let emitter = Arc::new(PresentationEmitter::new_with_authority(
+        Arc::new(tokio::sync::Mutex::new(String::new())),
+        None,
+        None,
+        Some(bus),
+        Some(Arc::clone(&ledger)),
+        Some(projection_callback),
+    ));
+    emitter.on_capture_opened(LIVE_TAKE, 1);
+
+    let calibration = EnergyCalibration {
+        version: "formatter-live-acceptance".into(),
+        min_energy_integral: 1.0,
+        min_valley_samples: 1,
+    };
+
+    // Admit and seal first occurrence, then apply Smart live proposal.
+    let occ1 = OccurrenceIdentity::new(LIVE_TAKE, 1, 0, 16_000);
+    let src1 = ObservationIdentity::new(ObservationProducer::Apple, 1, 0, occ1.clone());
+    let (mut1, seal1) = {
+        let mut guard = ledger.lock().expect("ledger");
+        let evidence = AcousticEvidence {
+            occurrence: occ1.clone(),
+            duration_ms: 1000.0,
+            energy_integral: 10.0,
+            mean_rms_dbfs: -12.0,
+            peak_dbfs: -3.0,
+            vad_open_sample: Some(0),
+            vad_close_sample: Some(16_000),
+            evidence_calibration_version: calibration.version.clone(),
+        };
+        assert!(guard.qualify(&evidence, &calibration).is_qualified());
+        let receipt = guard.admit(&src1, RAW_FRAGMENTS[0]);
+        guard.schedule_frontier(occ1.clone(), [ObservationProducer::Apple]);
+        assert!(guard.note_frontier_return(&occ1, ObservationProducer::Apple));
+        let seal = guard.seal(&occ1).expect("seal").clone();
+        (
+            EngineEvent::LedgerMutation {
+                observation: src1.clone(),
+                label: RAW_FRAGMENTS[0].into(),
+                receipt,
+            },
+            seal,
+        )
+    };
+    emitter.on_event(&mut1);
+    emitter.on_event(&EngineEvent::LedgerSeal { receipt: seal1 });
+    emitter.on_event(&EngineEvent::OccurrenceLabelProposal {
+        proposal: OccurrenceLabelProposal::for_existing_occurrence(
+            LIVE_TAKE,
+            1,
+            0,
+            16_000,
+            "Pierwsze zdanie na żywo. Czary Mary John",
+            LabelProposalDisposition::Propose,
+        )
+        .with_source(src1, RAW_FRAGMENTS[0].into(), FormattingPolicy::Smart),
+    });
+
+    // Clear recorded events after the live Smart view is active.
+    all_events.lock().expect("lock").clear();
+
+    // Admit and seal second occurrence while Smart live view is active.
+    let occ2 = OccurrenceIdentity::new(LIVE_TAKE, 1, 16_000, 32_000);
+    let src2 = ObservationIdentity::new(ObservationProducer::Apple, 2, 0, occ2.clone());
+    let (mut2, seal2) = {
+        let mut guard = ledger.lock().expect("ledger");
+        let evidence = AcousticEvidence {
+            occurrence: occ2.clone(),
+            duration_ms: 1000.0,
+            energy_integral: 10.0,
+            mean_rms_dbfs: -12.0,
+            peak_dbfs: -3.0,
+            vad_open_sample: Some(16_000),
+            vad_close_sample: Some(32_000),
+            evidence_calibration_version: calibration.version.clone(),
+        };
+        assert!(guard.qualify(&evidence, &calibration).is_qualified());
+        let receipt = guard.admit(&src2, RAW_FRAGMENTS[1]);
+        guard.schedule_frontier(occ2.clone(), [ObservationProducer::Apple]);
+        assert!(guard.note_frontier_return(&occ2, ObservationProducer::Apple));
+        let seal = guard.seal(&occ2).expect("seal").clone();
+        (
+            EngineEvent::LedgerMutation {
+                observation: src2.clone(),
+                label: RAW_FRAGMENTS[1].into(),
+                receipt,
+            },
+            seal,
+        )
+    };
+    emitter.on_event(&mut2);
+    emitter.on_event(&EngineEvent::LedgerSeal { receipt: seal2 });
+
+    let observed = all_events.lock().expect("lock").clone();
+    assert_eq!(
+        observed.len(),
+        2,
+        "live view must publish on both occurrence admission and occurrence seal (even when text is unchanged on seal)"
+    );
+    assert!(
+        observed[1].reducer_revision > observed[0].reducer_revision,
+        "seal must advance source_raw_revision on the republished derived_projection"
+    );
+    assert!(
+        observed
+            .iter()
+            .all(|event| event.reducer_action == "derived_projection"),
+        "once live formatted view is active, non-terminal raw reducer events must not flash to the overlay: {:?}",
+        observed
+            .iter()
+            .map(|e| (&e.reducer_action, e.reducer_revision))
+            .collect::<Vec<_>>()
+    );
+    let last = observed.last().expect("latest event");
+    assert_eq!(
+        last.delivery_text.as_deref(),
+        Some("Pierwsze zdanie na żywo. Czary Mary John drugie zdanie na zywo")
+    );
+}

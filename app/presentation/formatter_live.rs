@@ -20,8 +20,8 @@ use codescribe_core::config::FormattingPolicy;
 use codescribe_core::pipeline::contracts::EngineEvent;
 
 use super::{
-    DerivedTranscriptProjection, PresentationEmitter, TranscriptDocumentEntry, TranscriptReducer,
-    VisibleWordSource, append_exact_fragment,
+    DerivedTranscriptProjection, PresentationEmitter, TranscriptBusEvidenceEvent,
+    TranscriptDocumentEntry, TranscriptReducer, VisibleWordSource, append_exact_fragment,
 };
 
 /// Delivery selection only trusts `raw_document` whole versions; a live view
@@ -33,7 +33,7 @@ const LIVE_SOURCE_STATE: &str = "live_view";
 const LIVE_REVISION_BAND: u64 = (1 << 63) | (1 << 62);
 
 /// What the emitter remembers between views: the policy of the latest
-/// proposal, the last view number and the exact text last published.
+/// proposal, the last view number and the source revision + text last published.
 #[derive(Default)]
 pub(super) struct LiveViewMemo {
     inner: Mutex<LiveViewState>,
@@ -43,7 +43,7 @@ pub(super) struct LiveViewMemo {
 struct LiveViewState {
     policy: Option<FormattingPolicy>,
     sequence: u64,
-    published: Option<String>,
+    published: Option<(u64, String)>,
 }
 
 /// Republishes the live view once an engine event has been fully handled.
@@ -83,6 +83,40 @@ impl Drop for LiveViewRefresh<'_> {
 }
 
 impl PresentationEmitter {
+    /// True when a non-terminal Raw observation has a current live formatted
+    /// view that `LiveViewRefresh` will publish at the end of `on_event`.
+    pub(super) fn suppresses_raw_overlay_event(&self, event: &TranscriptBusEvidenceEvent) -> bool {
+        if event.terminal
+            || event.reducer_action == "derived_projection"
+            || event.reducer_action == "light_plus_tick_deadline"
+            || self.transcript_bus.is_none()
+            || self.projection_callback.is_none()
+        {
+            return false;
+        }
+        let policy = self
+            .live_view
+            .inner
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .policy;
+        let Some(policy) = policy else {
+            return false;
+        };
+        let take = self
+            .cursor_capture
+            .get()
+            .map(|(session, epoch)| (session.as_str(), *epoch));
+        self.session_state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .live_formatted_view(policy, take, 1)
+            .is_some_and(|view| {
+                view.source_raw_revision == event.reducer_revision
+                    && view.source_raw_text == event.rendered_text
+            })
+    }
+
     /// Compose and publish the whole view when it changed. The memo lock only
     /// orders consecutive views; it is never held together with the ledger,
     /// and the reducer lock is released before the callback runs.
@@ -114,14 +148,16 @@ impl PresentationEmitter {
             memo.published = None;
             return;
         };
-        if memo.published.as_deref() == Some(view.rendered_text.as_str()) {
+        if memo.published.as_ref().is_some_and(|(revision, text)| {
+            *revision == view.source_raw_revision && text == &view.rendered_text
+        }) {
             return;
         }
         let Some(event) = bus.derived_presentation_event(&view) else {
             return;
         };
         memo.sequence = sequence;
-        memo.published = Some(view.rendered_text);
+        memo.published = Some((view.source_raw_revision, view.rendered_text));
         self.with_active_presentation(|| callback(&event));
     }
 }
