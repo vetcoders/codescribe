@@ -602,10 +602,16 @@ final class OverlayChannelDeliveryTests: XCTestCase {
       bus.conversations(busPath: fixture.bus.path).first(where: { $0.owner?.channel == "1" }))
     let state = OverlayState()
     state.applyConversationSnapshot(.init(deliveries: [], conversations: [conversation]))
-    let refused = expectation(description: "refused exact target")
-    state.publishCaptureAttachments = { _, _ in
-      refused.fulfill()
-      throw CocoaError(.fileWriteNoPermission)
+    let refused = expectation(description: "first attempt refused exact target")
+    var attempts = 0
+    state.publishCaptureAttachments = { paths, target in
+      attempts += 1
+      XCTAssertEqual(paths, ["/fixture/image.png"])
+      XCTAssertEqual(target.captureSessionID, "agent-channel-0-fixture")
+      if attempts == 1 {
+        refused.fulfill()
+        throw CocoaError(.fileWriteNoPermission)
+      }
     }
     XCTAssertTrue(state.stageConversationAttachments(["/fixture/image.png"], in: conversation))
     await fulfillment(of: [refused], timeout: 2)
@@ -613,8 +619,12 @@ final class OverlayChannelDeliveryTests: XCTestCase {
     XCTAssertEqual(state.captureAttachmentDrafts[conversation.id]?.target?.sourceSequence, 1)
     XCTAssertNotNil(state.captureAttachmentErrors[conversation.id])
     XCTAssertNil(state.conversationDrafts[conversation.id])
-    state.removeCaptureAttachment("/fixture/image.png", in: conversation.id)
+
+    await state.retryCaptureAttachments(in: conversation.id)
+
+    XCTAssertEqual(attempts, 2, "Retry attachments must publish the retained files again")
     XCTAssertNil(state.captureAttachmentDrafts[conversation.id])
+    XCTAssertNil(state.captureAttachmentErrors[conversation.id])
   }
 
   func testCaptureClosingDuringRefusedPasteReturnsFilesToTheUnsentDraft() async throws {

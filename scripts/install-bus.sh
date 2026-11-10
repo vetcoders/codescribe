@@ -7,9 +7,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-# The installer is these two files and nothing else from the app target.
+# These three self-contained sources make up the installer, including the
+# bundle-aware X9Bus/Codescribe conflict copy used during repair.
 build_installer() {
   xcrun swiftc -swift-version 6 -warnings-as-errors \
+    "$ROOT/macos/Codescribe/AppBranding.swift" \
     "$ROOT/macos/Codescribe/Services/AgentBridgeInstaller.swift" \
     "$ROOT/scripts/agent-bridge-install.swift" -o "$STAGE/install"
 }
