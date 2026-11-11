@@ -90,6 +90,8 @@ struct OverlayComposerSyncChoice: Identifiable {
   /// seat whose owner no longer matches the channel. Nil when the row can
   /// change with no extra fact to show.
   var note: String? = nil
+  /// Merge context is shown once above the picker, not repeated on every row.
+  var joinsExistingSync: Bool = false
 }
 
 extension OverlayState {
@@ -347,6 +349,7 @@ extension OverlayState {
         homeMembers.union(elsewhere.map { conversationDraftGroups[$0].members } ?? [target.id]))
       let enabled: Bool
       let note: String?
+      var joinsExistingSync = false
       if staleSeat {
         // A successor on this channel is a different owner. The seat must not
         // look selectable, and the click must not retarget the old group.
@@ -363,6 +366,7 @@ extension OverlayState {
         note = linkBlocked
       } else if occupiedElsewhere {
         enabled = canLinkDraft(conversation.id, with: target.id)
+        joinsExistingSync = true
         let list = peers.joined(separator: " · ")
         note =
           list.isEmpty
@@ -373,7 +377,8 @@ extension OverlayState {
         note = nil
       }
       return OverlayComposerSyncChoice(
-        id: target.id, title: target.name, selected: selected, enabled: enabled, note: note)
+        id: target.id, title: target.name, selected: selected, enabled: enabled, note: note,
+        joinsExistingSync: joinsExistingSync)
     }
   }
 

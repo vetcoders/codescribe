@@ -443,7 +443,17 @@ struct OverlayConversationComposer: View {
   }
 
   private var recipientPicker: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    let mergeNote = draftSyncChoices.first(where: \.joinsExistingSync)?.note
+    return VStack(alignment: .leading, spacing: 6) {
+      if let mergeNote {
+        Text(verbatim: mergeNote)
+          .font(CSFont.ui(10, .regular))
+          .foregroundStyle(palette.mutedText.color)
+          .lineLimit(2)
+          .truncationMode(.tail)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier("overlay-recipient-merge-note")
+      }
       ForEach(draftSyncChoices) { choice in
         VStack(alignment: .leading, spacing: 2) {
           Toggle(
@@ -452,15 +462,20 @@ struct OverlayConversationComposer: View {
               set: { _ in onToggleDraftSync?(choice.id) })
           ) {
             Text(verbatim: choice.title)
+              .lineLimit(1)
+              .truncationMode(.tail)
           }
           .toggleStyle(.checkbox)
           .disabled(!choice.enabled)
           .help(choice.note ?? recipientChoiceHelp(enabled: choice.enabled))
-          if let note = choice.note {
+          if let note = choice.note, !choice.joinsExistingSync {
             Text(verbatim: note)
               .font(CSFont.ui(11, .regular))
               .foregroundStyle(palette.mutedText.color)
+              .lineLimit(2)
+              .truncationMode(.tail)
               .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading)
               .accessibilityIdentifier("overlay-recipient-note-\(choice.id)")
           }
         }
@@ -472,9 +487,9 @@ struct OverlayConversationComposer: View {
     }
     .font(CSFont.ui(12, .medium))
     .foregroundStyle(palette.primaryText.color)
+    .frame(width: 220, alignment: .leading)
     .padding(10)
-    .frame(minWidth: 160, alignment: .leading)
-    .fixedSize()
+    .fixedSize(horizontal: false, vertical: true)
     .background(.regularMaterial)
     .csFocusPolicy()
     .onExitCommand { recipientPickerShown = false }

@@ -516,6 +516,7 @@ final class OverlayComposerSyncTests: XCTestCase {
     XCTAssertEqual(choices.filter(\.selected).map(\.id), [agents[1].id])
     let elsewhere = try XCTUnwrap(choices.first { $0.id == agents[2].id })
     XCTAssertTrue(elsewhere.enabled, "An explicit choice may merge the two live groups")
+    XCTAssertTrue(elsewhere.joinsExistingSync)
     XCTAssertTrue(try XCTUnwrap(elsewhere.note).contains(agents[3].name))
 
     state.selectConversation(agents[2].id)
@@ -523,6 +524,22 @@ final class OverlayComposerSyncTests: XCTestCase {
     XCTAssertEqual(state.draftSyncNames(for: agents[2].id), agents.suffix(2).map(\.name))
     state.selectConversation(nil)
     XCTAssertTrue(state.draftSyncRosterIDs().isEmpty)
+  }
+
+  func testRecipientPickerExplainsSyncMergeOnceAndStaysNarrow() throws {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .appendingPathComponent("Codescribe/Screens/Overlay/OverlayConversationComposer.swift")
+    let source = try String(contentsOf: url, encoding: .utf8)
+    let start = try XCTUnwrap(source.range(of: "private var recipientPicker: some View"))
+    let end = try XCTUnwrap(
+      source.range(of: "private var recipientMenuHint:", range: start.upperBound..<source.endIndex))
+    let picker = String(source[start.lowerBound..<end.lowerBound])
+
+    XCTAssertEqual(picker.components(separatedBy: "Text(verbatim: mergeNote)").count - 1, 1)
+    XCTAssertTrue(picker.contains("!choice.joinsExistingSync"))
+    XCTAssertTrue(picker.contains(".frame(width: 220, alignment: .leading)"))
+    XCTAssertFalse(picker.contains(".fixedSize()"), "the picker must not grow to its widest row")
   }
 
   func testPickerRosterAndPublicationAgreeWithoutLeakingAnUnrelatedGroup() async throws {

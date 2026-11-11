@@ -3079,11 +3079,11 @@ private struct OverlayIntercomMessagePreview: View {
               .fixedSize(horizontal: false, vertical: true)
               .accessibilityIdentifier("overlay-intercom-message-route")
           }
-          // The card's height is the user's gesture, not a multiple of a
-          // line. Anchor top-aligned whole lines with tail truncation instead
-          // of a ScrollView so a 1-line preview never scrolls to a half-line
-          // offset or paints a vertical scroller knob, and render attachments
-          // as a single baseline text line instead of a 26 pt capsule.
+          // Anchor top-aligned whole lines with tail truncation instead of a
+          // scroll view so a one-line preview never drifts to a half-line offset
+          // or paints a scroller knob. Attachments use one baseline text row
+          // whenever the card has room, and attachment-only messages always
+          // show their names instead of an empty capsule.
           GeometryReader { proxy in
             let lineCount = Self.wholeLineCount(available: proxy.size.height, scale: textScale)
             let prose = Self.flattenedPreviewProse(message.bodyText)
@@ -3157,7 +3157,7 @@ private struct OverlayIntercomMessagePreview: View {
     return ceil(NSLayoutManager().defaultLineHeight(for: font)) + proseLineSpacing
   }
 
-  /// Number of whole baseline lines that fit in `available`.
+  /// Number of whole baseline lines that fit in the available compact height.
   static func wholeLineCount(available: CGFloat, scale: CGFloat) -> Int {
     let pitch = linePitch(scale: scale)
     return max(1, Int(floor((available + proseLineSpacing) / pitch)))
@@ -3170,9 +3170,8 @@ private struct OverlayIntercomMessagePreview: View {
     return lines * pitch - proseLineSpacing
   }
 
-  /// Collapses block-level markdown headings and blank lines into uniform-pitch
-  /// preview lines so no heading top-padding or paragraph gap shifts a line onto
-  /// the clip edge.
+  /// Collapse block Markdown into uniform-pitch lines; paragraph gaps and
+  /// heading padding cannot shift a line onto the clip edge.
   static func flattenedPreviewProse(_ raw: String) -> String {
     let bounded =
       OversizedBubblePolicy.isOversized(raw) ? OversizedBubblePolicy.head(of: raw) : raw

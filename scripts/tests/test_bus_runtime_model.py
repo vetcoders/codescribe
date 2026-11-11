@@ -172,6 +172,17 @@ class RuntimeModelTests(unittest.TestCase):
         reader.refresh()
         self.assertEqual(self.model(reader), "claude-fable-5")
 
+    def test_claude_model_names_may_contain_single_internal_spaces(self):
+        path = self.claude_file()
+        self.rows(path, self.assistant("claude-opus-5-5"), append=True)
+        reader = self.reader("claude-code")
+        self.assertEqual(self.model(reader), "claude-opus-5-5")
+        self.rows(path, self.assistant("Fable 5.2"), append=True)
+        reader.refresh()
+        self.assertEqual(self.model(reader), "Fable 5.2")
+        self.assertIsNone(DEMUX.NativeProviderModelReader.MODEL_RE.fullmatch("Fable  5.2"))
+        self.assertIsNone(DEMUX.NativeProviderModelReader.MODEL_RE.fullmatch(" Fable 5.2"))
+
     def test_unavailable_native_source_and_other_provider_never_infer_model(self):
         self.assertIsNone(self.model(self.reader()))
         path = self.codex_file()

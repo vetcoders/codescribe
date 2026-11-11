@@ -108,6 +108,10 @@ final class AgentBridgeInstallerTests: XCTestCase {
     XCTAssertEqual(withRepository["2"]?.descriptor, "Codex · gpt-6.1-sol · codescribe")
     XCTAssertEqual(withRepository["2"]?.workspace, "/tmp/project/worktree")
     XCTAssertEqual(withRepository["2"]?.identity, resolved["2"]?.identity)
+    try writeLease(padding: 0, model: "Fable 5.2", repository: "andrzej-dad")
+    let humanReadableModel = await RealAgentBridgeInstaller.boundPlaybackAgents(
+      for: ["2": candidate], installer: installer)
+    XCTAssertEqual(humanReadableModel["2"]?.descriptor, "Codex · Fable 5.2 · andrzej-dad")
     try writeLease(padding: 16 << 20)
     let oversized = await RealAgentBridgeInstaller.boundPlaybackAgents(
       for: ["2": candidate], installer: installer)

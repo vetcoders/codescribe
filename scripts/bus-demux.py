@@ -2828,7 +2828,7 @@ class NativeProviderModelReader:
     DISCOVERY_SECONDS = 0.1
     DISCOVERY_INTERVAL = 30.0
     SESSION_RE = re.compile(r"[A-Za-z0-9_-]{8,128}")
-    MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}")
+    MODEL_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._:/-]| [A-Za-z0-9]){0,127}")
 
     def __init__(
         self, provider: str, provider_session_id: str, *,

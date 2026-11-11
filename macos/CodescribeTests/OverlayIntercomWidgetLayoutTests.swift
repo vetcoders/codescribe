@@ -1431,4 +1431,25 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
     XCTAssertTrue(previewSection.contains(".lineLimit(proseLineLimit)"))
     XCTAssertTrue(previewSection.contains("Self.attachmentSummary(attachments)"))
   }
+
+  func testCompactMessagePreviewUsesWholeLinesAndNamesForAttachments() throws {
+    let url = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("Codescribe/Screens/Overlay/OverlayIntercomWidget.swift")
+    let source = try String(contentsOf: url, encoding: .utf8)
+    let start = try XCTUnwrap(source.range(of: "private struct OverlayIntercomMessagePreview"))
+    let end = try XCTUnwrap(
+      source.range(
+        of: "private struct OverlayIntercomNameLine", range: start.upperBound..<source.endIndex))
+    let preview = String(source[start.lowerBound..<end.lowerBound])
+
+    XCTAssertFalse(preview.contains("ScrollView"), "a clipped card cannot stop at half a line")
+    XCTAssertTrue(preview.contains(".lineLimit(proseLineLimit)"))
+    XCTAssertTrue(preview.contains(".truncationMode(.tail)"))
+    XCTAssertTrue(preview.contains("Self.attachmentSummary(attachments)"))
+    XCTAssertTrue(
+      preview.contains("ConversationAttachmentLabel.display(fileName: $0.name, bytes: $0.bytes)"))
+    XCTAssertTrue(preview.contains("!hasProse || lineCount > 1"))
+  }
+  }
 }

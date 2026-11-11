@@ -18,32 +18,6 @@ private let notesLog = Logger(
   category: "notes"
 )
 
-/// Product-facing names follow the bundle identity. X9Bus and the legacy
-/// Codescribe build share implementation while keeping separate UI branding.
-enum AppBranding {
-  static let x9busBundleIdentifier = "com.vetcoders.x9bus"
-
-  static func isX9bus(bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> Bool {
-    bundleIdentifier == x9busBundleIdentifier
-  }
-
-  static func productName(bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> String {
-    isX9bus(bundleIdentifier: bundleIdentifier) ? "X9Bus" : "Codescribe"
-  }
-
-  static func wordmark(bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> String {
-    isX9bus(bundleIdentifier: bundleIdentifier) ? "X9Bus" : "codescribe"
-  }
-
-  static func localized(
-    bundleIdentifier: String? = Bundle.main.bundleIdentifier,
-    x9bus: LocalizedStringResource,
-    codescribe: LocalizedStringResource
-  ) -> String {
-    String(localized: isX9bus(bundleIdentifier: bundleIdentifier) ? x9bus : codescribe)
-  }
-}
-
 /// Testable seam for the no-payload Agent command. AppDelegate remains the
 /// sole window owner; this action only sequences fronting that window and
 /// requesting composer focus on the existing store.
@@ -307,7 +281,7 @@ struct CodescribeApp: App {
         Button(AppBranding.localized(x9bus: "X9Bus Settings…", codescribe: "Settings…")) {
           openWindow.presentSettings()
         }
-          .keyboardShortcut(",", modifiers: .command)
+        .keyboardShortcut(",", modifiers: .command)
       }
       // The tray's "Setup Wizard" row went without replacement (Settings
       // already hosts the Creator tab); "Check for Updates…" moved here
@@ -899,7 +873,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         .credits: credits,
         .version: info["CSBuildNumber"] as? String ?? "unknown",
       ]
-      let aboutIcon = AppBranding.isX9bus()
+      let aboutIcon =
+        AppBranding.isX9bus()
         ? NSApp.applicationIconImage
         : NSImage(named: "MenuBarIcon")
       if let aboutIcon { aboutOptions[.applicationIcon] = aboutIcon }
