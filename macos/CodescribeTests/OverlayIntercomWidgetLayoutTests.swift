@@ -1451,5 +1451,4 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
       preview.contains("ConversationAttachmentLabel.display(fileName: $0.name, bytes: $0.bytes)"))
     XCTAssertTrue(preview.contains("!hasProse || lineCount > 1"))
   }
-  }
 }
