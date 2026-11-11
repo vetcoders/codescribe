@@ -242,8 +242,9 @@ install-lab:
 install-bus:
 	@./scripts/install-bus.sh
 
-# The source installer is built from two files outside the app target. A type
-# that only the app defines breaks it without failing any app build or test.
+# The source installer is built from three Swift files, one of which is also
+# compiled into the app target. An app-only dependency can break this target
+# without failing any app build or test.
 verify-install-bus:
 	@./scripts/install-bus.sh --compile-only
 
@@ -412,7 +413,7 @@ bump-major:
 # gate: verify-l10n-bridge class=static ci=yes -- scripts/l10n-bridge-census.py: every String crossing the UniFFI bridge is classified data|prose; an unclassified or vanished field fails. L10N_BASE (default origin/main, caller-selected merge base for a stack) ratchets new prose seams; either unreadable base file refuses. The ref travels as literal environment data, never shell code; rust.yml and l10n.yml invoke this target, the latter on every branch.
 # gate: verify-l10n-sync class=operator ci=yes -- scripts/l10n-sync.sh --check: Localizable.xcstrings vs compiler extraction from a current Debug build; missing/outdated data exits 2; rust.yml builds fresh Swift-only extraction and invokes this target in required Clippy + Tests
 # gate: test-l10n-sync class=operator ci=yes -- real Swift compiler and xcstringstool in a temporary source tree: synchronized catalog passes, new/changed Swift copy fails, missing/outdated extraction fails, checks never write the catalog; rust.yml runs this in required Clippy + Tests
-# gate: verify-install-bus class=operator ci=yes -- scripts/install-bus.sh --compile-only: real Swift 6 compiler, warnings as errors, over the two files `make install-bus` builds its installer from; stages and installs nothing; needs the Swift toolchain
+# gate: verify-install-bus class=operator ci=yes -- scripts/install-bus.sh --compile-only: real Swift 6 compiler, warnings as errors, over the three Swift files `make install-bus` builds its installer from; stages and installs nothing; needs the Swift toolchain
 # gate: smoke-canaries class=operator ci=no -- verify-canaries + host rows: dist inputs, appcast feed, live-store purity, Sparkle key parity, keychain domain cleanliness (scripts/canaries.sh --host)
 # gate: test-keychain-session class=hermetic ci=no -- ephemeral signing-keychain contract (scripts/tests/keychain-session-test.sh) against a FAKE security binary and a temp HOME; touches no real keychain
 # gate: verify-dmg class=operator ci=no -- fail-closed payload check against an already-built DMG; release.yml runs the same check via scripts/verify-dmg-payload.sh, not via this target

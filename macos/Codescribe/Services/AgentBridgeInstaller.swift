@@ -413,7 +413,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
   private func automaticReplacementRefusal(
     receipt: AgentBridgeReceipt, manifest: AgentBridgeBundleManifest
   ) -> String? {
-    let commands = Set(["bin/X9Bus", "bin/x9say", "bin/cs-bus", "bin/cs-say"])
+    let commands = Set(["bin/x9bus", "bin/x9say", "bin/cs-bus", "bin/cs-say"])
     let installedCommands = Set(receipt.payloadFiles.map(\.path)).intersection(commands)
     let bundledCommands = Set(manifest.files.map(\.path)).intersection(commands)
     guard installedCommands.isSubset(of: bundledCommands) else {
@@ -1308,7 +1308,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
   private func commandManifestPath(for name: String) -> String {
     switch name {
     case "x9bus":
-      return "bin/X9Bus"
+      return "bin/x9bus"
     case "cs-bus":
       return "bin/cs-bus"
     case "x9say":
