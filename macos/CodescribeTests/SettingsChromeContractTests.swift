@@ -1340,8 +1340,8 @@ final class SettingsChromeContractTests: XCTestCase {
     XCTAssertTrue(creator.contains("DisclosureGroup(isExpanded: $showingSkillLocations)"))
     XCTAssertTrue(creator.contains("\\(client.displayName): \\(client.skillPathLabel)"))
     XCTAssertTrue(creator.contains("localized: \"max.approvals.none\""))
-    XCTAssertEqual(AgentBridgeClient.agents.skillPathLabel, "~/.agents/skills/codescribe")
-    XCTAssertEqual(AgentBridgeClient.codex.skillPathLabel, "~/.codex/skills/codescribe")
+    XCTAssertEqual(AgentBridgeClient.agents.skillPathLabel, "~/.agents/skills/x9bus")
+    XCTAssertEqual(AgentBridgeClient.codex.skillPathLabel, "~/.codex/skills/x9bus")
     XCTAssertFalse(AgentBridgeClient.agents.displayName.contains("~"), "a name, not a path")
 
     let polish = try polishCatalog()

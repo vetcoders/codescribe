@@ -1,11 +1,11 @@
 {
-  "name": "codescribe",
+  "name": "x9bus",
   "owner": { "name": "Vetcoders" },
   "plugins": [
     {
-      "name": "codescribe",
-      "source": "./codescribe",
-      "description": "Native Codescribe conversation, mailbox, wakeup and voice in Claude Code, Junie and OMP."
+      "name": "x9bus",
+      "source": "./x9bus",
+      "description": "Native X9Bus conversation, mailbox, wakeup and voice in Claude Code, Junie and OMP."
     }
   ]
 }

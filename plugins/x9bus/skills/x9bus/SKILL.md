@@ -1,16 +1,16 @@
 ---
-name: codescribe
-description: Connect the current local Codex, Claude Code, Junie or OMP conversation to Codescribe, read complete owned messages, ACK and reply. Use for Codescribe setup or a request to listen to Codescribe.
+name: x9bus
+description: Connect the current local Codex, Claude Code, Junie or OMP conversation to X9Bus, read complete owned messages, ACK and reply. Use for "/x9bus", X9Bus setup or a request to listen to X9Bus.
 ---
 
-# Codescribe — native conversation (Claude Code, Junie and OMP)
+# X9Bus — native conversation (Claude Code, Junie and OMP)
 
 ## Codex local desktop
 
 In Codex use the root OpenAI plugin and its explicitly selected `hooks/codex.json`.
 Review and trust that hook definition in the client's normal hook flow. Installing
 the plugin alone does not trust hooks. The trusted host hook supplies a private
-`session_capability`. Pass it in **every** Codescribe MCP call; never print it in
+`session_capability`. Pass it in **every** X9Bus MCP call; never print it in
 chat, copy it to another session or pass it to subagents. A parent hook identity
 does not give a child its own mailbox. Missing capability is a setup error;
 never manufacture it from a UUID or fall back to a Terminal attach.
@@ -48,8 +48,8 @@ Use `x9bus` and `x9say` as the installed command names. `cs-bus` and `cs-say`
 remain compatibility aliases for existing client setups.
 
 In Claude Code, use `provider=claude-code` and the real session_id injected by
-the native Codescribe session hook. In OMP (oh-my-pi), use `provider=omp` and
-the real session_id injected by the bundled Codescribe extension.
+the native X9Bus session hook. In OMP (oh-my-pi), use `provider=omp` and
+the real session_id injected by the bundled X9Bus extension.
 In Junie, use `provider=junie` and this
 conversation's real session_id from its native `/link` shared by the Founder.
 Junie's SessionStart hook displays the identity to the user, not to the model;
@@ -59,20 +59,20 @@ remains valid. Never invent an ID, use another chat's ID, launch cs-junie or
 create an ACP session. If identity is absent, do not connect: obtain `/link`
 in Junie or report the missing session hook in Claude Code or OMP.
 
-For `/codescribe NAME CHANNEL [VOICE]`, call `codescribe_connect` with that
+For `/x9bus NAME CHANNEL [VOICE]`, call `codescribe_connect` with that
 provider, session_id, name and single-digit channel (1–9). Set voice/vendor only
 when explicitly requested. An occupied channel is not yours to take over. Keep
 the existing voice and credentials. Attachment is `attached_unverified`, not
 proof of voice reception. Inside a vc-frame workspace, rename your own tab
 `Name · repo · harness` by stable tab id; the safe recipe is the foundation
 skill's `references/vc-frame-tab.md` (normally
-`~/.codescribe/agent-bridge/runtime/skills/codescribe/references/vc-frame-tab.md`).
+`~/.codescribe/agent-bridge/runtime/skills/x9bus/references/vc-frame-tab.md`).
 
 ## Restore the conversation context
 
 For an established agent, recover relevant history after connecting. Match the
 exact provider/session/lease from the connect/status receipt, not just the channel
-or name. In Codescribe's **Agents / Agenci** panel, open that current conversation
+or name. In X9Bus's **Agents / Agenci** panel, open that current conversation
 or its predecessor under **Saved conversations / Zapisane rozmowy**. Read the
 relevant messages and confirm an expected historical message and its owner.
 A resumed session keeps its existing owner; a new session reads its predecessor's
@@ -83,8 +83,8 @@ inject it into model context. Report what was actually read. If native history
 access is unavailable, state that limit rather than claiming an import. Do not
 ACK old deliveries or execute old requests merely because history was opened.
 The full procedure is in the foundation skill's `references/history.md` under
-`<bridge-home>/runtime/skills/codescribe/` (normally
-`~/.codescribe/agent-bridge/runtime/skills/codescribe/references/history.md`).
+`<bridge-home>/runtime/skills/x9bus/` (normally
+`~/.codescribe/agent-bridge/runtime/skills/x9bus/references/history.md`).
 
 Maintain this connection until the user cancels it, or an authorized successor
 takes over/detaches it after your handoff. A reply ending or a quiet mailbox
@@ -140,7 +140,7 @@ reads, ACKs or replies; the Stop waiter does not announce a probed delivery agai
 
 ### A channel on another Mac
 
-Another Mac with Codescribe (an ssh host such as `host-a`) has its own bus.
+Another Mac with X9Bus (an ssh host such as `host-a`) has its own bus.
 Attach there under this same identity:
 `x9bus --remote HOST --attach --channel N --name NAME --provider claude-code`
 (the helper sends this session's id). The Stop hook then also waits on HOST,
@@ -154,13 +154,13 @@ and the managed helper at `~/.local/bin/x9bus` on HOST.
 Use `codescribe_wait` in Claude Code only when the Founder asks you to hold an
 active listening turn: it blocks typed prompts until it returns, at most 15 min,
 with a `wait_idle` receipt. Without the plugin hook, use the CLI lane of the
-foundation `codescribe` skill (`x9bus --watch --until-event` as a background task).
+foundation `x9bus` skill (`x9bus --watch --until-event` as a background task).
 
 ## OMP: end the turn, the extension wakes you
 
 Same contract as Claude Code with a different carrier. The plugin's
 `hooks/pre/codescribe-omp.ts` extension injects this conversation's identity
-(`provider=omp`, the OMP session id) at session start, serves `/codescribe NAME CHANNEL [VOICE]`, and after every turn end holds `x9bus --omp-wake` in the
+(`provider=omp`, the OMP session id) at session start, serves `/x9bus NAME CHANNEL [VOICE]`, and after every turn end holds `x9bus --omp-wake` in the
 background with no model turn. A new delivery or listener problem returns as
 `codescribe_mailbox_ready` or `codescribe_listener_problem` and starts a turn;
 then do the steps above and end the turn again. After six silent hours, the

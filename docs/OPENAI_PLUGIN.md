@@ -1,4 +1,4 @@
-# Codescribe for local Codex
+# X9Bus for local Codex
 
 This is the manually installed local desktop variant. It uses a stdio MCP server
 for connect/read/ACK/status/reply/detach, a reviewed Codex lifecycle hook for
@@ -8,7 +8,7 @@ existing owners. There is no new agent runner or microphone.
 
 ## Install and upgrade
 
-Use the matching Codescribe BUS package. For a source build, `make install-bus`
+Use the matching X9Bus BUS package. For a source build, `make install-bus`
 stages and installs the complete managed payload without replacing or restarting
 X9Bus.app or existing followers. It also materializes the portable plugin
 with its Python server dependencies and local marketplace. Python 3.9+ and the
@@ -18,10 +18,10 @@ Register/install through Codex's normal plugin commands:
 
 ```sh
 codex plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins
-codex plugin add codescribe@codescribe-local --json
+codex plugin add x9bus@x9bus-local --json
 ```
 
-The root manifest is `codescribe/plugin.json`, the MCP declaration is `mcp.json`,
+The root manifest is `x9bus/plugin.json`, the MCP declaration is `mcp.json`,
 and the marketplace is `.agents/plugins/marketplace.json` relative to that
 marketplace root. The root OpenAI extension explicitly selects `hooks/codex.json`;
 Claude/Junie default hooks and Claude's Stop/asyncRewake are never auto-selected.

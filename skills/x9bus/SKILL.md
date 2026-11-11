@@ -1,32 +1,32 @@
 ---
-name: codescribe
+name: x9bus
 description: >
-  Connects this chat agent to Codescribe's Transcript Bus with a named mailbox,
+  Connects this chat agent to the X9Bus transcript bus with a named mailbox,
   provider wakeup, retained conversation context and verified voice delivery. Also guides explicit CLI
-  transcript consumption. Use for "/codescribe", "wpięcie w bus", "Hej Roman",
+  transcript consumption. Use for "/x9bus", "x9bus", "x9say", "wpięcie w bus", "Hej Roman",
   "named agent on the transcript bus", "transcribe last", or "dyktowanie do CLI".
   Editing this skill or the app is a repository task, not an instruction to
   start another listener.
 metadata:
-  version: "0.13.3"
+  version: "0.14.0"
   loctree_value: "primary repo map for structural/literal repository work"
   aicx_value: "intent, session, and decision-context retrieval"
   dogfooding: "required for repo-impacting work"
 ---
 
-# Codescribe — connect, read, acknowledge, reply
+# X9Bus — connect, read, acknowledge, reply
 
-Connect this chat to a named Codescribe channel and reply through its retained
+Connect this chat to a named X9Bus channel and reply through its retained
 voice. App/skill edits do not request a connection.
 
-Use **user** for the person using Codescribe.
+Use **user** for the person using X9Bus.
 Keep this entrypoint below 12,000 characters and UTF-8 bytes; put details in references.
 
 ## Choose the operation first
 
 - **Already connected; a bell or queued message arrived:** go directly to
   **Read → ACK → act**. Do not attach again or replay the queued copy.
-- **Connect `/codescribe NAME CHANNEL [VOICE]`:** follow **Connect once**.
+- **Connect `/x9bus NAME CHANNEL [VOICE]`:** follow **Connect once**.
 - **Resume after interruption:** read `--status` for the same provider/session;
   retain the lease, cursor, name, voice and existing follower. Reattach the same
   session only if recovery or helper adoption is needed. Recover the relevant
@@ -79,7 +79,7 @@ recovery and inherited messages. An undrained reader must resume, not be killed.
 ## Arm wakeup for this provider
 
 Follow [Monitor and agent wakeup](references/monitor.md) before ending the turn.
-Claude Code uses the Codescribe plugin or a completion-notifying background
+Claude Code uses the X9Bus plugin or a completion-notifying background
 task; so do Kimi and agy. Codex runs `x9bus --watch --until-event` in one `tty`
 exec cell beside `codex-queue`; other output-notifying providers reuse one
 `--watch --bell` monitor. A queue, bare shell or `tail -F` alone proves no wakeup.

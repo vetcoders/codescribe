@@ -22,7 +22,7 @@ def runtime():
     if (manifest.get("api_version") != 1 or not isinstance(manifest.get("files"), list)
             or not {"x9bus", "x9say", "cs-bus", "cs-say", "bus-demux.py", "bus-mcp.py", "bus-mcp-agent.py", "bus-mcp-sessions.py"}
             <= {entry.get("path") for entry in manifest["files"]}):
-        raise ValueError("Codescribe server package is incomplete or incompatible")
+        raise ValueError("X9Bus server package is incomplete or incompatible")
     # Paths are derived locally. Tool arguments cannot select executables,
     # helper versions, bridge roots, environment variables or another scope.
     root = Path(os.environ.get("CODESCRIBE_AGENT_BRIDGE_HOME", str(Path.home() / ".codescribe/agent-bridge"))).expanduser().resolve()
@@ -35,7 +35,7 @@ def runtime():
             path = base / name
             if (path.is_symlink() or not path.is_file()
                     or hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]):
-                raise ValueError("Codescribe plugin and managed helpers differ; install the matching Codescribe BUS package, then reload this plugin")
+                raise ValueError("X9Bus plugin and managed helpers differ; install the matching X9Bus BUS package, then reload this plugin")
     return root, load("codescribe_plugin_demux", installed / "bus-demux.py"), installed
 
 

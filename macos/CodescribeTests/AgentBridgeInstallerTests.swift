@@ -242,8 +242,8 @@ final class AgentBridgeInstallerTests: XCTestCase {
     let runtimeHelper = home.appendingPathComponent(
       ".codescribe/agent-bridge/runtime/bin/bus-demux.py"
     )
-    let codexSkill = home.appendingPathComponent(".codex/skills/codescribe")
-    let claudeSkill = home.appendingPathComponent(".claude/skills/codescribe")
+    let codexSkill = home.appendingPathComponent(".codex/skills/x9bus")
+    let claudeSkill = home.appendingPathComponent(".claude/skills/x9bus")
     XCTAssertTrue(FileManager.default.isExecutableFile(atPath: runtimeHelper.path))
     XCTAssertTrue(
       FileManager.default.fileExists(atPath: codexSkill.appendingPathComponent("SKILL.md").path))
@@ -279,7 +279,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
   func testUnownedClientSkillIsVisibleConflictAndNeverMutated() throws {
     let payload = try makePayload()
     let home = scratch.appendingPathComponent("foreign-home", isDirectory: true)
-    let destination = home.appendingPathComponent(".codex/skills/codescribe", isDirectory: true)
+    let destination = home.appendingPathComponent(".codex/skills/x9bus", isDirectory: true)
     try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
     let foreign = destination.appendingPathComponent("FOREIGN.txt")
     try Data("owned by operator\n".utf8).write(to: foreign)
@@ -303,6 +303,111 @@ final class AgentBridgeInstallerTests: XCTestCase {
     )
   }
 
+  /// `codescribe` skill folders belong to Codescribe.app. X9Bus installs,
+  /// updates, deselects, migrates and tears down only its own `x9bus` folders,
+  /// even when a `codescribe` folder carries this installation's own marker.
+  func testCodescribeSkillFoldersAreNeverCreatedChangedOrRemoved() throws {
+    let payload = try makePayload()
+    let home = scratch.appendingPathComponent("codescribe-neighbour-home", isDirectory: true)
+    let bridgeRoot = home.appendingPathComponent(".codescribe/agent-bridge", isDirectory: true)
+    let receiptURL = bridgeRoot.appendingPathComponent("receipt.json")
+    let installer = RealAgentBridgeInstaller(
+      resourceRoot: payload, homeDirectory: home, environment: [:])
+    _ = try installer.install(selectedClients: [.claudeCode])
+    let managedID = try XCTUnwrap(try jsonObject(receiptURL)["managed_id"] as? String)
+
+    let codescribeClaude = home.appendingPathComponent(
+      ".claude/skills/codescribe", isDirectory: true)
+    let codescribeCodex = home.appendingPathComponent(".codex/skills/codescribe", isDirectory: true)
+    for folder in [codescribeClaude, codescribeCodex] {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try Data("---\nname: codescribe\n---\nCodescribe.app\n".utf8).write(
+        to: folder.appendingPathComponent("SKILL.md"))
+    }
+    let marker: [String: String] = [
+      "schema": RealAgentBridgeInstaller.markerSchema, "managed_id": managedID,
+      "client": AgentBridgeClient.claudeCode.rawValue,
+      "agent_bridge_root": bridgeRoot.standardizedFileURL.path, "bundle_version": "0.18.0",
+    ]
+    try JSONSerialization.data(withJSONObject: marker, options: [.sortedKeys]).write(
+      to: codescribeClaude.appendingPathComponent(".codescribe-managed.json"))
+
+    func codescribeFiles() throws -> [String: Data] {
+      var files: [String: Data] = [:]
+      for folder in [codescribeClaude, codescribeCodex] {
+        let enumerator = try XCTUnwrap(
+          FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        for case let file as URL in enumerator {
+          guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+          else { continue }
+          files[file.path] = try Data(contentsOf: file)
+        }
+      }
+      return files
+    }
+    // Stage and backup names derive from the folder name, so a `codescribe`
+    // entry other than Codescribe.app's own folders means X9Bus wrote there.
+    func codescribeEntries() throws -> [String] {
+      try [".agents/skills", ".claude/skills", ".codex/skills"].flatMap { parent -> [String] in
+        let directory = home.appendingPathComponent(parent, isDirectory: true)
+        guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(atPath: directory.path)
+          .filter { $0.localizedCaseInsensitiveContains("codescribe") }
+          .map { parent + "/" + $0 }
+      }.sorted()
+    }
+    let before = try codescribeFiles()
+    let expectedEntries = [".claude/skills/codescribe", ".codex/skills/codescribe"]
+
+    let all = try installer.install(selectedClients: Set(AgentBridgeClient.allCases))
+    XCTAssertEqual(Set(all.installedClients), Set(AgentBridgeClient.allCases))
+    XCTAssertTrue(
+      all.installedPaths.allSatisfy { $0.hasSuffix("/skills/x9bus") }, "\(all.installedPaths)")
+    for parent in [".agents/skills", ".claude/skills", ".codex/skills"] {
+      XCTAssertTrue(
+        FileManager.default.fileExists(
+          atPath: home.appendingPathComponent(parent + "/x9bus/SKILL.md").path), parent)
+    }
+    XCTAssertEqual(try codescribeFiles(), before)
+    XCTAssertEqual(try codescribeEntries(), expectedEntries)
+
+    _ = try installer.install(selectedClients: [.claudeCode])
+    XCTAssertFalse(
+      FileManager.default.fileExists(
+        atPath: home.appendingPathComponent(".codex/skills/x9bus").path))
+    XCTAssertEqual(try codescribeFiles(), before)
+    XCTAssertEqual(try codescribeEntries(), expectedEntries)
+
+    // A receipt from the generation that installed the skill as `codescribe`:
+    // launch synchronization leaves everything alone, and the explicit runtime
+    // install (`make install-bus`) moves the selection to `x9bus` without
+    // touching the folder the old receipt names.
+    let claudeX9bus = home.appendingPathComponent(".claude/skills/x9bus", isDirectory: true)
+    var receipt = try jsonObject(receiptURL)
+    receipt["installed_paths"] = [
+      AgentBridgeClient.claudeCode.rawValue: codescribeClaude.standardizedFileURL.path
+    ]
+    try JSONSerialization.data(withJSONObject: receipt, options: [.sortedKeys])
+      .write(to: receiptURL)
+    try FileManager.default.removeItem(at: claudeX9bus)
+    _ = installer.synchronizeManagedPayload()
+    XCTAssertEqual(try codescribeFiles(), before)
+    XCTAssertEqual(try codescribeEntries(), expectedEntries)
+    _ = try installer.installRuntime()
+    XCTAssertTrue(
+      FileManager.default.fileExists(atPath: claudeX9bus.appendingPathComponent("SKILL.md").path))
+    XCTAssertEqual(
+      try jsonObject(receiptURL)["installed_paths"] as? [String: String],
+      [AgentBridgeClient.claudeCode.rawValue: claudeX9bus.standardizedFileURL.path])
+    XCTAssertEqual(try codescribeFiles(), before)
+    XCTAssertEqual(try codescribeEntries(), expectedEntries)
+
+    _ = try installer.install(selectedClients: [])
+    XCTAssertFalse(FileManager.default.fileExists(atPath: claudeX9bus.path))
+    XCTAssertEqual(try codescribeFiles(), before)
+    XCTAssertEqual(try codescribeEntries(), expectedEntries)
+  }
+
   func testDeselectionRefusesFolderWhoseManagedMarkerWasReplaced() throws {
     let payload = try makePayload()
     let home = scratch.appendingPathComponent("marker-home", isDirectory: true)
@@ -312,7 +417,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       environment: [:]
     )
     _ = try installer.install(selectedClients: [.codex, .claudeCode])
-    let codexSkill = home.appendingPathComponent(".codex/skills/codescribe", isDirectory: true)
+    let codexSkill = home.appendingPathComponent(".codex/skills/x9bus", isDirectory: true)
     let marker = codexSkill.appendingPathComponent(".codescribe-managed.json")
     try FileManager.default.removeItem(at: marker)
     let foreign = codexSkill.appendingPathComponent("FOREIGN.txt")
@@ -526,7 +631,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
         receipt[drift == "foreign-id" ? "managed_id" : "schema"] = "foreign"
         try JSONSerialization.data(withJSONObject: receipt).write(to: receiptURL)
       }
-      let skills = [".codex/skills/codescribe", ".claude/skills/codescribe"]
+      let skills = [".codex/skills/x9bus", ".claude/skills/x9bus"]
         .map { home.appendingPathComponent($0) }
       for skill in skills {
         try Data("outdated".utf8).write(to: skill.appendingPathComponent("SKILL.md"))
@@ -556,7 +661,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
         for file in ["SKILL.md", "README.md"] {
           XCTAssertEqual(
             try Data(contentsOf: skill.appendingPathComponent(file)),
-            try Data(contentsOf: payload.appendingPathComponent("skills/codescribe/" + file)))
+            try Data(contentsOf: payload.appendingPathComponent("skills/x9bus/" + file)))
         }
       }
     }
@@ -576,7 +681,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
         .replacingOccurrences(of: managedID, with: "another-installation").utf8)
     try foreignBytes.write(to: command)
     try FileManager.default.removeItem(at: receiptURL)
-    let marker = home.appendingPathComponent(".codex/skills/codescribe/.codescribe-managed.json")
+    let marker = home.appendingPathComponent(".codex/skills/x9bus/.codescribe-managed.json")
     let markerBytes = try Data(contentsOf: marker)
     let helper = root.appendingPathComponent("runtime/bin/bus-demux.py")
     let helperBytes = try Data(contentsOf: helper)
@@ -596,7 +701,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     _ = try installer.install(selectedClients: [.codex])
     let receiptURL = home.appendingPathComponent(".codescribe/agent-bridge/receipt.json")
     let managedID = try jsonObject(receiptURL)["managed_id"] as? String
-    try FileManager.default.removeItem(at: home.appendingPathComponent(".codex/skills/codescribe"))
+    try FileManager.default.removeItem(at: home.appendingPathComponent(".codex/skills/x9bus"))
     XCTAssertEqual(installer.status().installedClients, [.codex])
     XCTAssertEqual(installer.status().clientsNeedingRepair, [.codex])
     XCTAssertTrue(
@@ -614,7 +719,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
         resourceRoot: payload, homeDirectory: home, environment: [:])
       _ = try installer.install(selectedClients: [.codex])
       let receiptURL = home.appendingPathComponent(".codescribe/agent-bridge/receipt.json")
-      let folder = home.appendingPathComponent(".codex/skills/codescribe")
+      let folder = home.appendingPathComponent(".codex/skills/x9bus")
       switch drift {
       case "missing-receipt": try FileManager.default.removeItem(at: receiptURL)
       case "unreadable-receipt": try Data("invalid json".utf8).write(to: receiptURL)
@@ -652,7 +757,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     _ = try installer.install(selectedClients: [.codex])
     let receiptURL = home.appendingPathComponent(".codescribe/agent-bridge/receipt.json")
     let receipt = try Data(contentsOf: receiptURL)
-    let folder = home.appendingPathComponent(".codex/skills/codescribe")
+    let folder = home.appendingPathComponent(".codex/skills/x9bus")
     try FileManager.default.removeItem(at: folder)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let original = Data("user-maintained instructions".utf8)
@@ -671,14 +776,14 @@ final class AgentBridgeInstallerTests: XCTestCase {
   }
 
   func testManagedSkillContentDamageRequiresRepairAndContinueRestoresIt() throws {
-    let payload = try makePayload(extraFiles: ["skills/codescribe/scripts/fixture.py": "fixture\n"])
+    let payload = try makePayload(extraFiles: ["skills/x9bus/scripts/fixture.py": "fixture\n"])
     for drift in ["missing-skill", "changed-readme", "missing-script", "changed-mode"] {
       let home = scratch.appendingPathComponent("content-repair-" + drift)
       let installer = RealAgentBridgeInstaller(
         resourceRoot: payload, homeDirectory: home, environment: [:])
       _ = try installer.install(selectedClients: [.codex])
       XCTAssertTrue(installer.status().clientsNeedingRepair.isEmpty)
-      let folder = home.appendingPathComponent(".codex/skills/codescribe")
+      let folder = home.appendingPathComponent(".codex/skills/x9bus")
       switch drift {
       case "missing-skill":
         try FileManager.default.removeItem(at: folder.appendingPathComponent("SKILL.md"))
@@ -710,7 +815,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       for path in ["SKILL.md", "README.md", "scripts/fixture.py"] {
         XCTAssertEqual(
           try Data(contentsOf: folder.appendingPathComponent(path)),
-          try Data(contentsOf: payload.appendingPathComponent("skills/codescribe/" + path)),
+          try Data(contentsOf: payload.appendingPathComponent("skills/x9bus/" + path)),
           path)
       }
       let repairedReceipt = try Data(contentsOf: receiptURL)
@@ -729,7 +834,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       resourceRoot: originalPayload, homeDirectory: home, environment: [:])
     _ = try originalInstaller.install(selectedClients: [.codex])
     let nextPayload = try makePayload(
-      skillContent: "---\nname: codescribe\n---\nnew instructions\n")
+      skillContent: "---\nname: x9bus\n---\nnew instructions\n")
     let nextInstaller = RealAgentBridgeInstaller(
       resourceRoot: nextPayload, homeDirectory: home, environment: [:])
     let receiptURL = home.appendingPathComponent(".codescribe/agent-bridge/receipt.json")
@@ -742,8 +847,8 @@ final class AgentBridgeInstallerTests: XCTestCase {
     XCTAssertTrue(nextInstaller.status().clientsWithCurrentSkill.isEmpty)
     XCTAssertEqual(try Data(contentsOf: receiptURL), originalReceipt)
     XCTAssertEqual(
-      try Data(contentsOf: home.appendingPathComponent(".codex/skills/codescribe/SKILL.md")),
-      try Data(contentsOf: originalPayload.appendingPathComponent("skills/codescribe/SKILL.md")))
+      try Data(contentsOf: home.appendingPathComponent(".codex/skills/x9bus/SKILL.md")),
+      try Data(contentsOf: originalPayload.appendingPathComponent("skills/x9bus/SKILL.md")))
   }
 
   func testEmptySelectionCanForgetAnAlreadyMissingManagedFolderWithoutTouchingRuntimeState() throws
@@ -765,7 +870,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       let installer = RealAgentBridgeInstaller(
         resourceRoot: payload, homeDirectory: home, environment: [:])
       _ = try installer.install(selectedClients: [.codex])
-      let folder = home.appendingPathComponent(".codex/skills/codescribe")
+      let folder = home.appendingPathComponent(".codex/skills/x9bus")
       let removed = shape.hasSuffix("parents") ? home.appendingPathComponent(".codex") : folder
       try FileManager.default.removeItem(at: removed)
       let runtime = home.appendingPathComponent(".codescribe/agent-bridge/runtime")
@@ -799,7 +904,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     let installer = RealAgentBridgeInstaller(
       resourceRoot: payload, homeDirectory: home, environment: [:])
     _ = try installer.install(selectedClients: [.codex])
-    let folder = home.appendingPathComponent(".codex/skills/codescribe")
+    let folder = home.appendingPathComponent(".codex/skills/x9bus")
     try FileManager.default.removeItem(
       at: folder.appendingPathComponent(".codescribe-managed.json"))
     let personalFile = folder.appendingPathComponent("operator.txt")
@@ -818,7 +923,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     let installer = RealAgentBridgeInstaller(
       resourceRoot: payload, homeDirectory: home, environment: [:])
     _ = try installer.install(selectedClients: [.codex])
-    let folder = home.appendingPathComponent(".codex/skills/codescribe")
+    let folder = home.appendingPathComponent(".codex/skills/x9bus")
     try FileManager.default.removeItem(at: folder)
     let outside = scratch.appendingPathComponent("nonexistent-outside")
     try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: outside)
@@ -876,7 +981,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     let installer = RealAgentBridgeInstaller(
       resourceRoot: payload, homeDirectory: home, environment: [:])
     _ = try installer.install(selectedClients: [.codex])
-    let folder = home.appendingPathComponent(".codex/skills/codescribe")
+    let folder = home.appendingPathComponent(".codex/skills/x9bus")
     try FileManager.default.removeItem(at: folder)
     let receiptURL = home.appendingPathComponent(".codescribe/agent-bridge/receipt.json")
     let receipt = try Data(contentsOf: receiptURL)
@@ -896,7 +1001,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     let initialInstaller = RealAgentBridgeInstaller(
       resourceRoot: payload, homeDirectory: home, environment: [:])
     _ = try initialInstaller.install(selectedClients: [.codex])
-    let folder = home.appendingPathComponent(".codex/skills/codescribe")
+    let folder = home.appendingPathComponent(".codex/skills/x9bus")
     let markerURL = folder.appendingPathComponent(".codescribe-managed.json")
     var restoredMarker = try jsonObject(markerURL)
     restoredMarker["managed_id"] = "another-managed-generation"
@@ -926,7 +1031,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       let installer = RealAgentBridgeInstaller(
         resourceRoot: payload, homeDirectory: home, environment: [:])
       _ = try installer.install(selectedClients: [.codex])
-      let destination = home.appendingPathComponent(".codex/skills/codescribe")
+      let destination = home.appendingPathComponent(".codex/skills/x9bus")
       let markerURL = destination.appendingPathComponent(".codescribe-managed.json")
       var marker = try jsonObject(markerURL)
       marker[field] = field == "client" ? "claude-code" : "foreign"
@@ -1003,10 +1108,10 @@ final class AgentBridgeInstallerTests: XCTestCase {
     XCTAssertEqual(Set(model.creatorAgentBridgeStatus.installedClients), [.codex, .claudeCode])
     XCTAssertTrue(
       FileManager.default.fileExists(
-        atPath: home.appendingPathComponent(".claude/skills/codescribe/SKILL.md").path))
+        atPath: home.appendingPathComponent(".claude/skills/x9bus/SKILL.md").path))
     XCTAssertTrue(
       FileManager.default.fileExists(
-        atPath: home.appendingPathComponent(".codex/skills/codescribe/SKILL.md").path))
+        atPath: home.appendingPathComponent(".codex/skills/x9bus/SKILL.md").path))
     XCTAssertTrue(model.creatorAgentBridgeNotice?.contains("does not attach a listener") == true)
     // Codex is now this app's generation: the row has nothing to offer and a
     // second request writes nothing (Founder decision 2026-10-18).
@@ -1100,7 +1205,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
   func testCreatorShowsUnownedSkillConflictWithoutReplacingUserContent() throws {
     let payload = try makePayload()
     let home = scratch.appendingPathComponent("creator-unowned")
-    let skill = home.appendingPathComponent(".codex/skills/codescribe")
+    let skill = home.appendingPathComponent(".codex/skills/x9bus")
     try FileManager.default.createDirectory(at: skill, withIntermediateDirectories: true)
     let source = skill.appendingPathComponent("SKILL.md")
     let original = Data("user-maintained instructions".utf8)
@@ -1123,7 +1228,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
   func testExplicitManualAdoptionRetainsOriginalAcrossLaterUpdates() throws {
     let payload = try makePayload()
     let home = scratch.appendingPathComponent("manual-adoption")
-    let destination = home.appendingPathComponent(".codex/skills/codescribe")
+    let destination = home.appendingPathComponent(".codex/skills/x9bus")
     try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
     let original = Data("manual instructions with personal changes".utf8)
     try original.write(to: destination.appendingPathComponent("SKILL.md"))
@@ -1141,7 +1246,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       FileManager.default.fileExists(atPath: backup.appendingPathComponent("notes.txt").path))
     XCTAssertEqual(
       try Data(contentsOf: destination.appendingPathComponent("SKILL.md")),
-      try Data(contentsOf: payload.appendingPathComponent("skills/codescribe/SKILL.md")))
+      try Data(contentsOf: payload.appendingPathComponent("skills/x9bus/SKILL.md")))
     _ = try installer.install(selectedClients: [.codex, .claudeCode])
     XCTAssertEqual(try Data(contentsOf: backup.appendingPathComponent("SKILL.md")), original)
     let receipt = try jsonObject(
@@ -1154,7 +1259,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
   func testManualAdoptionReceiptFailureRestoresOriginalFolder() throws {
     let payload = try makePayload()
     let home = scratch.appendingPathComponent("manual-failure")
-    let destination = home.appendingPathComponent(".codex/skills/codescribe")
+    let destination = home.appendingPathComponent(".codex/skills/x9bus")
     try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
     let original = Data("preserve on failure".utf8)
     try original.write(to: destination.appendingPathComponent("SKILL.md"))
@@ -1181,7 +1286,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
     let original = Data("outside instructions".utf8)
     try original.write(to: outside.appendingPathComponent("SKILL.md"))
-    let destination = home.appendingPathComponent(".codex/skills/codescribe")
+    let destination = home.appendingPathComponent(".codex/skills/x9bus")
     try FileManager.default.createDirectory(
       at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
     try FileManager.default.createSymbolicLink(at: destination, withDestinationURL: outside)
@@ -1294,7 +1399,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     let payload = try makePayload()
     for blockRemoval in [true, false] {
       let home = scratch.appendingPathComponent("rollback-\(blockRemoval)")
-      let destination = home.appendingPathComponent(".codex/skills/codescribe")
+      let destination = home.appendingPathComponent(".codex/skills/x9bus")
       try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
       let original = Data("original user instructions".utf8)
       try original.write(to: destination.appendingPathComponent("SKILL.md"))
@@ -1312,7 +1417,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       XCTAssertEqual(manager.injectedRefusals, 1, "the fixture must reach the rollback operation")
       let backups = try FileManager.default.contentsOfDirectory(
         at: destination.deletingLastPathComponent(), includingPropertiesForKeys: nil
-      ).filter { $0.lastPathComponent.hasPrefix(".codescribe.backup-") }
+      ).filter { $0.lastPathComponent.hasPrefix(".x9bus.backup-") }
       XCTAssertEqual(backups.count, 1)
       let backup = try XCTUnwrap(backups.first)
       XCTAssertEqual(try Data(contentsOf: backup.appendingPathComponent("SKILL.md")), original)
@@ -1386,7 +1491,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     XCTAssertTrue(
       FileManager.default.fileExists(
         atPath: home.appendingPathComponent(".codescribe/agent-bridge/runtime").path))
-    for folder in [".codex/skills/codescribe", ".claude/skills/codescribe"] {
+    for folder in [".codex/skills/x9bus", ".claude/skills/x9bus"] {
       XCTAssertFalse(
         FileManager.default.fileExists(atPath: home.appendingPathComponent(folder).path),
         "no client folder appears without an explicit installation")
@@ -1670,7 +1775,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       Data(helperV1.utf8))
     XCTAssertTrue(
       FileManager.default.fileExists(
-        atPath: runtime.appendingPathComponent("skills/codescribe/SKILL.md").path))
+        atPath: runtime.appendingPathComponent("skills/x9bus/SKILL.md").path))
     let leftovers = try FileManager.default.contentsOfDirectory(
       atPath: home.appendingPathComponent(".codescribe/agent-bridge").path
     ).filter { $0.hasPrefix(".runtime-stage") || $0.contains(".backup-") }
@@ -1793,12 +1898,12 @@ final class AgentBridgeInstallerTests: XCTestCase {
     for client in [".claude", ".agents"] {
       XCTAssertTrue(
         FileManager.default.fileExists(
-          atPath: home.appendingPathComponent("\(client)/skills/codescribe/SKILL.md").path),
+          atPath: home.appendingPathComponent("\(client)/skills/x9bus/SKILL.md").path),
         client)
     }
     XCTAssertFalse(
       FileManager.default.fileExists(
-        atPath: home.appendingPathComponent(".codex/skills/codescribe").path))
+        atPath: home.appendingPathComponent(".codex/skills/x9bus").path))
     XCTAssertTrue(
       FileManager.default.isExecutableFile(
         atPath: home.appendingPathComponent(
@@ -1808,8 +1913,8 @@ final class AgentBridgeInstallerTests: XCTestCase {
     let summary = AgentBridgeCommandLine.summary(status)
     XCTAssertFalse(summary.contains("\n"), summary)
     for (client, relative) in [
-      (AgentBridgeClient.claudeCode, ".claude/skills/codescribe"),
-      (AgentBridgeClient.agents, ".agents/skills/codescribe"),
+      (AgentBridgeClient.claudeCode, ".claude/skills/x9bus"),
+      (AgentBridgeClient.agents, ".agents/skills/x9bus"),
     ] {
       XCTAssertTrue(summary.contains(client.displayName), summary)
       XCTAssertTrue(
@@ -1823,12 +1928,12 @@ final class AgentBridgeInstallerTests: XCTestCase {
   private func makePayload(
     bundleVersion: String = "9.8.7",
     helperContent: String = "#!/usr/bin/env python3\nprint('bridge')\n",
-    skillContent: String = "---\nname: codescribe\n---\n",
+    skillContent: String = "---\nname: x9bus\n---\n",
     extraFiles: [String: String] = [:]
   ) throws -> URL {
     let payload = scratch.appendingPathComponent("payload-\(UUID().uuidString)", isDirectory: true)
     let helper = payload.appendingPathComponent("bin/bus-demux.py")
-    let skill = payload.appendingPathComponent("skills/codescribe", isDirectory: true)
+    let skill = payload.appendingPathComponent("skills/x9bus", isDirectory: true)
     try FileManager.default.createDirectory(
       at: helper.deletingLastPathComponent(),
       withIntermediateDirectories: true
@@ -1843,8 +1948,8 @@ final class AgentBridgeInstallerTests: XCTestCase {
 
     var relativeFiles = [
       "bin/bus-demux.py",
-      "skills/codescribe/README.md",
-      "skills/codescribe/SKILL.md",
+      "skills/x9bus/README.md",
+      "skills/x9bus/SKILL.md",
     ]
     for name in ["x9bus", "x9say", "cs-bus", "cs-say"] {
       let url = payload.appendingPathComponent("bin/" + name)
@@ -1878,7 +1983,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       "schema": "codescribe.agent-bridge.bundle.v1",
       "bundle_version": bundleVersion,
       "helper": "bin/bus-demux.py",
-      "skill": "skills/codescribe",
+      "skill": "skills/x9bus",
       "files": files,
     ]
     let manifestData =
@@ -1929,7 +2034,7 @@ private final class RefusingRollbackFileManager: FileManager, @unchecked Sendabl
 
   override func moveItem(at source: URL, to target: URL) throws {
     if !blockRemoval, target.standardizedFileURL.path == destination.standardizedFileURL.path,
-      source.lastPathComponent.hasPrefix(".codescribe.backup-")
+      source.lastPathComponent.hasPrefix(".x9bus.backup-")
     {
       injectedRefusals += 1
       throw CocoaError(.fileWriteNoPermission)

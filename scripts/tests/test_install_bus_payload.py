@@ -26,13 +26,13 @@ class InstallBusPayloadTests(unittest.TestCase):
         self.work = Path(temporary.name)
         self.repo = self.work / "repo"
         (self.repo / "scripts").mkdir(parents=True)
-        (self.repo / "skills" / "codescribe").mkdir(parents=True)
+        (self.repo / "skills" / "x9bus").mkdir(parents=True)
         for name in ("install-bus.sh", "build-app.sh", "bus-demux.py", "x9bus", "x9say", "cs-bus", "cs-say", "cs-junie", "bus-mcp.py",
                      "bus-mcp-agent.py", "bus-mcp-events.py", "bus-mcp-runtime.py", "bus-mcp-key-store.py", "bus-mcp-sessions.py"):
             shutil.copy2(REPO / "scripts" / name, self.repo / "scripts" / name)
         shutil.copytree(REPO / "plugins", self.repo / "plugins")
         shutil.copy2(REPO / "Cargo.toml", self.repo / "Cargo.toml")
-        shutil.copy2(REPO / "skills/codescribe/SKILL.md", self.repo / "skills/codescribe/SKILL.md")
+        shutil.copy2(REPO / "skills/x9bus/SKILL.md", self.repo / "skills/x9bus/SKILL.md")
         self.runtime = self.work / "bridge" / "runtime"
         (self.runtime / "bin").mkdir(parents=True)
         self.publisher = self.runtime / "bin" / "codescribe"
@@ -84,7 +84,7 @@ output.chmod(0o755)
                                  str(payload), "9.8.7"], text=True, capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         shutil.copytree(payload / "bin", self.runtime / "bin", dirs_exist_ok=True)
-        plugin = payload / "plugins" / "codescribe"
+        plugin = payload / "plugins" / "x9bus"
         manifest = json.loads((plugin / "plugin.json").read_text())
         self.assertEqual(manifest["extensions"]["com.openai"]["hooks"], "./hooks/codex.json")
         entries = json.loads((plugin / "server/manifest.json").read_text())["files"]

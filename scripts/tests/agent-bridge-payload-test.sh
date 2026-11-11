@@ -24,22 +24,22 @@ manifest = json.loads((payload / "manifest.json").read_text(encoding="utf-8"))
 assert manifest["schema"] == "codescribe.agent-bridge.bundle.v1", manifest
 assert manifest["bundle_version"] == "9.8.7", manifest
 assert manifest["helper"] == "bin/bus-demux.py", manifest
-assert manifest["skill"] == "skills/codescribe", manifest
+assert manifest["skill"] == "skills/x9bus", manifest
 import subprocess
 assert manifest["helper_version"] == "9.8.7", manifest
-version_line = next(line.strip() for line in (root / "skills/codescribe/SKILL.md").read_text().splitlines()
+version_line = next(line.strip() for line in (root / "skills/x9bus/SKILL.md").read_text().splitlines()
                     if line.strip().startswith("version:"))
 assert manifest["skill_version"] == version_line.split(":", 1)[1].strip().strip('"'), manifest
 assert manifest["source_commit"] == subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
 
-source_skill = root / "skills" / "codescribe"
+source_skill = root / "skills" / "x9bus"
 # Staging deliberately drops these. Naming them here, rather than mirroring the
 # source wholesale, is the point: an expectation derived from the source tree
 # DEMANDS whatever junk the tree happens to hold, which is how a Finder dropping
 # came to ship with a checksum in a signed manifest.
 EXCLUDED_NAMES = {".DS_Store"}
 expected = {
-    f"skills/codescribe/{path.relative_to(source_skill).as_posix()}"
+    f"skills/x9bus/{path.relative_to(source_skill).as_posix()}"
     for path in source_skill.rglob("*")
     if path.is_file() and path.name not in EXCLUDED_NAMES
 }
@@ -49,22 +49,22 @@ expected.update({"bin/x9bus", "bin/x9say", "bin/cs-bus", "bin/cs-say", "bin/cs-j
                  "bin/bus-mcp-key-store.py", "bin/bus-mcp-sessions.py"})
 expected.update({
     "plugins/.claude-plugin/marketplace.json",
-    "plugins/codescribe/.claude-plugin/plugin.json",
-    "plugins/codescribe/.mcp.json",
-    "plugins/codescribe/hooks/hooks.json",
-    "plugins/codescribe/hooks/claude-code.json",
-    "plugins/codescribe/hooks/session.py",
-    "plugins/codescribe/hooks/pre/codescribe-omp.ts",
-    "plugins/codescribe/skills/codescribe/SKILL.md",
+    "plugins/x9bus/.claude-plugin/plugin.json",
+    "plugins/x9bus/.mcp.json",
+    "plugins/x9bus/hooks/hooks.json",
+    "plugins/x9bus/hooks/claude-code.json",
+    "plugins/x9bus/hooks/session.py",
+    "plugins/x9bus/hooks/pre/codescribe-omp.ts",
+    "plugins/x9bus/skills/x9bus/SKILL.md",
     "plugins/.agents/plugins/marketplace.json",
-    "plugins/codescribe/plugin.json",
-    "plugins/codescribe/mcp.json",
-    "plugins/codescribe/hooks/codex.json",
-    "plugins/codescribe/scripts/openai.py",
-    "plugins/codescribe/server/manifest.json",
+    "plugins/x9bus/plugin.json",
+    "plugins/x9bus/mcp.json",
+    "plugins/x9bus/hooks/codex.json",
+    "plugins/x9bus/scripts/openai.py",
+    "plugins/x9bus/server/manifest.json",
 })
 expected.update({
-    "plugins/codescribe/server/" + name for name in (
+    "plugins/x9bus/server/" + name for name in (
         "bus-demux.py", "x9bus", "x9say", "cs-bus", "cs-say", "cs-junie", "bus-mcp.py",
         "bus-mcp-agent.py", "bus-mcp-events.py", "bus-mcp-runtime.py",
         "bus-mcp-key-store.py", "bus-mcp-sessions.py",
@@ -77,6 +77,12 @@ actual = {
     if path.is_file() and path != payload / "manifest.json"
 }
 assert listed == expected == actual, (listed ^ expected, actual ^ expected)
+# `codescribe` skill and plugin names belong to Codescribe.app; X9Bus ships neither.
+assert not [p for p in listed if p.startswith(("skills/codescribe/", "plugins/codescribe/"))], listed
+marketplace = json.loads((payload / "plugins/.claude-plugin/marketplace.json").read_text())
+assert (marketplace["name"], [p["name"] for p in marketplace["plugins"]]) == ("x9bus", ["x9bus"]), marketplace
+assert json.loads((payload / "plugins/x9bus/.claude-plugin/plugin.json").read_text())["name"] == "x9bus"
+assert (payload / "skills/x9bus/SKILL.md").read_text().split("\n", 2)[1] == "name: x9bus"
 
 # Independent of every mirror above: no Finder dropping may reach the payload or
 # earn a checksum in the manifest, whatever the source tree holds. Falsified by
@@ -100,22 +106,22 @@ test "$FIRST_MANIFEST" = "$SECOND_MANIFEST"
 # Destructive destinations are proven against a disposable fake checkout. If
 # the guard regresses, only the temp tree can be replaced — never this repo.
 FAKE_ROOT="$WORKDIR/unsafe-repo"
-mkdir -p "$FAKE_ROOT/scripts" "$FAKE_ROOT/skills/codescribe"
+mkdir -p "$FAKE_ROOT/scripts" "$FAKE_ROOT/skills/x9bus"
 cp "$ROOT/scripts/build-app.sh" "$FAKE_ROOT/scripts/build-app.sh"
 cp "$ROOT/scripts/bus-demux.py" "$FAKE_ROOT/scripts/bus-demux.py"
 cp "$ROOT/scripts/x9bus" "$ROOT/scripts/x9say" "$ROOT/scripts/cs-bus" "$ROOT/scripts/cs-say" "$ROOT/scripts/cs-junie" "$ROOT/scripts/bus-mcp.py" "$FAKE_ROOT/scripts/"
 cp "$ROOT/scripts/bus-mcp-agent.py" "$ROOT/scripts/bus-mcp-events.py" "$ROOT/scripts/bus-mcp-runtime.py" "$ROOT/scripts/bus-mcp-key-store.py" "$ROOT/scripts/bus-mcp-sessions.py" "$FAKE_ROOT/scripts/"
 cp -R "$ROOT/plugins" "$FAKE_ROOT/plugins"
-cp "$ROOT/skills/codescribe/SKILL.md" "$FAKE_ROOT/skills/codescribe/SKILL.md"
+cp "$ROOT/skills/x9bus/SKILL.md" "$FAKE_ROOT/skills/x9bus/SKILL.md"
 if "$FAKE_ROOT/scripts/build-app.sh" --stage-agent-bridge "$FAKE_ROOT" 9.8.7 \
   >"$WORKDIR/unsafe-root.out" 2>"$WORKDIR/unsafe-root.err"; then
   echo "repo-root staging destination was not refused" >&2
   exit 1
 fi
 grep -q "refusing unsafe agent bridge destination" "$WORKDIR/unsafe-root.err"
-test -f "$FAKE_ROOT/skills/codescribe/SKILL.md"
+test -f "$FAKE_ROOT/skills/x9bus/SKILL.md"
 
-ln -s "$FAKE_ROOT/scripts/bus-demux.py" "$FAKE_ROOT/skills/codescribe/linked-helper.py"
+ln -s "$FAKE_ROOT/scripts/bus-demux.py" "$FAKE_ROOT/skills/x9bus/linked-helper.py"
 if "$FAKE_ROOT/scripts/build-app.sh" \
   --stage-agent-bridge "$WORKDIR/symlink-payload" 9.8.7 \
   >"$WORKDIR/symlink.out" 2>"$WORKDIR/symlink.err"; then

@@ -244,7 +244,7 @@ drain, rearm one task.
 
 ## OMP: the plugin's waiter
 
-The Codescribe OMP plugin holds `x9bus --omp-wake` after every turn end and
+The X9Bus OMP plugin holds `x9bus --omp-wake` after every turn end and
 starts a turn on a new delivery; add no other waiter. In the Founder's wake
 test on dragon (2026-10-17) Olek answered through it.
 
@@ -254,13 +254,13 @@ Claude Code wakes an idle conversation on process completion or an `asyncRewake`
 hook, not a running process's stdout. An infinite `--watch --bell` cannot wake
 an idle Claude Code conversation; its `Monitor` is bounded to at most 30 minutes.
 
-Prefer the Codescribe plugin: install its payload marketplace once with
+Prefer the X9Bus plugin: install its payload marketplace once with
 `/plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins`, then
-`/plugin install codescribe@codescribe`. When `codescribe_*` tools are present,
-follow the plugin's `codescribe:codescribe` skill, using the real hook identity.
+`/plugin install x9bus@x9bus`. When `codescribe_*` tools are present,
+follow the plugin's `x9bus:x9bus` skill, using the real hook identity.
 It connects, reads, ACKs and replies without a second terminal listener.
 
-The Codescribe plugin's `Stop` hook runs `x9bus --claude-code-wake` as an
+The X9Bus plugin's `Stop` hook runs `x9bus --claude-code-wake` as an
 `asyncRewake` hook. It waits in the background, holds one lock per lease, and
 exits 75 (mapped to the hook's wake code 2) once per delivery not yet announced,
 with a `codescribe_mailbox_ready` notice on stderr. It never reads or ACKs.
@@ -325,7 +325,7 @@ An older session with only a JSON `.log` remains readable by `--watch`.
 Run it under the provider's output-notifying monitor, not as a bare background
 shell. Claude Code is not such a provider for an idle conversation: its `Monitor`
 tool delivers stdout only while armed (at most 30 min) and a background shell
-wakes it only on exit. Use the Codescribe plugin, or `--until-event` below. `--once` prints what the
+wakes it only on exit. Use the X9Bus plugin, or `--until-event` below. `--once` prints what the
 event file already holds and exits; `--from-start` replays it before following;
 `--from-file <path>` reads another JSON event file or an older JSON log. The watch never acknowledges and never
 moves the lease cursor.

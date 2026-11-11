@@ -1,7 +1,7 @@
 # VC-Frame tab identity
 
 When this conversation runs inside a Vibecrafted vc-frame workspace, the Founder
-sees it as a tab in the session list and can jump to it from the Codescribe
+sees it as a tab in the session list and can jump to it from the X9Bus
 agent panel. The tab must name the agent the way the bus does, so the two
 surfaces agree: **name, then repository, then harness**, separated by `·`.
 
@@ -25,7 +25,7 @@ Rename only the tab that owns this conversation. Never `rename-tab` (it targets
 the Founder's current focus), never move focus, never touch another agent's tab.
 
 1. Identify your own session and pane from the native context, not from the
-   Codescribe channel number. The vc-frame runtime exports them:
+   X9Bus channel number. The vc-frame runtime exports them:
    `VC_FRAME_SESSION_NAME` (session) and `VC_FRAME_PANE_ID` (pane). Without
    them you are not inside vc-frame; stop here and say so.
 2. Prove the pane → tab mapping:

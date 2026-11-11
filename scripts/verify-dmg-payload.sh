@@ -447,6 +447,9 @@ if manifest.get("schema") != "codescribe.agent-bridge.bundle.v1":
     raise SystemExit("wrong manifest schema")
 if not str(manifest.get("bundle_version") or "").strip():
     raise SystemExit("empty bundle version")
+# X9Bus installs its bus skill only as `x9bus`; `codescribe` belongs to Codescribe.app.
+if manifest.get("skill") != "skills/x9bus":
+    raise SystemExit(f"wrong bundled skill root: {manifest.get('skill')!r}")
 entries = manifest.get("files")
 if not isinstance(entries, list) or not entries:
     raise SystemExit("empty manifest file list")
@@ -483,16 +486,19 @@ required = {
     "bin/x9say",
     "bin/cs-bus",
     "bin/cs-say",
-    "skills/codescribe/SKILL.md",
-    "skills/codescribe/README.md",
-    "skills/codescribe/FLOW.md",
-    "skills/codescribe/references/attach.md",
-    "skills/codescribe/references/live-vs-seal.md",
-    "skills/codescribe/examples/example-prompt.md",
+    "skills/x9bus/SKILL.md",
+    "skills/x9bus/README.md",
+    "skills/x9bus/FLOW.md",
+    "skills/x9bus/references/attach.md",
+    "skills/x9bus/references/live-vs-seal.md",
+    "skills/x9bus/examples/example-prompt.md",
 }
 missing = sorted(required - listed)
 if missing:
     raise SystemExit(f"required bridge files missing: {missing}")
+foreign = sorted(name for name in listed if name.startswith(("skills/codescribe/", "plugins/codescribe/")))
+if foreign:
+    raise SystemExit(f"payload ships Codescribe.app's skill or plugin: {foreign}")
 if not os.access(root / "bin" / "bus-demux.py", os.X_OK):
     raise SystemExit("bus-demux.py is not executable")
 print(f"v{manifest['bundle_version']} · {len(listed)} checksum-verified files")

@@ -79,11 +79,11 @@ def install_extension(demux, root, directory):
         installed = entry.get("extensions")
         if not isinstance(installed, list) or not all(isinstance(item, str) for item in installed):
             raise ValueError("invalid extension list; existing configuration was retained")
-        if "codescribe" not in installed:
-            installed.append("codescribe")
+        if "x9bus" not in installed:
+            installed.append("x9bus")
         demux.atomic_json(target, config)
     return {"kind": "extension_registered", "source": str(source), "configuration": str(target),
-            "activation": "next Junie start, or /extensions install codescribe in the running session"}
+            "activation": "next Junie start, or /extensions install x9bus in the running session"}
 
 
 def schema(properties=None, required=None):

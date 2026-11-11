@@ -610,7 +610,7 @@ class ExtensionInstallTests(MailboxFixture):
         super().setUp()
         self.source = self.root / "runtime" / "plugins"
         marketplace = self.source / ".claude-plugin" / "marketplace.json"
-        DEMUX.atomic_json(marketplace, {"name": "codescribe", "plugins": [{"name": "codescribe", "source": "./codescribe"}]})
+        DEMUX.atomic_json(marketplace, {"name": "x9bus", "plugins": [{"name": "x9bus", "source": "./x9bus"}]})
         self.directory = self.root / "extensions"
         self.target = self.directory / "extensions.json"
         self.identity = "native-registered-marketplace"
@@ -630,7 +630,7 @@ class ExtensionInstallTests(MailboxFixture):
         self.assertEqual(receipt["configuration"], str(self.target))
         self.assertEqual(config["remote-other"], foreign["remote-other"])
         self.assertEqual(config[self.identity], {"source": {"type": "local", "path": str(self.source)},
-                                               "extensions": ["codescribe"]})
+                                               "extensions": ["x9bus"]})
         before = self.target.read_bytes()
         self.assertEqual(self.install(), receipt)
         self.assertEqual(self.target.read_bytes(), before)
@@ -645,7 +645,7 @@ class ExtensionInstallTests(MailboxFixture):
                  "extensions": ["another"], "setting": "retained"}
         DEMUX.atomic_json(self.target, {self.identity: entry})
         self.install()
-        self.assertEqual(DEMUX.read_json(self.target)[self.identity], dict(entry, extensions=["another", "codescribe"]))
+        self.assertEqual(DEMUX.read_json(self.target)[self.identity], dict(entry, extensions=["another", "x9bus"]))
 
     def test_corrupt_configuration_is_refused_and_preserved_byte_for_byte(self):
         self.directory.mkdir()
@@ -687,7 +687,7 @@ class ExtensionInstallTests(MailboxFixture):
     def test_concurrent_installations_preserve_both_local_sources(self):
         other_root = self.root / "second-bridge"
         other_source = other_root / "runtime" / "plugins"
-        DEMUX.atomic_json(other_source / ".claude-plugin" / "marketplace.json", {"name": "codescribe", "plugins": []})
+        DEMUX.atomic_json(other_source / ".claude-plugin" / "marketplace.json", {"name": "x9bus", "plugins": []})
         DEMUX.atomic_json(self.target, {"foreign": {"retained": True},
                                       self.identity: {"source": {"type": "local", "path": str(self.source)}, "extensions": []},
                                       "native-second-marketplace": {"source": {"type": "local", "path": str(other_source)}, "extensions": []}})
@@ -981,7 +981,7 @@ class ClaudeCodeProtocolTests(MCPProtocolTests):
 
 class ClaudeCodeWakeTests(MailboxFixture):
     PROVIDER = "claude-code"
-    HOOK = SCRIPTS.parent / "plugins/codescribe/hooks/claude-code.json"
+    HOOK = SCRIPTS.parent / "plugins/x9bus/hooks/claude-code.json"
 
     def setUp(self):
         super().setUp()
@@ -1235,7 +1235,7 @@ class ClaudeCodeWakeTests(MailboxFixture):
                 stale = self.hook(shell, command=entry["command"].replace("--claude-code-wake", "--no-such-wake"))
                 self.assertEqual(stale.returncode, 1, stale.stderr)
                 self.assertIn("unrecognized arguments", stale.stderr)
-                self.assertIn("Codescribe: wake helper failed (exit 2)", stale.stderr)
+                self.assertIn("X9Bus: wake helper failed (exit 2)", stale.stderr)
         self.assert_not_acknowledged()
 
     def foreign_interpreter(self):
@@ -1304,7 +1304,7 @@ class ClaudeCodeWakeTests(MailboxFixture):
                     '"$HOME/.local/bin/x9bus"', f'"{crash}"'))
                 self.assertEqual(wake.returncode, 1, wake.stderr)
                 self.assertIn("No module named '_struct'", wake.stderr)
-                self.assertIn("Codescribe: wake helper failed (exit 1)", wake.stderr)
+                self.assertIn("X9Bus: wake helper failed (exit 1)", wake.stderr)
                 probe = self.hook(shell, command=hooks["PostToolUse"][0]["hooks"][0]["command"].replace(
                     '"$HOME/.local/bin/x9bus"', f'"{crash}"'))
                 self.assertEqual((probe.returncode, probe.stdout), (0, ""))
@@ -1625,7 +1625,7 @@ class RemoteMailboxTests(MailboxFixture):
 
 
 class PluginContractTests(unittest.TestCase):
-    PLUGIN = SCRIPTS.parent / "plugins/codescribe"
+    PLUGIN = SCRIPTS.parent / "plugins/x9bus"
 
     def load(self, relative):
         return json.loads((self.PLUGIN / relative).read_text())
@@ -1820,7 +1820,7 @@ class OmpWakeTests(MailboxFixture):
 
 
 class SessionHookTests(unittest.TestCase):
-    HOOK = SCRIPTS.parent / "plugins/codescribe/hooks/session.py"
+    HOOK = SCRIPTS.parent / "plugins/x9bus/hooks/session.py"
 
     def run_hook(self, event, session="2bb934cc-f1d9-48df-a456-1f5f8190f8ae", exported=None, prompt=""):
         env = {key: value for key, value in os.environ.items() if key != "CLAUDE_CODE_SESSION_ID"}
@@ -1936,7 +1936,7 @@ class NativeLaunchTests(unittest.TestCase):
         for name in ("x9bus", "x9say", "cs-bus", "cs-say", "cs-junie", "bus-demux.py", "bus-mcp.py"):
             with self.subTest(entrypoint=name):
                 self.assertEqual((SCRIPTS / name).read_text().split("\n", 1)[0], "#!/usr/bin/env -S python3 -E")
-        session = json.loads((SCRIPTS.parent / "plugins/codescribe/hooks/hooks.json").read_text())
+        session = json.loads((SCRIPTS.parent / "plugins/x9bus/hooks/hooks.json").read_text())
         self.assertIn('exec python3 -E "${CLAUDE_PLUGIN_ROOT}/hooks/session.py"',
                       session["hooks"]["SessionStart"][0]["hooks"][0]["command"])
 
@@ -1956,7 +1956,7 @@ class NativeLaunchTests(unittest.TestCase):
                     self.assertTrue(result.stdout.startswith(f"{name} "), result.stdout)
 
     def test_installed_mcp_launch_survives_a_foreign_python_home(self):
-        config = json.loads((SCRIPTS.parent / "plugins/codescribe/.mcp.json").read_text())["mcpServers"]["codescribe"]
+        config = json.loads((SCRIPTS.parent / "plugins/x9bus/.mcp.json").read_text())["mcpServers"]["codescribe"]
         with tempfile.TemporaryDirectory(prefix=".mcp-launch-", dir=Path(__file__).parent) as temporary:
             installed = Path(temporary) / "managed bin"
             installed.mkdir()
@@ -1976,7 +1976,7 @@ class NativeLaunchTests(unittest.TestCase):
             self.assertTrue(any(tool["name"] == "codescribe_wait" for tool in tools))
 
     def test_installed_mcp_launch_survives_sparse_path_without_overriding_home(self):
-        config = json.loads((SCRIPTS.parent / "plugins/codescribe/.mcp.json").read_text())["mcpServers"]["codescribe"]
+        config = json.loads((SCRIPTS.parent / "plugins/x9bus/.mcp.json").read_text())["mcpServers"]["codescribe"]
         with tempfile.TemporaryDirectory(prefix=".mcp-launch-", dir=Path(__file__).parent) as temporary:
             installed = Path(temporary) / "managed bin"
             installed.mkdir()

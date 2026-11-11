@@ -344,9 +344,9 @@ struct CreatorPanel: View {
     Text(
       String(
         localized:
-          "The X9Bus skill lets your coding agent work with X9Bus. Once it is installed, the agent can join X9Bus under a name of its own, receive what you dictate or type to it, and answer in text or out loud. Installing only adds the skill; a conversation connects when you invoke /codescribe in it.",
+          "The X9Bus skill lets your coding agent work with X9Bus. Once it is installed, the agent can join X9Bus under a name of its own, receive what you dictate or type to it, and answer in text or out loud. Installing only adds the skill; a conversation connects when you invoke /x9bus in it.",
         comment:
-          "Description at the top of the coding-agent card in Settings › Creator. X9Bus is a product name; /codescribe is a command the user types — keep both verbatim"
+          "Description at the top of the coding-agent card in Settings › Creator. X9Bus is a product name; /x9bus is a command the user types — keep both verbatim"
       )
     )
     .font(SettingsScale.helper)
@@ -376,17 +376,17 @@ struct CreatorPanel: View {
       parts.append(
         String(
           localized:
-            "X9Bus will replace the skill folder it installed at \(plan.skillPath) with the codescribe skill bundled in this app. Changes made inside that folder are not kept.",
+            "X9Bus will replace the skill folder it installed at \(plan.skillPath) with the x9bus skill bundled in this app. Changes made inside that folder are not kept.",
           comment:
-            "Update confirmation; the placeholder is a folder path such as ~/.codex/skills/codescribe. 'codescribe' is the skill's name — keep it verbatim"
+            "Update confirmation; the placeholder is a folder path such as ~/.codex/skills/x9bus. 'x9bus' is the skill's name — keep it verbatim"
         ))
     } else {
       parts.append(
         String(
           localized:
-            "X9Bus will add the codescribe skill bundled in this app to \(plan.skillPath). Nothing is replaced: if that folder already exists and X9Bus did not install it, installation stops without changing it.",
+            "X9Bus will add the x9bus skill bundled in this app to \(plan.skillPath). Nothing is replaced: if that folder already exists and X9Bus did not install it, installation stops without changing it.",
           comment:
-            "Install confirmation; the placeholder is a folder path such as ~/.codex/skills/codescribe. 'codescribe' is the skill's name — keep it verbatim"
+            "Install confirmation; the placeholder is a folder path such as ~/.codex/skills/x9bus. 'x9bus' is the skill's name — keep it verbatim"
         ))
     }
     if let version = plan.bundleVersion {

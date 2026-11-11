@@ -3,8 +3,10 @@ import Darwin
 import Foundation
 import OSLog
 
-/// Agent clients that can consume the installed Codescribe foundation skill.
-/// The raw values are receipt/API tokens and must remain stable.
+/// Agent clients that can consume the installed `x9bus` foundation skill.
+/// The raw values are receipt/API tokens and must remain stable. X9Bus owns
+/// only the `x9bus` skill folder in each client; a `codescribe` folder beside
+/// it belongs to Codescribe.app and is never created, updated or removed here.
 enum AgentBridgeClient: String, CaseIterable, Codable, Hashable, Identifiable {
   case codex
   case claudeCode = "claude-code"
@@ -33,11 +35,11 @@ enum AgentBridgeClient: String, CaseIterable, Codable, Hashable, Identifiable {
   fileprivate func skillDirectory(home: URL) -> URL {
     switch self {
     case .codex:
-      return home.appendingPathComponent(".codex/skills/codescribe", isDirectory: true)
+      return home.appendingPathComponent(".codex/skills/x9bus", isDirectory: true)
     case .claudeCode:
-      return home.appendingPathComponent(".claude/skills/codescribe", isDirectory: true)
+      return home.appendingPathComponent(".claude/skills/x9bus", isDirectory: true)
     case .agents:
-      return home.appendingPathComponent(".agents/skills/codescribe", isDirectory: true)
+      return home.appendingPathComponent(".agents/skills/x9bus", isDirectory: true)
     }
   }
 }
@@ -188,6 +190,10 @@ private struct AgentBridgeReceipt: Codable, Equatable {
   }
 }
 
+/// Written as `.codescribe-managed.json` inside the managed `x9bus` folder. The
+/// file name and schema belong to the shared agent-bridge data layer (bridge
+/// root, receipt and command headers keep the same `codescribe` identifiers),
+/// so they change together with it, not with the skill's name.
 private struct AgentBridgeManagedMarker: Codable {
   let schema: String
   let managedID: String
@@ -670,7 +676,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
         let parent = destination.deletingLastPathComponent()
         try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
         let stage = parent.appendingPathComponent(
-          ".codescribe-stage-\(transactionID)-\(client.rawValue)",
+          ".x9bus-stage-\(transactionID)-\(client.rawValue)",
           isDirectory: true
         )
         try fileManager.copyItem(at: stagedSkill, to: stage)

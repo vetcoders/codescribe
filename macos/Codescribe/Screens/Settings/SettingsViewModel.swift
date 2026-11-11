@@ -1668,8 +1668,8 @@ final class SettingsViewModel: ObservableObject {
       creatorAgentBridgeStatus = try creatorAgentBridge.install(selectedClients: clients)
       creatorAgentBridgeNotice = String(
         localized:
-          "Skill installed from this app. Reload skills in your agent client, then invoke /codescribe. Installation does not attach a listener or verify voice delivery.",
-        comment: "/codescribe is a command the user types — keep it verbatim"
+          "Skill installed from this app. Reload skills in your agent client, then invoke /x9bus. Installation does not attach a listener or verify voice delivery.",
+        comment: "/x9bus is a command the user types — keep it verbatim"
       )
     } catch {
       creatorAgentBridgeError = error.userFacingMessage
@@ -1687,9 +1687,9 @@ final class SettingsViewModel: ObservableObject {
       let preserved = result.backupPaths.joined(separator: "\n")
       creatorAgentBridgeNotice = String(
         localized:
-          "Installed from this app. Original folder preserved at:\n\(preserved)\nReload your agent client's skills, then invoke /codescribe. Voice delivery is not yet verified.",
+          "Installed from this app. Original folder preserved at:\n\(preserved)\nReload your agent client's skills, then invoke /x9bus. Voice delivery is not yet verified.",
         comment:
-          "The placeholder is a newline-separated path list; /codescribe is a command — keep it verbatim"
+          "The placeholder is a newline-separated path list; /x9bus is a command — keep it verbatim"
       )
     } catch {
       creatorAgentBridgeError = error.userFacingMessage

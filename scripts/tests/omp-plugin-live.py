@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live acceptance of the Codescribe plugin in a real OMP (oh-my-pi) client.
+"""Live acceptance of the X9Bus plugin in a real OMP (oh-my-pi) client.
 
 Operator-class instrument: it runs `omp --mode rpc` (account, network, model
 cost) against an isolated bridge home and bus, never the user's channels. It
@@ -9,9 +9,9 @@ waiter waking the conversation for a fresh message, read and ACK without a typed
 nudge. Exit 0 only when that whole chain is observed.
 
 It registers a temporary marketplace and plugin in the user's OMP plugin
-registry under the name `codescribe-live` and removes them again; an enabled
-user-scope install of `codescribe@codescribe` would load a second copy of the
-plugin, so disable it first (`omp plugin disable codescribe@codescribe`).
+registry under the name `x9bus-live` and removes them again; an enabled
+user-scope install of `x9bus@x9bus` would load a second copy of the
+plugin, so disable it first (`omp plugin disable x9bus@x9bus`).
 
   python3 scripts/tests/omp-plugin-live.py [--model ID] [--keep DIR]
 """
@@ -31,20 +31,20 @@ import time
 REPO = Path(__file__).resolve().parents[2]
 HELPER = REPO / "scripts" / "x9bus"
 CHANNEL, NAME, PROVIDER = "4", "probe", "omp"
-MARKETPLACE = "codescribe-live"
+MARKETPLACE = "x9bus-live"
 
 
 def stage_plugin(target: Path, bus: Path) -> Path:
     """Copy the marketplace; point the plugin's launchers at this checkout's helper."""
     shutil.copytree(REPO / "plugins", target, ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
     # A distinct marketplace and runtime package name: OMP refuses a second
-    # package called "codescribe" next to an installed codescribe@codescribe.
+    # package called "x9bus" next to an installed x9bus@x9bus.
     catalog = target / ".claude-plugin" / "marketplace.json"
     manifest = json.loads(catalog.read_text())
     manifest["name"] = MARKETPLACE
     manifest["plugins"][0]["name"] = MARKETPLACE
     catalog.write_text(json.dumps(manifest, indent=2) + "\n")
-    plugin = target / "codescribe"
+    plugin = target / "x9bus"
     descriptor = plugin / ".claude-plugin" / "plugin.json"
     package = json.loads(descriptor.read_text())
     package["name"] = MARKETPLACE
@@ -151,8 +151,8 @@ def main() -> int:
 
         try:
             say("req_connect",
-                "Integration probe for the Codescribe plugin. Call codescribe_connect with the provider and "
-                f"session_id from the Codescribe identity context, name {NAME!r}, channel {CHANNEL!r}. "
+                "Integration probe for the X9Bus plugin. Call codescribe_connect with the provider and "
+                f"session_id from the X9Bus identity context, name {NAME!r}, channel {CHANNEL!r}. "
                 "Do not call any other tool and do not wait: end your turn right after the connect result. "
                 "If you are later woken by a Codescribe notice, call codescribe_read, then codescribe_ack with "
                 "exactly its read_delivery_ids, then answer with the message text verbatim and end the turn.")

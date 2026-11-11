@@ -1,7 +1,7 @@
-# Codescribe plugin for Claude Code
+# X9Bus plugin for Claude Code
 
-The Codescribe plugin connects **the Claude Code conversation you are in** to a
-named Codescribe channel. Messages arrive in that conversation without a typed
+The X9Bus plugin connects **the Claude Code conversation you are in** to a
+named X9Bus channel. Messages arrive in that conversation without a typed
 nudge, and silence costs no model turn. The same plugin serves Junie
 ([Junie](JUNIE_PLUGIN.md)); this page covers Claude Code.
 
@@ -16,16 +16,20 @@ The installer ships the plugin with the helpers into
 
 ```text
 /plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins
-/plugin install codescribe@codescribe
-/codescribe roman 3
+/plugin install x9bus@x9bus
+/x9bus roman 3
 ```
 
 The command line equivalent is `claude plugin marketplace add PATH` and
-`claude plugin install codescribe@codescribe`. Claude Code reads a local
+`claude plugin install x9bus@x9bus`. Claude Code reads a local
 marketplace in place, so a later `make install-bus` updates the plugin; use
-`/reload-plugins` in a running session. When the user-level `codescribe` skill is
-also installed, `/codescribe` routes to this plugin's skill
-(`/codescribe:codescribe`) whenever the `codescribe_*` tools are present.
+`/reload-plugins` in a running session. When the user-level `x9bus` skill is
+also installed, `/x9bus` routes to this plugin's skill (`/x9bus:x9bus`)
+whenever the `codescribe_*` tools are present. The `codescribe` plugin, skill
+and `/codescribe` command belong to Codescribe.app; X9Bus does not install,
+update or remove them. A marketplace registered from this path before the
+rename is named `codescribe`: remove that registration, add the same path again
+so Claude Code reads the `x9bus` name, then `/plugin install x9bus@x9bus`.
 
 Requirements: Python 3.10+ in `~/.local/bin`, `/opt/homebrew/bin`,
 `/usr/local/bin` or `PATH`. Every plugin launcher puts those directories first, so
@@ -58,7 +62,7 @@ hooks:
   notice. Exit 0 (no channel, another waiter holds the lock, detached) is silent.
   Any other exit, including a helper that crashed or cannot parse the hook
   command, never wakes the model: the hook exits 1, so Claude Code shows the
-  helper's last stderr and `Codescribe: wake helper failed (exit N)` as a hook
+  helper's last stderr and `X9Bus: wake helper failed (exit N)` as a hook
   error, and appends `TIMESTAMP FLAG exit N: LAST_STDERR_LINE` to
   `~/.codescribe/agent-bridge/runtime/hook-failures.log`. The `PostToolUse` probe
   stays exit 0 and writes the same receipt. An empty mailbox and a dead helper no

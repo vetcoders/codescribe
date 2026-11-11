@@ -17,7 +17,7 @@ func require(_ condition: Bool, _ message: String) throws {
 
 func payload(_ root: URL, version: String?, commit: String?, commands: Bool) throws -> URL {
   let destination = root.appendingPathComponent(UUID().uuidString)
-  let files = ["bin/bus-demux.py", "skills/codescribe/SKILL.md"]
+  let files = ["bin/bus-demux.py", "skills/x9bus/SKILL.md"]
     + (commands ? ["bin/cs-bus", "bin/cs-say"] : [])
   var entries: [[String: Any]] = []
   for name in files {
@@ -34,7 +34,7 @@ func payload(_ root: URL, version: String?, commit: String?, commands: Bool) thr
   }
   var manifest: [String: Any] = [
     "schema": "codescribe.agent-bridge.bundle.v1", "bundle_version": "0.15.2",
-    "helper": "bin/bus-demux.py", "skill": "skills/codescribe", "files": entries,
+    "helper": "bin/bus-demux.py", "skill": "skills/x9bus", "files": entries,
   ]
   if let version { manifest["helper_version"] = version }
   if let commit { manifest["source_commit"] = commit }
@@ -61,11 +61,11 @@ struct Checks {
     let sharedInstaller = RealAgentBridgeInstaller(
       resourceRoot: current, homeDirectory: sharedHome, environment: [:])
     _ = try sharedInstaller.install(selectedClients: [.claudeCode])
-    let copiedSkill = sharedHome.appendingPathComponent(".agents/skills/codescribe")
+    let copiedSkill = sharedHome.appendingPathComponent(".agents/skills/x9bus")
     try FileManager.default.createDirectory(
       at: copiedSkill.deletingLastPathComponent(), withIntermediateDirectories: true)
     try FileManager.default.copyItem(
-      at: sharedHome.appendingPathComponent(".claude/skills/codescribe"), to: copiedSkill)
+      at: sharedHome.appendingPathComponent(".claude/skills/x9bus"), to: copiedSkill)
     try require(sharedInstaller.status().clientsNeedingRepair.contains(.agents),
       "copied Claude marker must offer shared-agent repair")
     _ = try sharedInstaller.installRuntime()
@@ -77,7 +77,7 @@ struct Checks {
     var sharedMarker = try JSONSerialization.jsonObject(with: Data(contentsOf: sharedMarkerURL)) as! [String: Any]
     try require(sharedMarker["client"] as? String == "agents", "shared marker not rewritten")
     try require(try Data(contentsOf: copiedSkill.appendingPathComponent("SKILL.md"))
-      == Data(contentsOf: current.appendingPathComponent("skills/codescribe/SKILL.md")),
+      == Data(contentsOf: current.appendingPathComponent("skills/x9bus/SKILL.md")),
       "shared skill payload differs")
     sharedMarker["agent_bridge_root"] = "/foreign/bridge"
     try JSONSerialization.data(withJSONObject: sharedMarker).write(to: sharedMarkerURL)
@@ -192,7 +192,10 @@ struct Checks {
   }
 }
 SWIFT
+# Same sources as scripts/install-bus.sh: the installer formats one refusal
+# through AppBranding, so it does not compile without it.
 xcrun swiftc -swift-version 6 -warnings-as-errors \
+  "$ROOT/macos/Codescribe/AppBranding.swift" \
   "$ROOT/macos/Codescribe/Services/AgentBridgeInstaller.swift" \
   "$WORKDIR/check.swift" -o "$WORKDIR/check"
 "$WORKDIR/check" "$WORKDIR"

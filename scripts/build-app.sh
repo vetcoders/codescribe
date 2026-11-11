@@ -54,7 +54,7 @@ if publisher is not None and (
     or publisher.is_symlink() or not os.access(publisher, os.X_OK)
 ):
     raise SystemExit("canonical publisher must be an ordinary executable artifact")
-skill_source = repo / "skills" / "codescribe"
+skill_source = repo / "skills" / "x9bus"
 helper_source = repo / "scripts" / "bus-demux.py"
 entrypoints = [helper_source, *(repo / "scripts" / name for name in (
     "x9bus", "x9say", "cs-bus", "cs-say", "cs-junie", "bus-mcp.py", "bus-mcp-agent.py",
@@ -90,7 +90,7 @@ stage.mkdir(parents=True, mode=0o755)
 # content. Observed at bundle 0.14.1 and reproduced at 0.15.0.
 shutil.copytree(
     skill_source,
-    stage / "skills" / "codescribe",
+    stage / "skills" / "x9bus",
     symlinks=True,
     ignore=shutil.ignore_patterns(".DS_Store"),
 )
@@ -102,7 +102,7 @@ for source in entrypoints:
     target.chmod(0o755)
 # The OpenAI package carries its Python server dependencies. Its entry verifies
 # both copies and runs the managed owner, so UI and MCP share follower identity.
-server = stage / "plugins" / "codescribe" / "server"
+server = stage / "plugins" / "x9bus" / "server"
 server.mkdir()
 server_files = []
 for source in entrypoints:
@@ -132,7 +132,7 @@ manifest = {
     "schema": "codescribe.agent-bridge.bundle.v1",
     "bundle_version": bundle_version,
     "helper": "bin/bus-demux.py",
-    "skill": "skills/codescribe",
+    "skill": "skills/x9bus",
     "files": files,
 }
 skill_header = (skill_source / "SKILL.md").read_text(encoding="utf-8")

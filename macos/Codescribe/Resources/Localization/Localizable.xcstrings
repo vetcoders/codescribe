@@ -9848,13 +9848,13 @@
         }
       }
     },
-    "Installed from this app. Original folder preserved at:\n%@\nReload your agent client's skills, then invoke /codescribe. Voice delivery is not yet verified." : {
-      "comment" : "The placeholder is a newline-separated path list; /codescribe is a command — keep it verbatim",
+    "Installed from this app. Original folder preserved at:\n%@\nReload your agent client's skills, then invoke /x9bus. Voice delivery is not yet verified." : {
+      "comment" : "The placeholder is a newline-separated path list; /x9bus is a command — keep it verbatim",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zainstalowano z aplikacji X9Bus. Oryginalny folder zachowano tutaj:\n%@\nOdśwież skille w swojej aplikacji agenta, a następnie wywołaj /codescribe. Przekazywanie głosu nie zostało jeszcze zweryfikowane."
+            "value" : "Zainstalowano z aplikacji X9Bus. Oryginalny folder zachowano tutaj:\n%@\nOdśwież skille w swojej aplikacji agenta, a następnie wywołaj /x9bus. Przekazywanie głosu nie zostało jeszcze zweryfikowane."
           }
         }
       }
@@ -18430,13 +18430,13 @@
         }
       }
     },
-    "Skill installed from this app. Reload skills in your agent client, then invoke /codescribe. Installation does not attach a listener or verify voice delivery." : {
-      "comment" : "/codescribe is a command the user types — keep it verbatim",
+    "Skill installed from this app. Reload skills in your agent client, then invoke /x9bus. Installation does not attach a listener or verify voice delivery." : {
+      "comment" : "/x9bus is a command the user types — keep it verbatim",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill zainstalowany z tej aplikacji. Odśwież skille w aplikacji agenta, a następnie wywołaj /codescribe. Instalacja nie podpina nasłuchu ani nie weryfikuje dostarczania głosu."
+            "value" : "Skill zainstalowany z tej aplikacji. Odśwież skille w aplikacji agenta, a następnie wywołaj /x9bus. Instalacja nie podpina nasłuchu ani nie weryfikuje dostarczania głosu."
           }
         }
       }
@@ -20351,13 +20351,13 @@
         }
       }
     },
-    "The X9Bus skill lets your coding agent work with X9Bus. Once it is installed, the agent can join X9Bus under a name of its own, receive what you dictate or type to it, and answer in text or out loud. Installing only adds the skill; a conversation connects when you invoke /codescribe in it." : {
-      "comment" : "Description at the top of the coding-agent card in Settings › Creator. X9Bus is a product name; /codescribe is a command the user types — keep both verbatim",
+    "The X9Bus skill lets your coding agent work with X9Bus. Once it is installed, the agent can join X9Bus under a name of its own, receive what you dictate or type to it, and answer in text or out loud. Installing only adds the skill; a conversation connects when you invoke /x9bus in it." : {
+      "comment" : "Description at the top of the coding-agent card in Settings › Creator. X9Bus is a product name; /x9bus is a command the user types — keep both verbatim",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill X9Bus pozwala agentowi do kodowania pracować z X9Bus. Po instalacji agent może dołączyć do X9Bus pod własną nazwą, odbierać to, co do niego dyktujesz lub piszesz, i odpowiadać tekstem albo głosem. Instalacja tylko dodaje skill; rozmowa łączy się, gdy wywołasz w niej /codescribe."
+            "value" : "Skill X9Bus pozwala agentowi do kodowania pracować z X9Bus. Po instalacji agent może dołączyć do X9Bus pod własną nazwą, odbierać to, co do niego dyktujesz lub piszesz, i odpowiadać tekstem albo głosem. Instalacja tylko dodaje skill; rozmowa łączy się, gdy wywołasz w niej /x9bus."
           }
         }
       }
@@ -23318,13 +23318,13 @@
         }
       }
     },
-    "X9Bus will add the codescribe skill bundled in this app to %@. Nothing is replaced: if that folder already exists and X9Bus did not install it, installation stops without changing it." : {
-      "comment" : "Install confirmation; the placeholder is a folder path such as ~/.codex/skills/codescribe. 'codescribe' is the skill's name — keep it verbatim",
+    "X9Bus will add the x9bus skill bundled in this app to %@. Nothing is replaced: if that folder already exists and X9Bus did not install it, installation stops without changing it." : {
+      "comment" : "Install confirmation; the placeholder is a folder path such as ~/.codex/skills/x9bus. 'x9bus' is the skill's name — keep it verbatim",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "X9Bus doda skill codescribe dołączony do tej aplikacji do %@. Nic nie zostanie zastąpione: jeśli ten folder już istnieje, a nie zainstalował go X9Bus, instalacja zatrzyma się bez zmian."
+            "value" : "X9Bus doda skill x9bus dołączony do tej aplikacji do %@. Nic nie zostanie zastąpione: jeśli ten folder już istnieje, a nie zainstalował go X9Bus, instalacja zatrzyma się bez zmian."
           }
         }
       }
@@ -23356,13 +23356,13 @@
         }
       }
     },
-    "X9Bus will replace the skill folder it installed at %@ with the codescribe skill bundled in this app. Changes made inside that folder are not kept." : {
-      "comment" : "Update confirmation; the placeholder is a folder path such as ~/.codex/skills/codescribe. 'codescribe' is the skill's name — keep it verbatim",
+    "X9Bus will replace the skill folder it installed at %@ with the x9bus skill bundled in this app. Changes made inside that folder are not kept." : {
+      "comment" : "Update confirmation; the placeholder is a folder path such as ~/.codex/skills/x9bus. 'x9bus' is the skill's name — keep it verbatim",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "X9Bus zastąpi zainstalowany przez siebie folder skilla w %@ skillem codescribe dołączonym do tej aplikacji. Zmiany wprowadzone w tym folderze nie zostaną zachowane."
+            "value" : "X9Bus zastąpi zainstalowany przez siebie folder skilla w %@ skillem x9bus dołączonym do tej aplikacji. Zmiany wprowadzone w tym folderze nie zostaną zachowane."
           }
         }
       }

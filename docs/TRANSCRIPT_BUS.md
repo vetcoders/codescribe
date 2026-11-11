@@ -365,7 +365,7 @@ delivery authority.
 Connecting an agent restores its live mailbox; it does not import chat history
 into the model's context. For an established agent, connection includes locating
 and reading the relevant retained conversation using the
-[history procedure](../skills/codescribe/references/history.md).
+[history procedure](../skills/x9bus/references/history.md).
 
 History belongs to the exact provider/session/lease. The same resumed owner can
 open its existing conversation; a new instance reads its predecessor's saved

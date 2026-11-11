@@ -393,7 +393,7 @@ X9Bus.app/
         └── agent-bridge/    # Signed, checksumed external-agent payload
             ├── manifest.json
             ├── bin/bus-demux.py
-            └── skills/codescribe/  # Complete skill + references + examples
+            └── skills/x9bus/  # Complete skill + references + examples
 ```
 
 ## External Agent Bridge
@@ -424,12 +424,15 @@ The installed runtime is stable across checkout moves and deletions:
 ├── runtime/
 │   ├── manifest.json
 │   ├── bin/bus-demux.py
-│   └── skills/codescribe/
+│   └── skills/x9bus/
 └── leases/
 ```
 
-Selected client skills live at `~/.codex/skills/codescribe/` and/or
-`~/.claude/skills/codescribe/`. `receipt.json` records the bundle version,
+Selected client skills live at `~/.codex/skills/x9bus/`,
+`~/.claude/skills/x9bus/` and/or `~/.agents/skills/x9bus/`, invoked as `/x9bus`.
+A `codescribe` folder beside them belongs to Codescribe.app: X9Bus never
+creates, updates or removes it, even one an earlier X9Bus build installed under
+that name. `receipt.json` records the bundle version,
 selected clients, installed paths, payload hashes, and one ownership id. Each
 managed client folder carries a matching `.codescribe-managed.json`. Updates
 use staged directory renames and an atomic receipt write. Existing unowned
@@ -476,8 +479,8 @@ replaces it exactly as the Settings panel does:
 The list is comma-separated raw client names — `agents`, `claude-code`,
 `codex` — and `--agent-clients=claude-code,codex` is accepted too. The run
 prints one line naming each installed client and its path, and installs
-`~/.claude/skills/codescribe`, `~/.codex/skills/codescribe` or
-`~/.agents/skills/codescribe` accordingly.
+`~/.claude/skills/x9bus`, `~/.codex/skills/x9bus` or
+`~/.agents/skills/x9bus` accordingly.
 
 `--agent-clients` is only meaningful together with `--install-agent-bridge`.
 Passing it alone, with no value, or with a name that is not a client prints one

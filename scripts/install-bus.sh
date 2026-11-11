@@ -51,7 +51,8 @@ PY
 build_installer
 "$STAGE/install" "$STAGE/payload"
 echo "Commands: ~/.local/bin/x9bus and ~/.local/bin/x9say (compatibility aliases: ~/.local/bin/cs-bus and ~/.local/bin/cs-say), plus ~/.local/bin/cs-junie."
-echo "Claude Code plugin: /plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins; /plugin install codescribe@codescribe."
-echo "Native Junie extension: x9bus --install-junie-extension; then /codescribe junie 6 in Junie."
-echo "OMP plugin: omp plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins; omp plugin install codescribe@codescribe; then /codescribe leon 4 in omp."
+echo "Skill: x9bus (invoke /x9bus) in each selected client's skills folder; a codescribe folder there belongs to Codescribe.app and is left untouched."
+echo "Claude Code plugin: /plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins; /plugin install x9bus@x9bus."
+echo "Native Junie extension: x9bus --install-junie-extension; then /x9bus junie 6 in Junie."
+echo "OMP plugin: omp plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins; omp plugin install x9bus@x9bus; then /x9bus leon 4 in omp."
 echo "Existing followers stay alive. Reattach this session to adopt the updated runtime."

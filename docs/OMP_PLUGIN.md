@@ -1,8 +1,8 @@
-# Codescribe plugin for OMP (oh-my-pi)
+# X9Bus plugin for OMP (oh-my-pi)
 
-The same Codescribe plugin that serves Claude Code ([Claude Code](CLAUDE_CODE_PLUGIN.md))
+The same X9Bus plugin that serves Claude Code ([Claude Code](CLAUDE_CODE_PLUGIN.md))
 and Junie ([Junie](JUNIE_PLUGIN.md)) connects **the OMP conversation you are in**
-to a named Codescribe channel. Messages arrive in that conversation without a
+to a named X9Bus channel. Messages arrive in that conversation without a
 typed nudge, and silence costs no model turn. OMP (`omp`, the oh-my-pi coding
 agent) reads Claude Code marketplaces natively; the only OMP-specific piece is one
 extension module that replaces the Claude Code `asyncRewake` hook, which OMP does
@@ -19,13 +19,13 @@ The installer ships the plugin with the helpers into
 
 ```sh
 omp plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins
-omp plugin install codescribe@codescribe
+omp plugin install x9bus@x9bus
 ```
 
 Then inside `omp`:
 
 ```text
-/codescribe leon 4
+/x9bus leon 4
 ```
 
 `/marketplace add` and `/marketplace install` inside `omp` are the interactive
@@ -41,13 +41,13 @@ at `$HOME/.local/bin/x9bus`.
 
 ## What OMP loads from the plugin
 
-| Surface                            | File                          | Loaded by OMP as                                |
-| ---------------------------------- | ----------------------------- | ----------------------------------------------- |
-| MCP tools `codescribe_*`           | `.mcp.json`                   | marketplace MCP server (`x9bus --mcp`)          |
-| Skill                              | `skills/codescribe/SKILL.md`  | marketplace skill, also `/skill:codescribe`     |
-| Identity, `/codescribe`, idle wake | `hooks/pre/codescribe-omp.ts` | extension module from the plugin's `hooks/pre/` |
-| Claude Code wake                   | `hooks/claude-code.json`      | not read by OMP                                 |
-| Session identity hook              | `hooks/hooks.json`            | not read by OMP                                 |
+| Surface                       | File                          | Loaded by OMP as                                |
+| ----------------------------- | ----------------------------- | ----------------------------------------------- |
+| MCP tools `codescribe_*`      | `.mcp.json`                   | marketplace MCP server (`x9bus --mcp`)          |
+| Skill                         | `skills/x9bus/SKILL.md`       | marketplace skill, also `/skill:x9bus`          |
+| Identity, `/x9bus`, idle wake | `hooks/pre/codescribe-omp.ts` | extension module from the plugin's `hooks/pre/` |
+| Claude Code wake              | `hooks/claude-code.json`      | not read by OMP                                 |
+| Session identity hook         | `hooks/hooks.json`            | not read by OMP                                 |
 
 ## Identity
 
@@ -57,13 +57,13 @@ extension therefore reads the id from its own session manager on
 appends one hidden context message:
 
 ```text
-Codescribe identity for THIS OMP conversation: provider=omp session_id=<id>.
+X9Bus identity for THIS OMP conversation: provider=omp session_id=<id>.
 ```
 
 `codescribe_connect` takes `provider=omp` and that id explicitly. The canonical
 provider token is `omp`; `x9say` and `x9bus` need `--provider omp --session <id>`
 on the command line because there is no environment variable to default from.
-`/codescribe NAME CHANNEL [VOICE]` validates the single-digit channel and sends
+`/x9bus NAME CHANNEL [VOICE]` validates the single-digit channel and sends
 the model an agent-attributed request to call `codescribe_connect` with exactly
 this identity.
 
@@ -114,7 +114,7 @@ during silence, bound-session-only, host exit, CLI exit code and refusals) and
 suite is part of `make verify`.
 
 ```sh
-omp plugin disable codescribe@codescribe   # if the shipped plugin is installed
+omp plugin disable x9bus@x9bus   # if the shipped plugin is installed
 python3 scripts/tests/omp-plugin-live.py --keep /tmp/omp-plugin-live
 ```
 

@@ -1,10 +1,10 @@
 {
-  "name": "codescribe-local",
-  "interface": { "displayName": "Codescribe local desktop" },
+  "name": "x9bus-local",
+  "interface": { "displayName": "X9Bus local desktop" },
   "plugins": [
     {
-      "name": "codescribe",
-      "source": { "source": "local", "path": "./codescribe" },
+      "name": "x9bus",
+      "source": { "source": "local", "path": "./x9bus" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Productivity"
     }
