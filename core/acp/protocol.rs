@@ -69,7 +69,7 @@ pub fn parse_frame(bytes: &[u8]) -> Result<Value, AcpError> {
         return Err(malformed());
     }
     if let Some(method) = object.get("method") {
-        if !method.as_str().is_some_and(|method| !method.is_empty())
+        if method.as_str().is_none_or(|method| method.is_empty())
             || object.contains_key("result")
             || object.contains_key("error")
             || object

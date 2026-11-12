@@ -1641,11 +1641,11 @@ impl AcousticLedger {
         incoming: &mut Vec<WordSlot>,
         original_pins: &[&WordPin],
     ) -> (Vec<SlotOperationReceipt>, Vec<GroupSpeechCoverageReceipt>) {
-        if !matches!(
+        if !(matches!(
             observation.producer,
             ObservationProducer::Whisper | ObservationProducer::CloudLive
-        ) && !(incoming.len() == 1 && self.dt_partition_preflight(observation))
-            && !(observation.producer == ObservationProducer::AppleDictation
+        ) || incoming.len() == 1 && self.dt_partition_preflight(observation)
+            || observation.producer == ObservationProducer::AppleDictation
                 && slots.iter().any(|source| self.coarse_word_source(source)))
         {
             return (Vec::new(), Vec::new());

@@ -238,7 +238,7 @@ impl TapJournalRecord {
             _ => return None,
         };
         let gesture = self.emitted.is_some();
-        if !self.admitted && !(gesture && kind == "flags_changed") {
+        if !(self.admitted || gesture && kind == "flags_changed") {
             return None;
         }
         let key = match key {
