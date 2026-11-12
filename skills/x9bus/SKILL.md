@@ -52,7 +52,6 @@ Validate the channel as one digit 1–9. Quote arguments as data.
 
 Check `x9bus --version` and `x9say --version` at connect or when diagnosing;
 if absent from PATH, use `~/.local/bin/x9bus` and `~/.local/bin/x9say`.
-`cs-bus` and `cs-say` remain compatibility aliases for existing client setups.
 Missing helpers authorize no installation or app restart.
 
 ```bash

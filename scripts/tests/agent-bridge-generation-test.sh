@@ -18,7 +18,7 @@ func require(_ condition: Bool, _ message: String) throws {
 func payload(_ root: URL, version: String?, commit: String?, commands: Bool) throws -> URL {
   let destination = root.appendingPathComponent(UUID().uuidString)
   let files = ["bin/bus-demux.py", "skills/x9bus/SKILL.md"]
-    + (commands ? ["bin/cs-bus", "bin/cs-say"] : [])
+    + (commands ? ["bin/x9bus", "bin/x9say"] : [])
   var entries: [[String: Any]] = []
   for name in files {
     let file = destination.appendingPathComponent(name)
@@ -95,7 +95,7 @@ struct Checks {
       let installer = RealAgentBridgeInstaller(
         resourceRoot: current, homeDirectory: home, environment: [:])
       _ = try installer.installRuntime()
-      for command in ["cs-bus", "cs-say"] {
+      for command in ["x9bus", "x9say"] {
         let file = home.appendingPathComponent(".local/bin/" + command)
         let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
         try require(values.isRegularFile == true && values.isSymbolicLink != true,
@@ -114,7 +114,7 @@ struct Checks {
         resourceRoot: old, homeDirectory: home, environment: [:]).installBundledRuntime()
       try require(detail.contains("retained"), "startup must retain installed generation: \(detail)")
       try require(try Data(contentsOf: receipt) == before, "startup replaced receipt")
-      for command in ["cs-bus", "cs-say"] {
+      for command in ["x9bus", "x9say"] {
         try require(FileManager.default.isExecutableFile(
           atPath: home.appendingPathComponent(".local/bin/" + command).path),
           "startup stranded \(command)")
@@ -148,7 +148,7 @@ struct Checks {
     let migrationInstaller = RealAgentBridgeInstaller(
       resourceRoot: current, homeDirectory: migrationHome, environment: [:])
     _ = try migrationInstaller.installRuntime()
-    for command in ["cs-bus", "cs-say"] {
+    for command in ["x9bus", "x9say"] {
       let file = migrationHome.appendingPathComponent(".local/bin/" + command)
       try FileManager.default.removeItem(at: file)
       let target = migrationHome.appendingPathComponent(
@@ -160,22 +160,22 @@ struct Checks {
     let bin = migrationHome.appendingPathComponent(".local/bin")
     try require(try FileManager.default.contentsOfDirectory(atPath: bin.path)
       .allSatisfy { !$0.contains(".backup-") }, "successful publication leaked link backups")
-    let sayFile = bin.appendingPathComponent("cs-say")
+    let sayFile = bin.appendingPathComponent("x9say")
     try FileManager.default.removeItem(at: sayFile)
     try FileManager.default.createSymbolicLink(at: sayFile, withDestinationURL:
-      migrationHome.appendingPathComponent(".x9bus/agent-bridge/runtime/bin/cs-say"))
-    // Include the real reported state: the cs-say link is already dangling.
+      migrationHome.appendingPathComponent(".x9bus/agent-bridge/runtime/bin/x9say"))
+    // Include the real reported state: the x9say link is already dangling.
     try FileManager.default.removeItem(at: migrationHome.appendingPathComponent(
-      ".x9bus/agent-bridge/runtime/bin/cs-say"))
+      ".x9bus/agent-bridge/runtime/bin/x9say"))
     _ = try migrationInstaller.installRuntime()
-    for command in ["cs-bus", "cs-say"] {
+    for command in ["x9bus", "x9say"] {
       let file = migrationHome.appendingPathComponent(".local/bin/" + command)
       let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
       try require(values.isRegularFile == true && values.isSymbolicLink != true,
         "owned links must migrate to direct files: \(command)")
     }
     print("owned-and-dangling-link-migration: ok")
-    let command = migrationHome.appendingPathComponent(".local/bin/cs-say")
+    let command = migrationHome.appendingPathComponent(".local/bin/x9say")
     let receiptFile = migrationHome.appendingPathComponent(".x9bus/agent-bridge/receipt.json")
     let receiptBefore = try Data(contentsOf: receiptFile)
     try Data("foreign command".utf8).write(to: command)

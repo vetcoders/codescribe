@@ -20341,6 +20341,17 @@
         }
       }
     },
+    "the X9Bus helper is not installed" : {
+      "comment" : "Archive refusal reason: managed helper missing",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "helper X9Bus nie jest zainstalowany"
+          }
+        }
+      }
+    },
     "The X9Bus skill folder for %@ will be moved to a retained backup beside it, then replaced with the copy bundled in this app. Your other skills and agent configuration are not changed. No listener will be started." : {
       "localizations" : {
         "pl" : {
@@ -27761,17 +27772,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dzierżawa agenta nie pasuje już do tego właściciela"
-          }
-        }
-      }
-    },
-    "the cs-bus helper is not installed" : {
-      "comment" : "Archive refusal reason: managed helper missing",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "helper cs-bus nie jest zainstalowany"
           }
         }
       }

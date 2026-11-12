@@ -1242,7 +1242,7 @@ verify:
 		scripts/tests/test_bus_channel_handover.py \
 		scripts/tests/test_bus_agent_archive.py \
 		scripts/tests/test_agent_reply_publisher.py \
-		scripts/tests/test_cs_say_entry.py \
+		scripts/tests/test_x9say_entry.py \
 		scripts/tests/test_bus_mcp.py \
 		scripts/tests/test_bus_mcp_agent.py \
 		scripts/tests/test_bus_mcp_runtime.py \

@@ -108,7 +108,7 @@ class RemoteQueuePolicyTests(unittest.TestCase):
         return [call.args[0] for call in output.call_args_list]
 
     def read(self, identity, *, admit):
-        arguments = ["cs-bus", "--bridge-home", str(self.root), "--provider", "codex",
+        arguments = ["x9bus", "--bridge-home", str(self.root), "--provider", "codex",
                      "--session", self.session, "--read-delivery", identity]
         if admit:
             arguments.append("--queue-admit")

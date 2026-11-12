@@ -160,12 +160,9 @@ def resolve_restart_root() -> Path:
 
 
 def resolve_bus_helper() -> Path | None:
-    """Prefer the public command name while reading older installed aliases."""
-    for name in ("x9bus", "cs-bus"):
-        helper = Path.home() / ".local/bin" / name
-        if helper.is_file():
-            return helper
-    return None
+    """The installed X9Bus command, or None when it is absent."""
+    helper = Path.home() / ".local/bin/x9bus"
+    return helper if helper.is_file() else None
 
 
 def inspect_running_and_installed(

@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 
 SPEC = importlib.util.spec_from_file_location(
-    "cs_say_entry_demux", Path(__file__).resolve().parents[1] / "bus-demux.py"
+    "x9say_entry_demux", Path(__file__).resolve().parents[1] / "bus-demux.py"
 )
 DEMUX = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = DEMUX

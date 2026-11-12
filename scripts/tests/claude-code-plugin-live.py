@@ -24,7 +24,7 @@ import time
 import uuid
 
 REPO = Path(__file__).resolve().parents[2]
-HELPER = REPO / "scripts" / "cs-bus"
+HELPER = REPO / "scripts" / "x9bus"
 CHANNEL, NAME = "7", "probe"
 
 
@@ -35,7 +35,7 @@ def stage_plugin(target: Path, bus: Path) -> Path:
                     ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
     for relative in (".mcp.json", "hooks/claude-code.json"):
         path = plugin / relative
-        text = path.read_text().replace('\\"$HOME/.local/bin/cs-bus\\"', f'\\"{HELPER}\\"')
+        text = path.read_text().replace('\\"$HOME/.local/bin/x9bus\\"', f'\\"{HELPER}\\"')
         if relative == ".mcp.json":
             text = text.replace(" --mcp", f" --mcp --bus {bus}")
         path.write_text(text)

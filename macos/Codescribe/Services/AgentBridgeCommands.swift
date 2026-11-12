@@ -1027,8 +1027,7 @@ extension RealAgentBridgeInstaller {
           String(data: refusalData.suffix(4096), encoding: .utf8)?
           .trimmingCharacters(in: .whitespacesAndNewlines)
           .components(separatedBy: "\n").last?
-          .replacingOccurrences(of: "x9bus: ", with: "")
-          .replacingOccurrences(of: "cs-bus: ", with: "") ?? ""
+          .replacingOccurrences(of: "x9bus: ", with: "") ?? ""
         throw NSError(
           domain: "Codescribe.BusText", code: Int(process.terminationStatus),
           userInfo: [
@@ -1091,8 +1090,7 @@ extension RealAgentBridgeInstaller {
           String(data: diagnosticData.suffix(4096), encoding: .utf8)?
           .trimmingCharacters(in: .whitespacesAndNewlines)
           .components(separatedBy: "\n").last?
-          .replacingOccurrences(of: "x9bus: ", with: "")
-          .replacingOccurrences(of: "cs-bus: ", with: "") ?? ""
+          .replacingOccurrences(of: "x9bus: ", with: "") ?? ""
         // The helper's refusal names the actual cause (stale epoch, closed
         // capture, unreadable file); a bare generic sentence left the person
         // guessing (Maciej, 2026-10-28). Show both.

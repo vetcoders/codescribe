@@ -160,26 +160,26 @@ class AgentArchiveTests(unittest.TestCase):
         self.assertEqual(self.bus.read_bytes(), self.original_bus)
         self.assertFalse((self.root / "acknowledgments").exists())
 
-    def test_verified_follower_accepts_sibling_x9bus_and_cs_bus_entrypoints(self):
-        """A follower launched via cs-bus is verifiable when archived via x9bus (and vice versa)."""
+    def test_verified_follower_accepts_sibling_x9bus_and_bus_demux_entrypoints(self):
+        """A follower launched via bus-demux.py is verifiable when archived via x9bus (and vice versa)."""
         bin_dir = self.root.parent / "local-bin"
         bin_dir.mkdir(parents=True, exist_ok=True)
-        cs_bus = bin_dir / "cs-bus"
+        demux = bin_dir / "bus-demux.py"
         x9bus = bin_dir / "x9bus"
-        cs_bus.write_text("#!/usr/bin/env python3\n")
+        demux.write_text("#!/usr/bin/env python3\n")
         x9bus.write_text("#!/usr/bin/env python3\n")
         foreign = self.root.parent / "foreign" / "x9bus"
         foreign.parent.mkdir(parents=True, exist_ok=True)
         foreign.write_text("#!/usr/bin/env python3\n")
 
-        self.assertTrue(DEMUX.same_helper_entrypoint(cs_bus, self.root, current=x9bus))
-        self.assertTrue(DEMUX.same_helper_entrypoint(x9bus, self.root, current=cs_bus))
+        self.assertTrue(DEMUX.same_helper_entrypoint(demux, self.root, current=x9bus))
+        self.assertTrue(DEMUX.same_helper_entrypoint(x9bus, self.root, current=demux))
         self.assertFalse(DEMUX.same_helper_entrypoint(foreign, self.root, current=x9bus))
 
         identity = {
             "started": "Tue Nov 10 17:00:00 2026",
             "command": (
-                f"{sys.executable} {cs_bus} --bus {self.bus} --bridge-home {self.root} "
+                f"{sys.executable} {demux} --bus {self.bus} --bridge-home {self.root} "
                 f"--provider {self.provider} --session {self.session} --follow"
             ),
         }

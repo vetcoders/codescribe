@@ -18,7 +18,6 @@ through the Grok CLI. All four providers support a hidden API-key prompt stored
 in macOS Keychain. Other OAuth/device-code combinations are not supported.
 DeepInfra/custom credentials are stored only; speech currently uses xAI/OpenAI.
 Run x9say auth --help for examples. Never put a token on the command line.
-`cs-say` remains a compatibility alias for older agent setups.
 """
 
 import os
@@ -36,7 +35,7 @@ arguments = sys.argv[1:]
 entrypoint = "x9say"
 if arguments[:1] == ["--entrypoint"] and len(arguments) >= 2:
     entrypoint, *arguments = arguments[1:]
-if entrypoint not in {"x9say", "cs-say"}:
+if entrypoint != "x9say":
     raise SystemExit("x9say: invalid internal entrypoint")
 
 if arguments[:1] == ["auth"]:
