@@ -55,15 +55,14 @@ targets:
         # "nightly" for every non-release profile (scripts/build-app.sh); the
         # release DMG stays "stable" (verify-dmg-payload.sh).
         CSBuildChannel: $(CS_BUILD_CHANNEL)
-        # Sparkle 2 update channel. Feed lives in site/public, served from
-        # codescribe.vetcoders.io (Caddy on the ops VPS — the GitHub Pages
-        # path was never live and 404'd in every shipped bundle); enclosures
-        # point at GitHub Releases DMGs. The EdDSA public key is injected at
+        # Sparkle 2 update channel. X9Bus has its own feed and never polls
+        # Codescribe's. The x9bus.app host is not live yet; until it serves a
+        # signed feed the updater finds nothing (scripts/canaries.sh reports it). The EdDSA public key is injected at
         # build time (scripts/build-app.sh reads SPARKLE_ED_PUBLIC_KEY from
         # the environment) — the private key never enters the repo. An empty
         # key means Sparkle logs an error and rejects every update instead of
         # accepting unsigned feeds (fail-closed).
-        SUFeedURL: https://codescribe.vetcoders.io/appcast.xml
+        SUFeedURL: https://x9bus.app/appcast.xml
         SUPublicEDKey: $(SPARKLE_ED_PUBLIC_KEY)
         # 1 only on keyed `make install-app`. Production DMG must stay 0.
         CSDeveloperSurface: $(CS_DEVELOPER_SURFACE)

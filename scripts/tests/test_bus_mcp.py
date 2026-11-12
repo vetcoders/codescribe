@@ -30,7 +30,7 @@ MCP_SPEC.loader.exec_module(MCP)
 
 def parse_wake_notice(line):
     """The wake is one English sentence (what the model reads); recover its facts."""
-    text = line.split("Codescribe: ", 1)[1]
+    text = line.split("X9Bus: ", 1)[1]
     head = re.search(r"for (?P<name>[^,]+), connected on channel (?P<channel>\d) \((?P<provider>\S+) session (?P<session>[^)]+)\)", text)
     notice = {"name": head["name"], "channel": head["channel"], "provider": head["provider"],
               "provider_session_id": head["session"]}
@@ -1485,7 +1485,7 @@ case " $* " in
     payload=$(cat)
     printf 'wake %s %s\\n' "$CLAUDE_CODE_SESSION_ID" "$payload" >> "$FAKE_REMOTE_LOG"
     if [ "$(cat "$FAKE_REMOTE_MODE" 2>/dev/null)" = wake ]; then
-      echo "Codescribe: 1 new message(s) for agent-host-b, connected on channel 9 (claude-code session $CLAUDE_CODE_SESSION_ID); pending 1; new delivery ids: aaaaaaaaaaaaaaaaaaaaaaaa [channel 9, to you]. Read every pending message." >&2
+      echo "X9Bus: 1 new message(s) for agent-host-b, connected on channel 9 (claude-code session $CLAUDE_CODE_SESSION_ID); pending 1; new delivery ids: aaaaaaaaaaaaaaaaaaaaaaaa [channel 9, to you]. Read every pending message." >&2
       exit 75
     fi
     while :; do sleep 0.05; done ;;
@@ -1532,7 +1532,7 @@ class RemoteMailboxTests(MailboxFixture):
     def notice(self, said, marker):
         """The notice carrying `marker`. stderr is patched process-wide and the
         daemon waiters of earlier tests (same fixture session) print into it."""
-        mine = [line for line in said.splitlines() if line.startswith("Codescribe: ") and marker in line]
+        mine = [line for line in said.splitlines() if line.startswith("X9Bus: ") and marker in line]
         self.assertTrue(mine, said)
         return parse_wake_notice(mine[-1])
 
@@ -1558,7 +1558,7 @@ class RemoteMailboxTests(MailboxFixture):
         self.assertEqual(code, MCP.WAKE_EXIT)
         relayed = [line for line in said.splitlines() if "[Mailbox on host-a, over ssh" in line]
         self.assertTrue(relayed, said)
-        self.assertTrue(relayed[-1].startswith("Codescribe: 1 new message(s) for agent-host-b"),
+        self.assertTrue(relayed[-1].startswith("X9Bus: 1 new message(s) for agent-host-b"),
                         "the remote waiter's own notice is relayed word for word")
         self.assertIn("a" * 24, relayed[-1])
         self.assertIn("x9bus --remote host-a --provider claude-code --ack ID", said)

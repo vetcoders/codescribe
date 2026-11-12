@@ -121,7 +121,7 @@ export default function codescribeOmp(pi: ExtensionAPI) {
       }
       const notice =
         result.stderr.trim().split("\n").filter(Boolean).at(-1) ?? "";
-      if (notice.startsWith("Codescribe: no message ")) {
+      if (notice.startsWith("X9Bus: no message ")) {
         // Idle receipt after WAKE_SECONDS: re-arm without a model turn.
         void arm();
         return;

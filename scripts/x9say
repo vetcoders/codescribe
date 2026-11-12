@@ -4,7 +4,7 @@ x9say TEXT --provider codex|claude-code --session SESSION [--reply-to DELIVERY_I
 x9say auth --provider xai|openai|deepinfra|custom --login-type oauth|key|device-code
 x9say --version — installed helper version and source commit.
 
-Without --provider/--session, publishes as Codescribe (codescribe/system).
+Without --provider/--session, publishes as X9Bus (codescribe/system).
 --voice/--speed/--tts-vendor override CS_SAY_VOICE/CS_SAY_SPEED/CS_SAY_TTS_VENDOR,
 which override the system defaults. Agent profiles keep their own defaults.
 System announcements bypass agent mutes; live-take playback safety still applies.
@@ -42,7 +42,7 @@ if entrypoint not in {"x9say", "cs-say"}:
 if arguments[:1] == ["auth"]:
     parser = argparse.ArgumentParser(
         prog=f"{entrypoint} auth",
-        description="Authenticate independently of the Codescribe app.",
+        description="Authenticate independently of the X9Bus app.",
         epilog=f"Examples: {entrypoint} auth --provider xai --login-type oauth; "
         f"{entrypoint} auth --provider xai --login-type device-code; "
         f"{entrypoint} auth --provider openai --login-type key. "

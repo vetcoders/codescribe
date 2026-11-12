@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -E
-"""Named, session-aware follower for the clean Codescribe Transcript Bus.
+"""Named, session-aware follower for the X9Bus Transcript Bus.
 
 The helper never opens audio. It reads ``codescribe.transcript.v1`` NDJSON and
 emits small agent-bridge envelopes. Product installs run it from the stable

@@ -1,4 +1,4 @@
-# Codescribe Configuration
+# X9Bus Configuration
 # Generated automatically - edit with care
 
 # === Secrets ===

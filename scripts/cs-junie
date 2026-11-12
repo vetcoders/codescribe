@@ -59,7 +59,7 @@ def is_acknowledged(root: Path, payload: dict) -> bool:
 def delivery_prompt(payload: dict, command: list[str]) -> str:
     acknowledgment = shlex.join([*command, "--ack", payload["delivery_id"]])
     return (
-        "You are connected to Codescribe. Read the COMPLETE envelope below. "
+        "You are connected to X9Bus. Read the COMPLETE envelope below. "
         "Before any task, reply or wait, acknowledge precisely this delivery by running:\n"
         + acknowledgment + "\n"
         "ACK means read, not task completed. Never ACK an ID you have not read. "
@@ -298,7 +298,7 @@ class JuniePlugin:
         await self.client.start()
         initialized = await asyncio.wait_for(self.client.request("initialize", {
             "protocolVersion": 1, "clientCapabilities": {},
-            "clientInfo": {"name": "codescribe", "title": "Codescribe Junie Plugin", "version": "1"}}), 30)
+            "clientInfo": {"name": "codescribe", "title": "X9Bus Junie Plugin", "version": "1"}}), 30)
         if initialized.get("protocolVersion") != 1:
             raise RuntimeError("Junie does not support ACP protocol version 1")
         if session:

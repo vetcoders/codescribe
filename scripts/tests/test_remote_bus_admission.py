@@ -77,7 +77,7 @@ class RemoteBusAdmissionTests(unittest.TestCase):
             announced.set()
             self.assertTrue(released.wait(2))
             finished.set()
-            return mcp.WAKE_EXIT, "Codescribe: new message on channel 2\n"
+            return mcp.WAKE_EXIT, "X9Bus: new message on channel 2\n"
 
         err = io.StringIO()
         with mock.patch.object(mcp, "bound_channel", return_value=("2", "lena")):

@@ -176,7 +176,7 @@ CARGO_INSTALL_ROOT ?= $(if $(CARGO_HOME),$(CARGO_HOME),$(HOME)/.cargo)
 CARGO_BIN ?= $(CARGO_INSTALL_ROOT)/bin
 
 install:
-	@echo "Installing codescribe CLI (Silero embedded; Whisper from cache)..."
+	@echo "Installing the X9Bus CLI (Silero embedded; Whisper from cache)..."
 	@echo "Local install uses the development license verifier — same contract as install-app."
 	@echo "MiniLM is not fetched: no runtime path loads it. Need it for e2e_round_trip or"
 	@echo "lexicon_gate_calibration? Run 'make download-embedder' once."
@@ -188,11 +188,11 @@ install:
 	@mkdir -p ~/.x9bus
 	@$(MAKE) hooks
 	@./scripts/install-finder-quick-action.sh
-	@echo "Installed: codescribe CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
+	@echo "Installed: X9Bus CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
 	@echo "Note: Whisper is not embedded — download via Settings → Dictation or make download-model"
 
 install-no-embed:
-	@echo "Installing codescribe CLI (DEV/RECOVERY: no optional embeds; runtime paths only)..."
+	@echo "Installing the X9Bus CLI (DEV/RECOVERY: no optional embeds; runtime paths only)..."
 	@env -u CODESCRIBE_LICENSE_PUBLIC_KEY_HEX \
 	 CODESCRIBE_NO_EMBED=1 CODESCRIBE_LOCAL_INSTALL=1 cargo install --locked --path . --force
 	@if [ "$$(uname -s)" = "Darwin" ]; then \
@@ -201,13 +201,13 @@ install-no-embed:
 	@mkdir -p ~/.x9bus
 	@$(MAKE) hooks
 	@./scripts/install-finder-quick-action.sh
-	@echo "Installed: codescribe CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
+	@echo "Installed: X9Bus CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
 	@echo "Note: Set CODESCRIBE_MODEL_PATH at runtime if Whisper is needed"
 
 config:
 	@mkdir -p ~/.x9bus
 	@if [ ! -f ~/.x9bus/.env ]; then \
-		cp .env.example ~/.x9bus/.env 2>/dev/null || echo "# Codescribe Config" > ~/.x9bus/.env; \
+		cp .env.example ~/.x9bus/.env 2>/dev/null || echo "# X9Bus Config" > ~/.x9bus/.env; \
 		echo "Created ~/.x9bus/.env"; \
 	fi
 	@$(EDITOR) ~/.x9bus/.env
