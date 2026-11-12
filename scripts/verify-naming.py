@@ -9,9 +9,12 @@ What is checked, and where:
   every tracked text file
       any casing of the name other than `x9bus`, and the split forms
       (`x9-bus`, `x9 bus`). Two technical spellings stay legal because a
-      language convention demands them: a type name that starts `X9bus`
+      language convention demands them: an identifier that starts `X9bus`
       (never the form with a capital B) and a constant or environment
-      variable that starts `X9BUS_`.
+      variable that starts `X9BUS_`. `X9bus` is legal as an identifier only:
+      inside a string literal it is text somebody will read, so there it
+      must continue as an identifier (`"X9busAppIcon"`) or it is refused
+      (`"X9bus"`, `"X9bus.app"`).
 
   human-facing files (Markdown, HTML, Astro, String Catalogs)
       additionally the capitalised short form on its own and the reversed
@@ -107,23 +110,51 @@ def read_text(path: Path) -> str | None:
         return None
 
 
-def casing_is_legal(core: str, tail: str, prose: bool) -> bool:
+def inside_string_literal(line: str, position: int, openers: str) -> bool:
+    """True when an unescaped quote opens before `position` and is not closed."""
+    opener = ""
+    index = 0
+    while index < position:
+        char = line[index]
+        if char == "\\":
+            index += 2
+            continue
+        if opener:
+            if char == opener:
+                opener = ""
+        elif char in openers:
+            opener = char
+        index += 1
+    return bool(opener)
+
+
+def casing_is_legal(core: str, tail: str, prose: bool, quoted: bool) -> bool:
     if core == "x9bus":
         return True
     if core == "X9BUS":
         return tail == "_"
     if core == "X9bus":
-        # A type name in code. In prose it must visibly be one: the next
-        # character continues the identifier with a capital letter.
-        return tail.isupper() if prose else True
+        if prose:
+            # It must visibly be a type name: the identifier continues with
+            # a capital letter.
+            return tail.isupper()
+        # Code: an identifier. Quoted text has to continue as one.
+        return bool(tail) or not quoted
     return False
 
 
-def line_violations(line: str, prose: bool) -> list[tuple[int, str]]:
+# An apostrophe opens a string in shell, Python and configuration files. In
+# Rust it marks a lifetime and Swift has no such literal, so there it is not
+# a quote.
+NO_APOSTROPHE_STRINGS = {".rs", ".swift"}
+
+
+def line_violations(line: str, prose: bool, openers: str = "\"'`") -> list[tuple[int, str]]:
     found: list[tuple[int, int, str]] = []
     for match in ANY_CASING.finditer(line):
         core = match.group(0)[:5]
-        if not casing_is_legal(core, match.group("tail"), prose):
+        quoted = not prose and inside_string_literal(line, match.start(), openers)
+        if not casing_is_legal(core, match.group("tail"), prose, quoted):
             found.append((match.start(), match.start() + 5, core))
     for match in SPLIT_FORM.finditer(line):
         found.append((match.start(), match.end(), match.group(0)))
@@ -145,10 +176,12 @@ def line_violations(line: str, prose: bool) -> list[tuple[int, str]]:
 def text_violations(rel: str, text: str) -> list[tuple[int, int, str]]:
     if "9" not in text:
         return []
-    prose = Path(rel).suffix.lower() in PROSE_SUFFIXES
+    suffix = Path(rel).suffix.lower()
+    prose = suffix in PROSE_SUFFIXES
+    openers = '"`' if suffix in NO_APOSTROPHE_STRINGS else "\"'`"
     rows = []
     for number, line in enumerate(text.splitlines(), start=1):
-        for column, spelling in line_violations(line, prose):
+        for column, spelling in line_violations(line, prose, openers):
             rows.append((number, column + 1, spelling))
     return rows
 
