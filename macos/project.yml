@@ -69,8 +69,8 @@ targets:
         CSDeveloperSurface: $(CS_DEVELOPER_SURFACE)
         SUEnableAutomaticChecks: true
         CFBundleURLTypes:
-          - CFBundleURLName: com.vetcoders.codescribe.lab
-            CFBundleURLSchemes: [codescribe]
+          - CFBundleURLName: com.vetcoders.x9bus.lab
+            CFBundleURLSchemes: [x9bus]
         LSUIElement: true
         # LSMultipleInstancesProhibited is NOT set here: this target is also the
         # CodescribeTests TEST_HOST, and a flagged host with the installed app's
@@ -90,7 +90,6 @@ targets:
         PRODUCT_NAME: $(CODESCRIBE_APP_NAME)
         EXECUTABLE_NAME: $(CODESCRIBE_EXECUTABLE_NAME)
         PRODUCT_MODULE_NAME: Codescribe
-        # X9Bus uses a separate icon set; app-codescribe selects AppIcon.
         ASSETCATALOG_COMPILER_APPICON_NAME: $(CODESCRIBE_APP_ICON_NAME)
         # Build-provenance defaults for bare `xcodebuild` / Xcode runs; the
         # verified pipeline (scripts/build-app.sh) overrides all four.

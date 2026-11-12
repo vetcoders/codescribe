@@ -63,7 +63,7 @@ fn note_credential_acquisition(operation: &'static str) {
 }
 
 /// Keychain service identity for every Codescribe generic-password item.
-const SERVICE: &str = "com.vetcoders.codescribe";
+const SERVICE: &str = "com.vetcoders.x9bus";
 
 /// Credential namespace sealed before the first engine credential lookup.
 pub fn credential_service() -> &'static str {
@@ -72,7 +72,7 @@ pub fn credential_service() -> &'static str {
         .unwrap_or(SERVICE)
 }
 /// Account name of the single bundled secret item (all API keys together).
-const BUNDLE_ACCOUNT: &str = "codescribe_keychain_bundle_v1";
+const BUNDLE_ACCOUNT: &str = "x9bus_keychain_bundle_v1";
 
 /// Static secret accounts: one per pinned vendor, plus STT and GitHub.
 ///

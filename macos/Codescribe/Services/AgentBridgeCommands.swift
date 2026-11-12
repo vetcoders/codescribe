@@ -393,7 +393,7 @@ struct AgentBusSkippedRecipient: Codable, Equatable, Sendable {
         comment: "Why a broadcast skipped an agent: its listener process is gone")
     default:
       Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
         category: "agent-bus-skipped"
       ).notice("unknown skipped-recipient reason=\(reason, privacy: .public)")
       return String(
@@ -1380,7 +1380,7 @@ extension RealAgentBridgeInstaller {
           .components(separatedBy: "\n").last?
           .replacingOccurrences(of: "codescribe: ", with: "") ?? ""
         Logger(
-          subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+          subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
           category: "agent-panel-focus"
         ).error(
           "panel focus publish failed channel=\(owner.channel, privacy: .public) request_id=\(request.requestID, privacy: .public) exit=\(process.terminationStatus, privacy: .public) executable=\(executablePath, privacy: .public) stderr=\(refusal, privacy: .public)"

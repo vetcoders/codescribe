@@ -1203,7 +1203,7 @@ enum SettingsQuickStartAction: String, CaseIterable {
 @MainActor
 final class SettingsViewModel: ObservableObject {
   static let agentBridgeLaunchSynchronizationDidFinish = Notification.Name(
-    "com.vetcoders.codescribe.agent-bridge-launch-synchronization"
+    "com.vetcoders.x9bus.agent-bridge-launch-synchronization"
   )
   // A launch-result projection for Settings instances opened after the task
   // finishes. Installation ownership remains in the on-disk managed receipt.

@@ -34,7 +34,7 @@ final class IdleRestartCoordinatorTests: XCTestCase {
       schema: "codescribe.restart-if-idle.request.v1", request: id, pid: 123,
       nonce: nonce, created: Date().timeIntervalSince1970 - age)
     try JSONEncoder().encode(request).write(to: root.appendingPathComponent("\(id).request.json"))
-    return try XCTUnwrap(URL(string: "codescribe://restart-if-idle?request=\(id)"))
+    return try XCTUnwrap(URL(string: "x9bus://restart-if-idle?request=\(id)"))
   }
 
   private func receipt(_ root: URL, _ url: URL) throws -> [String: Any] {

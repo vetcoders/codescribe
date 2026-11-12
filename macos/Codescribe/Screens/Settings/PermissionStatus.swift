@@ -479,7 +479,7 @@ struct MockPermissionProbe: PermissionProbing, Sendable {
 
 /// The one deliberate exception to the "reads — never prompts" probe doctrine:
 /// Speech Recognition must be REQUESTED from the main app process so the grant
-/// lands on `com.vetcoders.codescribe` (the bridge child inherits it). Prompting
+/// lands on `com.vetcoders.x9bus` (the bridge child inherits it). Prompting
 /// from the CLI bridge grants the terminal's identity instead — the exact trap
 /// this helper closes. Only fires the system dialog while `.notDetermined`;
 /// afterwards macOS never re-prompts and the caller should deep-link instead.

@@ -4,7 +4,7 @@
 # The user-facing app is built by `make app` (xcodebuild); the Rust side no
 # longer ships a standalone `codescribe` tray binary.
 
-.PHONY: all build release release-codescribe release-codescribe-embedded app app-bindings app-codescribe install install-no-embed config install-app install-voice-lab install-lab \
+.PHONY: all build release release-codescribe release-codescribe-embedded app app-bindings install install-no-embed config install-app install-voice-lab install-lab \
         start stop restart status logs logs-follow \
         bump bump-patch bump-minor bump-major version \
         lint format test test-quick test-e2e test-e2e-real test-e2e-roundtrip test-sse test-sse-release test-responses-live test-sse-heavy test-formatting test-structural-verifier test-transcript-bus-path test-all \
@@ -169,17 +169,6 @@ app-bindings:
 	 CODESCRIBE_APP_BUILD_VERSION="$(CODESCRIBE_APP_BUILD_VERSION)" \
 	 CODESCRIBE_APP_ICON_NAME="$(CODESCRIBE_APP_ICON_NAME)" \
 	 SKIP_XCODEBUILD=1 ./scripts/build-app.sh $(PROFILE)
-
-# Explicit build lane for the old application identity and icon.
-app-codescribe:
-	@$(MAKE) --no-print-directory app \
-	 CODESCRIBE_APP_NAME=Codescribe \
-	 CODESCRIBE_EXECUTABLE_NAME=Codescribe \
-	 CODESCRIBE_DISPLAY_NAME=Codescribe \
-	 CODESCRIBE_BUNDLE_ID=com.vetcoders.codescribe \
-	 CODESCRIBE_APP_MARKETING_VERSION=0.18.0 \
-	 CODESCRIBE_APP_BUILD_VERSION=0.18.0 \
-	 CODESCRIBE_APP_ICON_NAME=AppIcon
 
 release: release-codescribe
 
@@ -741,8 +730,8 @@ $(ENGINE_BRIDGE): core/stt/apple_stt/codescribe-stt-bridge.swift core/stt/apple_
 	@swiftc -O -target $(ENGINE_BRIDGE_TARGET) -o $(ENGINE_BRIDGE) core/stt/apple_stt/codescribe-stt-bridge.swift \
 		-Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist \
 		-Xlinker core/stt/apple_stt/bridge-Info.plist
-	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier com.vetcoders.codescribe.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null || \
-		{ codesign --force --sign - --identifier com.vetcoders.codescribe.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null; \
+	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier com.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null || \
+		{ codesign --force --sign - --identifier com.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null; \
 		  echo "  (ad-hoc signed — TCC grant will NOT survive rebuilds)"; }
 	@# TCC attributes a privacy prompt to a BUNDLE, not to a loose executable: an
 	@# embedded __info_plist alone still aborts the process. Mirroring the binary
@@ -752,8 +741,8 @@ $(ENGINE_BRIDGE): core/stt/apple_stt/codescribe-stt-bridge.swift core/stt/apple_
 	@mkdir -p $(ENGINE_BRIDGE_APP)/Contents/MacOS
 	@cp core/stt/apple_stt/bridge-Info.plist $(ENGINE_BRIDGE_APP)/Contents/Info.plist
 	@cp $(ENGINE_BRIDGE) $(ENGINE_BRIDGE_APP)/Contents/MacOS/codescribe-stt-bridge
-	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier com.vetcoders.codescribe.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || \
-		codesign --force --sign - --identifier com.vetcoders.codescribe.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || true
+	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier com.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || \
+		codesign --force --sign - --identifier com.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || true
 
 # One-time: raise the macOS Speech Recognition dialog for the standalone bridge.
 # Needed before `make test-engine-apple` or scripts/e2e-blackhole-dictation.sh

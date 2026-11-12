@@ -19,7 +19,7 @@ struct SpotifyAppleEvents: SpotifyVolumeAccess {
 
   private static let passiveProbeState = OSAllocatedUnfairLock(initialState: PassiveProbeState())
   private static let passiveProbeQueue = DispatchQueue(
-    label: "com.vetcoders.codescribe.spotify-automation-probe",
+    label: "com.vetcoders.x9bus.spotify-automation-probe",
     qos: .utility,
     attributes: .concurrent
   )

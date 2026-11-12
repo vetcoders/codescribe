@@ -150,7 +150,7 @@ final class LicenseServiceTests: XCTestCase {
   }
 
   func testSystemKeychainPersistsAcrossInstancesAndDeletesCleanly() throws {
-    let service = "com.vetcoders.codescribe.tests.\(UUID().uuidString)"
+    let service = "com.vetcoders.x9bus.tests.\(UUID().uuidString)"
     let first = SystemLicenseKeychain(service: service)
     let payload = Data("CSK1.test-persistence".utf8)
     defer { try? first.delete() }

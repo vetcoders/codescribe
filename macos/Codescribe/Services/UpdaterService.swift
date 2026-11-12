@@ -18,7 +18,7 @@ import Sparkle
 @MainActor
 final class UpdaterService: ObservableObject {
   private static let log = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
     category: "updater"
   )
 

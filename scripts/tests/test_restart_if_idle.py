@@ -137,7 +137,7 @@ class RestartIfIdleTests(unittest.TestCase):
             self.invoke()
         opens = [call for call in self.calls if Path(call[0]).name == "open"]
         self.assertEqual(len(opens), 1)
-        self.assertIn("codescribe://restart-if-idle", opens[0][-1])
+        self.assertIn("x9bus://restart-if-idle", opens[0][-1])
         self.assertEqual(self.running, {123})
 
     def test_mismatched_native_receipt_cannot_authorize_restart(self):
@@ -213,7 +213,7 @@ class RestartIfIdleTests(unittest.TestCase):
         )
         opens = [call for call in self.calls if Path(call[0]).name == "open"]
         self.assertEqual(len(opens), 2)
-        self.assertIn("codescribe://restart-if-idle", opens[0][-1])
+        self.assertIn("x9bus://restart-if-idle", opens[0][-1])
         relaunch = opens[1]
         self.assertIn("--env", relaunch)
         self.assertIn("CODESCRIBE_APPLE_DICTATION_TRANSCRIBER=1", relaunch)

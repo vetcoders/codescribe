@@ -2018,7 +2018,7 @@ fn operator_configuration_fingerprints() -> Result<Vec<FileFingerprint>> {
     .map(|(label, path)| fingerprint_file(label, &path))
     .collect::<Result<Vec<_>>>()?;
 
-    let preferences = home.join("Library/Preferences/com.vetcoders.codescribe.plist");
+    let preferences = home.join("Library/Preferences/com.vetcoders.x9bus.plist");
     let exists = preferences.is_file();
     fingerprints.push(FileFingerprint {
         label: "preferences_plist_semantic".to_string(),

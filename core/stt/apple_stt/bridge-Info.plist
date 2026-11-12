@@ -16,7 +16,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>com.vetcoders.codescribe.stt-bridge</string>
+	<string>com.vetcoders.x9bus.stt-bridge</string>
 	<key>CFBundleName</key>
 	<string>Codescribe STT Bridge</string>
 	<key>CFBundleExecutable</key>

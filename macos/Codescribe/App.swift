@@ -7,14 +7,14 @@ import SwiftUI
 // via UniFFI. AppKit owns the menu-bar status item/popover; SwiftUI owns the
 // Settings scene and the content hosted inside AppKit windows.
 private let appLogger = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
   category: "App"
 )
 
 // Breadcrumbs for the tray Notes actions. Inspect with:
-//   log show --predicate 'subsystem == "com.vetcoders.codescribe" && category == "notes"' --info
+//   log show --predicate 'subsystem == "com.vetcoders.x9bus" && category == "notes"' --info
 private let notesLog = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
   category: "notes"
 )
 
@@ -179,7 +179,6 @@ struct CodescribeApp: App {
   @Environment(\.openWindow) private var openWindow
 
   init() {
-    AppPreferencesMigration.migrateIfNeeded(bundleIdentifier: Bundle.main.bundleIdentifier)
     // Before any engine: a test host must not see the live runtime.
     QualityCaptureHost.isolateFromLiveRuntime()
     if QualityCaptureHost.hidesTestWindows() {
@@ -426,8 +425,8 @@ enum InterfaceLanguageRestartError: Error, Equatable {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
-  private static let showAgentNotification = Notification.Name("com.vetcoders.codescribe.showAgent")
-  private static let notificationObject = Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe"
+  private static let showAgentNotification = Notification.Name("com.vetcoders.x9bus.showAgent")
+  private static let notificationObject = Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus"
 
   private static let helpURL = URL(string: "https://github.com/vetcoders/codescribe#readme")!
   private static let privacyURL = URL(string: "https://codescribe.vetcoders.io/privacy")!
@@ -547,7 +546,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
   func application(_ application: NSApplication, open urls: [URL]) {
     guard !Self.isRunningTests, !shouldExitForDuplicate else { return }
     for url in urls {
-      if url.scheme == "codescribe", url.host == "restart-if-idle" {
+      if url.scheme == "x9bus", url.host == "restart-if-idle" {
         Task { @MainActor [weak self] in await self?.idleRestartCoordinator?.handle(url) }
         continue
       }

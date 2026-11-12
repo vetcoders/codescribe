@@ -50,7 +50,7 @@ final class ActivationPing {
   static let shared = ActivationPing()
 
   private static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
     category: "activation-analytics"
   )
 

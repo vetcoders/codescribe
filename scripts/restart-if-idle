@@ -225,7 +225,7 @@ def restart(
     # The request goes to the bundle the process runs from, which is a retired
     # bundle until the first restart moves the process to the installed one.
     dispatched = run(
-        ["/usr/bin/open", "-g", "-a", ready["bundle"], f"codescribe://restart-if-idle?request={request_id}"]
+        ["/usr/bin/open", "-g", "-a", ready["bundle"], f"x9bus://restart-if-idle?request={request_id}"]
     )
     if dispatched.returncode != 0:
         raise Refusal("restart_request_not_delivered")

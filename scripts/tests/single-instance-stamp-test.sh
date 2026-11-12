@@ -32,7 +32,7 @@ make_fixture() {
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key><string>Fixture</string>
-  <key>CFBundleIdentifier</key><string>com.vetcoders.codescribe</string>
+  <key>CFBundleIdentifier</key><string>com.vetcoders.x9bus</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>1547</string>
   <key>CSBuildCommit</key><string>e66caf1a</string>
@@ -61,7 +61,7 @@ before="$(plist_json "$APP")"
 "$STAMP" "$APP" >/dev/null
 [[ "$("$PB" -c 'Print :LSMultipleInstancesProhibited' "$APP/Contents/Info.plist")" == "true" ]] \
   || fail "flag not set to true"
-[[ "$("$PB" -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" == "com.vetcoders.codescribe" ]] \
+[[ "$("$PB" -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" == "com.vetcoders.x9bus" ]] \
   || fail "CFBundleIdentifier changed"
 after="$(plist_json "$APP")"
 python3 - "$before" "$after" <<'PY' || fail "stamp touched keys other than LSMultipleInstancesProhibited"
@@ -95,11 +95,11 @@ fi
 SIGNED="$WORKDIR/Signed.app"
 make_fixture "$SIGNED"
 "$STAMP" "$SIGNED" >/dev/null
-codesign --force --deep --sign - --identifier com.vetcoders.codescribe "$SIGNED" 2>/dev/null
+codesign --force --deep --sign - --identifier com.vetcoders.x9bus "$SIGNED" 2>/dev/null
 codesign --verify --deep --strict "$SIGNED" 2>/dev/null || fail "stamp-then-sign did not verify"
 LATE="$WORKDIR/Late.app"
 make_fixture "$LATE"
-codesign --force --deep --sign - --identifier com.vetcoders.codescribe "$LATE" 2>/dev/null
+codesign --force --deep --sign - --identifier com.vetcoders.x9bus "$LATE" 2>/dev/null
 "$STAMP" "$LATE" >/dev/null
 if codesign --verify --deep --strict "$LATE" 2>/dev/null; then
   fail "a post-signature plist edit still verified; the order check proves nothing"

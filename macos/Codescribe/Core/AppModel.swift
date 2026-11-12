@@ -9,7 +9,7 @@ import SwiftUI
 ///   log show --predicate 'category == "agent-perf"' --info
 enum AgentPerf {
   static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
     category: "agent-perf"
   )
 

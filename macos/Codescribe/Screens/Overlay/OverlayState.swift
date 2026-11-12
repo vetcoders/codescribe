@@ -71,12 +71,12 @@ private final class OverlayChannelFileObservation: Sendable {
   }
 
   private static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
     category: "channel-observation")
   let events: AsyncStream<Void>
   private let sink: OverlayChannelObservationSink
   private let root: URL
-  private let queue = DispatchQueue(label: "com.vetcoders.codescribe.channel-observation")
+  private let queue = DispatchQueue(label: "com.vetcoders.x9bus.channel-observation")
   private let state: Mutex<State>
 
   /// The path FSEvents will name. `resolvingSymlinksInPath` drops `/private`

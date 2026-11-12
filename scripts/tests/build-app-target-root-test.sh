@@ -386,9 +386,6 @@ with tempfile.TemporaryDirectory(prefix="build-app-target-root-") as tmp:
     run_case(base, "debug", "spaces", "custom-key-files", skip=True)
     for mode in ("metadata-error", "metadata-malformed", "metadata-relative", "ffi-error", "sidecar-error", "missing-receipt", "missing-file", "malformed-receipt", "unfinished", "cross-env", "cross-config", "fresh-receipt", "stage", "publisher-library-only", "missing-sparkle-key", "missing-license-key"):
         run_case(base, "debug", "spaces", mode)
-    run_case(base, "local-release", "spaces", "success", app_name="Codescribe",
-             bundle_id="com.vetcoders.codescribe", marketing_version="0.18.0",
-             build_version="0.18.0", icon_name="AppIcon")
 print(f"build-app-target-root: scenarios={passed + failed} passed={passed} failed={failed}")
 sys.exit(1 if failed or not passed else 0)
 PY

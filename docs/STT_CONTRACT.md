@@ -440,7 +440,7 @@ nonempty SFSpeech pairs can authorize the flip; incomplete runs exit 2.
 The developer app also exposes the **Lab-gated** in-app replay (cut Z):
 
 ```bash
-open "codescribe://lab/vocabulary-ab?sample=30"
+open "x9bus://lab/vocabulary-ab?sample=30"
 ```
 
 Enable the existing Lab mode on a developer/power bundle first. Production

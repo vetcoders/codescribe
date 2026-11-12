@@ -13,7 +13,7 @@ private struct PersistedLicense: Codable, Sendable {
 }
 
 struct SystemLicenseKeychain: LicenseKeychainStoring {
-  static let service = "com.vetcoders.codescribe.license"
+  static let service = "com.vetcoders.x9bus.license"
   private static let account = "license"
 
   private let service: String

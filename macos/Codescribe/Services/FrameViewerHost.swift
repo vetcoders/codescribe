@@ -42,7 +42,7 @@ enum FrameViewerHostResolver {
     let name: String
   }
 
-  static let logger = Logger(subsystem: "com.vetcoders.codescribe", category: "agent-panel-focus")
+  static let logger = Logger(subsystem: "com.vetcoders.x9bus", category: "agent-panel-focus")
   private static let ancestorLimit = 32
   private static let commandTimeout: TimeInterval = 2
 
