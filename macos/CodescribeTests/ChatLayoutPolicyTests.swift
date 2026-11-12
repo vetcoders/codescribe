@@ -121,12 +121,12 @@ final class ChatLayoutPolicyTests: XCTestCase {
       if let split = view as? NSSplitView { return split.delegate as? NSSplitViewController }
       return view.subviews.lazy.compactMap { find($0) }.first
     }
-    // The title string stays "Agent" and is hidden. The model reads under
+    // The title string is the product's and is hidden. The model reads under
     // the thread title in the conversation header row.
     pumpUntil(ceiling: 1.0) {
-      find(host.view) != nil && window.title == "Agent"
+      find(host.view) != nil && window.title == AgentWindowChrome.title()
     }
-    XCTAssertEqual(window.title, "Agent")
+    XCTAssertEqual(window.title, "X9Bus Agent")
     let split = try XCTUnwrap(find(host.view), "Native split must be reachable after attachment")
     let item = try XCTUnwrap(split.splitViewItems.first(where: { $0.behavior == .sidebar }))
     XCTAssertEqual(item.minimumThickness, 196)
