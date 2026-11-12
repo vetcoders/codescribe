@@ -2255,16 +2255,6 @@
         }
       }
     },
-    "About Codescribe" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Codescribe"
-          }
-        }
-      }
-    },
     "About X9Bus" : {
       "localizations" : {
         "pl" : {
@@ -2838,7 +2828,7 @@
       }
     },
     "Agent" : {
-      "comment" : "Agent window title\nConversation header subtitle without a model\nPrompt file: Agent and Max base prompt\nSettings section",
+      "comment" : "Conversation header subtitle without a model\nPrompt file: Agent and Max base prompt\nSettings section",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -9207,17 +9197,6 @@
         }
       }
     },
-    "Getting started" : {
-      "comment" : "Setup wizard window title: the wizard itself, reopened from Settings (General)",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kreator"
-          }
-        }
-      }
-    },
     "Git commit" : {
       "comment" : "Capability name: repo.commit",
       "localizations" : {
@@ -9454,16 +9433,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wstrzymana"
-          }
-        }
-      }
-    },
-    "Help" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pomoc"
           }
         }
       }
@@ -12270,7 +12239,7 @@
       }
     },
     "No access" : {
-      "comment" : "Permission row status: the probe only shows that Codescribe has no effective access, not that the user refused",
+      "comment" : "Permission row status: the probe only shows that X9Bus has no effective access, not that the user refused",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -17819,32 +17788,12 @@
         }
       }
     },
-    "Settings" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustawienia"
-          }
-        }
-      }
-    },
     "Settings keys" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klucze ustawień"
-          }
-        }
-      }
-    },
-    "Settings…" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustawienia…"
           }
         }
       }
@@ -23100,7 +23049,7 @@
       }
     },
     "X9Bus Setup" : {
-      "comment" : "Setup wizard window title",
+      "comment" : "Setup wizard window title: the wizard itself, reopened from Settings (General)",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -27744,6 +27693,17 @@
         }
       }
     },
+    "the X9Bus helper is not installed" : {
+      "comment" : "Archive refusal reason: managed helper missing",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "helper X9Bus nie jest zainstalowany"
+          }
+        }
+      }
+    },
     "the X9Bus-managed marker is missing or does not match this client and bridge root" : {
       "localizations" : {
         "pl" : {
@@ -27761,17 +27721,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dzierżawa agenta nie pasuje już do tego właściciela"
-          }
-        }
-      }
-    },
-    "the cs-bus helper is not installed" : {
-      "comment" : "Archive refusal reason: managed helper missing",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "helper cs-bus nie jest zainstalowany"
           }
         }
       }

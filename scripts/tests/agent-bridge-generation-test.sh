@@ -192,10 +192,7 @@ struct Checks {
   }
 }
 SWIFT
-# Same sources as scripts/install-bus.sh: the installer formats one refusal
-# through AppBranding, so it does not compile without it.
 xcrun swiftc -swift-version 6 -warnings-as-errors \
-  "$ROOT/macos/Codescribe/AppBranding.swift" \
   "$ROOT/macos/Codescribe/Services/AgentBridgeInstaller.swift" \
   "$WORKDIR/check.swift" -o "$WORKDIR/check"
 "$WORKDIR/check" "$WORKDIR"

@@ -63,8 +63,8 @@ enum TrayStatusDotIcon {
   }
 }
 
-/// Menu-bar image for one tray status. Template glyphs adapt to appearance;
-/// the X9Bus bundle icon keeps its original color while activity dots update.
+/// Menu-bar image for one tray status. The template mark adapts to appearance;
+/// a non-template base keeps its original color while activity dots update.
 enum MenuBarStatusImage {
   static func make(base: NSImage, dot: NSColor?, rim: NSColor? = nil) -> NSImage {
     guard base.isTemplate else {

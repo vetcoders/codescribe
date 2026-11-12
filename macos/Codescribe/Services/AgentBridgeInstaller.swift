@@ -1276,9 +1276,8 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
     else {
       throw AgentBridgeInstallationError.conflict(
         path: destination.path,
-        reason: AppBranding.localized(
-          x9bus: "the X9Bus-managed marker is missing or does not match this client and bridge root",
-          codescribe: "the Codescribe-managed marker is missing or does not match this client and bridge root")
+        reason: String(
+          localized: "the X9Bus-managed marker is missing or does not match this client and bridge root")
       )
     }
   }
