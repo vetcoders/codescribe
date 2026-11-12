@@ -8,15 +8,15 @@ import XCTest
 /// collapsed into a bare "could not be sent" and, during the dead-session
 /// broadcast P0, the Founder never saw "channel was rebound or its agent is
 /// not listening". These drive the real `sendBusText` through a fake managed
-/// `cs-bus` and pin the seams: the helper's last stderr line reaches the
-/// thrown error without its "cs-bus: " prefix, the exit-code headline mapping
+/// `x9bus` and pin the seams: the helper's last stderr line reaches the
+/// thrown error without its "x9bus: " prefix, the exit-code headline mapping
 /// stays, a silent failure keeps the bare headline, and a chatty helper cannot
 /// deadlock the sender behind a full pipe.
 final class AgentBusSendErrorSurfaceTests: XCTestCase {
 
   // MARK: - Fixture
 
-  /// Installs a managed `cs-bus` under a throwaway home that swallows stdin,
+  /// Installs a managed `x9bus` under a throwaway home that swallows stdin,
   /// writes `stderr` verbatim and exits with `status`. Returns that home.
   private func installFakeHelper(stderr: String, status: Int32) throws -> URL {
     let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -66,7 +66,7 @@ final class AgentBusSendErrorSurfaceTests: XCTestCase {
   func testHelperRefusalReachesTheSendErrorWithoutItsPrefix() async throws {
     let refusal = "channel was rebound or its agent is not listening; draft retained"
     let error = try await sendError(
-      stderr: "cs-bus: binding 2 resolved\ncs-bus: \(refusal)\n", status: 3)
+      stderr: "x9bus: binding 2 resolved\nx9bus: \(refusal)\n", status: 3)
     XCTAssertEqual(error.domain, "Codescribe.BusText")
     XCTAssertEqual(error.code, 3)
     let lines = error.localizedDescription.components(separatedBy: "\n")
@@ -74,7 +74,7 @@ final class AgentBusSendErrorSurfaceTests: XCTestCase {
       lines.count, 2, "headline plus the helper's last line: \(error.localizedDescription)")
     XCTAssertFalse(lines[0].isEmpty, "the localized headline stays on top")
     XCTAssertEqual(lines[1], refusal)
-    XCTAssertFalse(error.localizedDescription.contains("cs-bus: "), "prefix is noise to a reader")
+    XCTAssertFalse(error.localizedDescription.contains("x9bus: "), "prefix is noise to a reader")
     XCTAssertFalse(
       error.localizedDescription.contains("binding 2 resolved"),
       "only the last line names the culprit")
@@ -82,9 +82,9 @@ final class AgentBusSendErrorSurfaceTests: XCTestCase {
 
   func testPartialDeliveryKeepsItsOwnHeadlineAndStillNamesTheHelperLine() async throws {
     let partial = try await sendError(
-      stderr: "cs-bus: skipped beta (channel 2): not listening\n", status: 4)
+      stderr: "x9bus: skipped beta (channel 2): not listening\n", status: 4)
     let retained = try await sendError(
-      stderr: "cs-bus: no agents are listening; draft retained\n", status: 3)
+      stderr: "x9bus: no agents are listening; draft retained\n", status: 3)
     XCTAssertEqual(partial.code, 4)
     XCTAssertEqual(retained.code, 3)
     let partialLines = partial.localizedDescription.components(separatedBy: "\n")
@@ -112,9 +112,9 @@ final class AgentBusSendErrorSurfaceTests: XCTestCase {
   func testChattyHelperCannotDeadlockTheSender() async throws {
     // Far beyond the kernel pipe buffer: a publisher that waits for exit
     // before draining stderr never returns from here.
-    let noise = String(repeating: "cs-bus: progress line that nobody reads\n", count: 4096)
+    let noise = String(repeating: "x9bus: progress line that nobody reads\n", count: 4096)
     let refusal = "channel was rebound or its agent is not listening; draft retained"
-    let home = try installFakeHelper(stderr: noise + "cs-bus: \(refusal)\n", status: 3)
+    let home = try installFakeHelper(stderr: noise + "x9bus: \(refusal)\n", status: 3)
     defer { try? FileManager.default.removeItem(at: home) }
     struct Outcome: Sendable {
       let code: Int

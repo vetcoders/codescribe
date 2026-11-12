@@ -393,7 +393,7 @@ import { SITE_VERSION } from '../lib/release';
               </tr>
               <tr>
                 <td><span class="ack-pill lang-text" data-pl="Przeczytano" data-en="Read (ACK)">Przeczytano</span></td>
-                <td class="lang-text" data-pl="Agent odczytał pełną kopertę i zatwierdził odbiór przez komendę --ack. Potwierdzenie dotyczy pobrania wiadomości, a nie ukończenia zadania." data-en="Agent read the full envelope and signed ACK via cs-bus --ack. Confirms message reception, not task completion.">Agent odczytał pełną kopertę i zatwierdził odbiór przez komendę --ack. Potwierdzenie dotyczy pobrania wiadomości, a nie ukończenia zadania.</td>
+                <td class="lang-text" data-pl="Agent odczytał pełną kopertę i zatwierdził odbiór przez komendę --ack. Potwierdzenie dotyczy pobrania wiadomości, a nie ukończenia zadania." data-en="Agent read the full envelope and signed ACK via x9bus --ack. Confirms message reception, not task completion.">Agent odczytał pełną kopertę i zatwierdził odbiór przez komendę --ack. Potwierdzenie dotyczy pobrania wiadomości, a nie ukończenia zadania.</td>
               </tr>
               <tr>
                 <td><strong class="lang-text" data-pl="Odpowiedź / Odtworzono" data-en="Replied / Spoken">Odpowiedź / Odtworzono</strong></td>
@@ -1018,8 +1018,8 @@ import { SITE_VERSION } from '../lib/release';
       en: ['Agent receives Bell wakeup', 'Notification signals that an envelope is in the mailbox. Wakeup itself is not yet read acknowledgment.']
     },
     {
-      pl: ['Przeczytano (ACK)', 'Agent odczytał pełną wiadomość i zatwierdził dokładną dostawę przez cs-bus --ack. Potwierdzona pozycja schodzi z kolejki.'],
-      en: ['Read (ACK signed)', 'Agent consumes the envelope and confirms delivery via cs-bus --ack. Item is cleared from pending queue.']
+      pl: ['Przeczytano (ACK)', 'Agent odczytał pełną wiadomość i zatwierdził dokładną dostawę przez x9bus --ack. Potwierdzona pozycja schodzi z kolejki.'],
+      en: ['Read (ACK signed)', 'Agent consumes the envelope and confirms delivery via x9bus --ack. Item is cleared from pending queue.']
     },
     {
       pl: ['Pojawia się odpowiedź', 'Tekst wraca do rozmowy w overlay. Jeśli skonfigurowano profil głosu, audio odtwarza się w tle.'],

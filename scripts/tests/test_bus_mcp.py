@@ -722,7 +722,7 @@ class MCPProtocolTests(MailboxFixture):
     def start_server(self, override_bus=True):
         self.pending = []
         self.save()
-        command = [sys.executable, str(SCRIPTS / "cs-bus"), "--mcp", "--bridge-home", str(self.root)]
+        command = [sys.executable, str(SCRIPTS / "x9bus"), "--mcp", "--bridge-home", str(self.root)]
         if override_bus:
             command += ["--bus", str(self.bus)]
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -745,7 +745,7 @@ class MCPProtocolTests(MailboxFixture):
         self.addCleanup(self.detach_follower)
 
     def detach_follower(self):
-        result = subprocess.run([sys.executable, str(SCRIPTS / "cs-bus"), "--detach",
+        result = subprocess.run([sys.executable, str(SCRIPTS / "x9bus"), "--detach",
                                  "--bridge-home", str(self.root), "--provider", self.PROVIDER,
                                  "--session", self.session], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1291,7 +1291,7 @@ class ClaudeCodeWakeTests(MailboxFixture):
         self.assert_not_acknowledged()
 
     def test_crashed_wake_helper_is_visible_and_leaves_a_receipt(self):
-        crash = Path(self.temp.name) / "crashing cs-bus"
+        crash = Path(self.temp.name) / "crashing x9bus"
         crash.write_text("#!/bin/sh\necho 'Traceback (most recent call last):' >&2\n"
                          "echo \"ModuleNotFoundError: No module named '_struct'\" >&2\nexit 1\n")
         crash.chmod(0o755)
@@ -1511,10 +1511,9 @@ class RemoteMailboxTests(MailboxFixture):
         home = self.root / "remote-home"
         helper_directory = home / ".local/bin"
         helper_directory.mkdir(parents=True)
-        for name in ("x9bus", "cs-bus"):
-            helper = helper_directory / name
-            helper.write_text(FAKE_REMOTE_HELPER)
-            helper.chmod(0o755)
+        helper = helper_directory / "x9bus"
+        helper.write_text(FAKE_REMOTE_HELPER)
+        helper.chmod(0o755)
         ssh = self.root / "fake-ssh"
         ssh.write_text(FAKE_SSH)
         ssh.chmod(0o755)
@@ -1801,7 +1800,7 @@ class OmpWakeTests(MailboxFixture):
         self.assertEqual(self.wake(host=ended.pid, window=30), (0, None))
 
     def test_cli_waiter_exits_wake_code_with_one_sentence(self):
-        command = [sys.executable, str(SCRIPTS / "cs-bus"), "--omp-wake", "--provider", "omp",
+        command = [sys.executable, str(SCRIPTS / "x9bus"), "--omp-wake", "--provider", "omp",
                    "--session", self.session, "--host-pid", str(self.host), "--bridge-home", str(self.root)]
         result = subprocess.run(command, capture_output=True, text=True, timeout=20)
         self.assertEqual(result.returncode, MCP.WAKE_EXIT, result.stderr)
@@ -1814,7 +1813,7 @@ class OmpWakeTests(MailboxFixture):
                       ["--omp-wake", "--provider", "codex", "--session", self.session],
                       ["--claude-code-wake", "--provider", "omp", "--session", self.session]):
             with self.subTest(wrong=wrong):
-                refused = subprocess.run([sys.executable, str(SCRIPTS / "cs-bus"), *wrong, "--bridge-home", str(self.root)],
+                refused = subprocess.run([sys.executable, str(SCRIPTS / "x9bus"), *wrong, "--bridge-home", str(self.root)],
                                          capture_output=True, text=True, timeout=20, input="{}")
                 self.assertEqual(refused.returncode, 2, refused.stderr)
 
@@ -1933,7 +1932,7 @@ class SessionHookTests(unittest.TestCase):
 
 class NativeLaunchTests(unittest.TestCase):
     def test_every_helper_entrypoint_starts_isolated_from_host_interpreter_variables(self):
-        for name in ("x9bus", "x9say", "cs-bus", "cs-say", "cs-junie", "bus-demux.py", "bus-mcp.py"):
+        for name in ("x9bus", "x9say", "x9junie", "bus-demux.py", "bus-mcp.py"):
             with self.subTest(entrypoint=name):
                 self.assertEqual((SCRIPTS / name).read_text().split("\n", 1)[0], "#!/usr/bin/env -S python3 -E")
         session = json.loads((SCRIPTS.parent / "plugins/x9bus/hooks/hooks.json").read_text())
@@ -1948,7 +1947,7 @@ class NativeLaunchTests(unittest.TestCase):
             (foreign / "lib/python3.14").mkdir(parents=True)
             env = {**os.environ, "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
                    "PYTHONHOME": str(foreign), "PYTHONPATH": str(foreign / "lib/python3.14")}
-            for name in ("x9say", "x9bus", "cs-say", "cs-bus"):
+            for name in ("x9say", "x9bus"):
                 with self.subTest(entrypoint=name):
                     result = subprocess.run([str(SCRIPTS / name), "--version"], env=env,
                                             capture_output=True, text=True, timeout=10)

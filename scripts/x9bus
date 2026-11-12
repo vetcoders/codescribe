@@ -12,7 +12,7 @@ arguments = sys.argv[1:]
 entrypoint = "x9bus"
 if arguments[:1] == ["--entrypoint"] and len(arguments) >= 2:
     entrypoint, *arguments = arguments[1:]
-if entrypoint not in {"x9bus", "cs-bus", "x9say", "cs-say"}:
+if entrypoint not in {"x9bus", "x9say"}:
     raise SystemExit("x9bus: invalid internal entrypoint")
 
 os.execv(

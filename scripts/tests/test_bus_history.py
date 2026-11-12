@@ -1,4 +1,4 @@
-"""`cs-bus --history`: the retained channel conversation as Markdown, read only."""
+"""`x9bus --history`: the retained channel conversation as Markdown, read only."""
 import argparse
 import contextlib
 import datetime

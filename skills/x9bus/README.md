@@ -46,9 +46,7 @@ installed source commit slug, for example `0.16.0+g1ae953e1`. `.dirty` marks a
 payload staged from uncommitted source. The signed manifest retains the full
 commit; it is not inferred from the running app's version.
 
-`x9bus` and `x9say` are the primary names. `cs-bus` and `cs-say` remain
-compatibility aliases for agents and client configurations that already use
-them.
+`x9bus` and `x9say` are the installed command names.
 
 ```bash
 x9bus --attach --channel 2 --name lena --provider codex --session <thread-id> --voice eve

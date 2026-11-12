@@ -101,14 +101,14 @@ successful speaker playback require separate acceptance evidence.
 
 ## Separate headless ACP utility
 
-The previously shipped `cs-junie` is a separate headless ACP runner, **not this
+The previously shipped `x9junie` is a separate headless ACP runner, **not this
 native extension**. It is not needed or started by the native connection. Its
 original delivery evidence is archived in `docs/proofs/junie-plugin-20261011.md`.
 The instructions below describe that optional runner only.
 
 ### ACP runner
 
-`cs-junie` connects Codescribe's owned mailbox to a persistent Junie session
+`x9junie` connects Codescribe's owned mailbox to a persistent Junie session
 through [ACP](https://agentclientprotocol.com/protocol/v1/initialization).
 It does not simulate keystrokes, poll the model, use cron, or depend on a CLI
 notifying the agent when a background process writes to stdout.
@@ -120,7 +120,7 @@ Junie's model and authentication stay in Junie's existing configuration.
 
 ```sh
 make install-bus
-cs-junie --name junie --channel 6 --project /path/to/repo
+x9junie --name junie --channel 6 --project /path/to/repo
 ```
 
 Keep this command running in a terminal. It creates a real session with
@@ -134,7 +134,7 @@ from its owning conversation before moving its name/channel to this plugin.
 Starting a second plugin for the same project/name/channel is also refused.
 
 ```sh
-cs-junie --name junie --channel 6 --project /path/to/repo --speak
+x9junie --name junie --channel 6 --project /path/to/repo --speak
 ```
 
 `--speak` passes the final answer and the exact delivery ID to `x9say`. It keeps
@@ -173,7 +173,7 @@ Run the same command to load the stored session, lease and cursor. You can also
 select an existing **idle** session explicitly:
 
 ```sh
-cs-junie --name junie --channel 6 --project /path/to/repo \
+x9junie --name junie --channel 6 --project /path/to/repo \
   --session junie://sessions/SESSION_ID
 ```
 
@@ -197,7 +197,7 @@ or recovery of an interrupted task.
 ## Verification
 
 ```sh
-python3 -m unittest discover -s scripts/tests -p test_cs_junie.py
+python3 -m unittest discover -s scripts/tests -p test_x9junie.py
 bash scripts/tests/agent-bridge-payload-test.sh
 ```
 

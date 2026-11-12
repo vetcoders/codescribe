@@ -675,7 +675,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     _ = try installer.install(selectedClients: [.codex])
     let receiptURL = root.appendingPathComponent("receipt.json")
     let managedID = try XCTUnwrap(try jsonObject(receiptURL)["managed_id"] as? String)
-    let command = home.appendingPathComponent(".local/bin/cs-bus")
+    let command = home.appendingPathComponent(".local/bin/x9bus")
     let foreignBytes = Data(
       try String(contentsOf: command, encoding: .utf8)
         .replacingOccurrences(of: managedID, with: "another-installation").utf8)
@@ -1496,7 +1496,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
         FileManager.default.fileExists(atPath: home.appendingPathComponent(folder).path),
         "no client folder appears without an explicit installation")
     }
-    for command in ["x9bus", "cs-bus", "x9say", "cs-say"] {
+    for command in ["x9bus", "x9say"] {
       let path = home.appendingPathComponent(".local/bin/" + command).path
       XCTAssertTrue(FileManager.default.isExecutableFile(atPath: path))
       let values = try URL(fileURLWithPath: path).resourceValues(
@@ -1504,28 +1504,11 @@ final class AgentBridgeInstallerTests: XCTestCase {
       XCTAssertTrue(values.isRegularFile == true && values.isSymbolicLink != true)
     }
     XCTAssertTrue(installer.synchronizeManagedPayload().contains("unchanged"))
-    try FileManager.default.removeItem(at: home.appendingPathComponent(".local/bin/cs-bus"))
+    try FileManager.default.removeItem(at: home.appendingPathComponent(".local/bin/x9bus"))
     XCTAssertTrue(installer.synchronizeManagedPayload().contains("unchanged"))
     XCTAssertTrue(
       FileManager.default.isExecutableFile(
-        atPath: home.appendingPathComponent(".local/bin/cs-bus").path))
-  }
-
-  func testPrimaryBusCommandReplacesItsManagedCompatibilityAliasLink() throws {
-    let home = scratch.appendingPathComponent("sync-command-alias-home", isDirectory: true)
-    let installer = RealAgentBridgeInstaller(
-      resourceRoot: try makePayload(), homeDirectory: home, environment: [:])
-    _ = installer.synchronizeManagedPayload()
-    let primary = home.appendingPathComponent(".local/bin/x9bus")
-    try FileManager.default.removeItem(at: primary)
-    try FileManager.default.createSymbolicLink(
-      atPath: primary.path, withDestinationPath: "cs-bus")
-
-    _ = installer.synchronizeManagedPayload()
-
-    let values = try primary.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-    XCTAssertTrue(values.isRegularFile == true && values.isSymbolicLink != true)
-    XCTAssertTrue(FileManager.default.isExecutableFile(atPath: primary.path))
+        atPath: home.appendingPathComponent(".local/bin/x9bus").path))
   }
 
   // The fresh-profile incident (2026-10-12): the bus wrote its ack cursor into
@@ -1584,7 +1567,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
 
   func testFirstInstallAdoptsAManagedCommandLeftByAForgottenProfile() throws {
     let home = scratch.appendingPathComponent("orphaned-command-home")
-    let orphan = home.appendingPathComponent(".local/bin/cs-bus")
+    let orphan = home.appendingPathComponent(".local/bin/x9bus")
     try FileManager.default.createDirectory(
       at: orphan.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data(
@@ -1612,7 +1595,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
 
   func testForeignCommandRefusesBeforePayloadMutation() throws {
     let home = scratch.appendingPathComponent("foreign-command-home")
-    let foreign = home.appendingPathComponent(".local/bin/cs-say")
+    let foreign = home.appendingPathComponent(".local/bin/x9say")
     try FileManager.default.createDirectory(
       at: foreign.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data("my command".utf8).write(to: foreign)
@@ -1623,6 +1606,39 @@ final class AgentBridgeInstallerTests: XCTestCase {
     XCTAssertFalse(
       FileManager.default.fileExists(
         atPath: home.appendingPathComponent(".x9bus/agent-bridge/runtime").path))
+  }
+
+  /// Codescribe.app's `cs-*` helpers belong to another product: X9Bus neither
+  /// refuses to install beside them nor rewrites or removes them.
+  func testCodescribeCommandsOnTheSameMacAreLeftUntouched() throws {
+    let home = scratch.appendingPathComponent("codescribe-commands-home")
+    let bin = home.appendingPathComponent(".local/bin")
+    try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+    var bytes: [String: Data] = [:]
+    for name in ["cs-bus", "cs-say", "cs-junie"] {
+      let data = Data(
+        """
+        #!/usr/bin/env python3
+        # codescribe-managed-command: {"managed_id":"codescribe-app"}
+        print('\(name)')
+
+        """.utf8)
+      try data.write(to: bin.appendingPathComponent(name))
+      bytes[name] = data
+    }
+    let installer = RealAgentBridgeInstaller(
+      resourceRoot: try makePayload(), homeDirectory: home, environment: [:])
+
+    _ = try installer.installRuntime()
+    _ = installer.synchronizeManagedPayload()
+
+    for (name, data) in bytes {
+      XCTAssertEqual(try Data(contentsOf: bin.appendingPathComponent(name)), data, name)
+    }
+    for name in ["x9bus", "x9say"] {
+      XCTAssertTrue(
+        FileManager.default.isExecutableFile(atPath: bin.appendingPathComponent(name).path))
+    }
   }
 
   func testExplicitRuntimeInstallUpdatesHandEditedManagedHelperWithoutChangingSelection() throws {
@@ -1951,7 +1967,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       "skills/x9bus/README.md",
       "skills/x9bus/SKILL.md",
     ]
-    for name in ["x9bus", "x9say", "cs-bus", "cs-say"] {
+    for name in ["x9bus", "x9say"] {
       let url = payload.appendingPathComponent("bin/" + name)
       try Data("#!/usr/bin/env python3\nprint('command')\n".utf8).write(to: url)
       try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)

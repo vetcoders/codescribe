@@ -553,7 +553,7 @@ print("reopened_cached_reply")
 
     def global_mute(self, muted=True):
         with contextlib.redirect_stdout(io.StringIO()), patch.object(DEMUX.sys, "argv", [
-                "cs-bus", "--mute-all" if muted else "--unmute-all", "--bridge-home", str(self.home)]):
+                "x9bus", "--mute-all" if muted else "--unmute-all", "--bridge-home", str(self.home)]):
             self.assertEqual(DEMUX.main(), 0)
 
     def test_attach_and_playback_report_all_mute_combinations(self):
@@ -700,7 +700,7 @@ print("reopened_cached_reply")
                       ["--send", "text", "--to", "0"], ["--read-pending"], ["--channel", "0"]):
             with (self.subTest(flags=flags), self.assertRaises(SystemExit),
                   contextlib.redirect_stderr(io.StringIO()),
-                  patch.object(DEMUX.sys, "argv", ["cs-bus", "--mute-all", "--bridge-home", str(self.home), *flags])):
+                  patch.object(DEMUX.sys, "argv", ["x9bus", "--mute-all", "--bridge-home", str(self.home), *flags])):
                 DEMUX.main()
         self.assertFalse((self.home / "runtime/playback-mutes/global.json").exists())
 
@@ -756,7 +756,7 @@ class SystemSayTests(unittest.TestCase):
                 "CS_SAY_VOICE": "", "CS_SAY_SPEED": "", "CS_SAY_TTS_VENDOR": "",
             }))
             stack.enter_context(patch.object(sys, "argv", [
-                "cs-bus", "--say", "Zrobione", "--bridge-home", str(self.home),
+                "x9bus", "--say", "Zrobione", "--bridge-home", str(self.home),
                 *(["--bus", str(self.bus)] if bus_override else []), *flags,
             ]))
             stack.enter_context(patch.object(DEMUX, "publish_reply_event", side_effect=fixture_publish))

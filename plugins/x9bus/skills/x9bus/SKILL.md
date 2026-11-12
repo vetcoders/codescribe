@@ -44,8 +44,7 @@ and automatic voice instructions below. The remaining sections apply to their
 named clients. See `docs/OPENAI_PLUGIN.md` in the source distribution for install,
 upgrade, rollback and evidence limits.
 
-Use `x9bus` and `x9say` as the installed command names. `cs-bus` and `cs-say`
-remain compatibility aliases for existing client setups.
+Use `x9bus` and `x9say` as the installed command names.
 
 In Claude Code, use `provider=claude-code` and the real session_id injected by
 the native X9Bus session hook. In OMP (oh-my-pi), use `provider=omp` and
@@ -55,7 +54,7 @@ conversation's real session_id from its native `/link` shared by the Founder.
 Junie's SessionStart hook displays the identity to the user, not to the model;
 it never injects prompt context because Junie 26.10.5 also executes that context
 as part of `!` commands. An identity already supplied for this conversation
-remains valid. Never invent an ID, use another chat's ID, launch cs-junie or
+remains valid. Never invent an ID, use another chat's ID, launch x9junie or
 create an ACP session. If identity is absent, do not connect: obtain `/link`
 in Junie or report the missing session hook in Claude Code or OMP.
 

@@ -484,8 +484,6 @@ required = {
     "bin/codescribe",
     "bin/x9bus",
     "bin/x9say",
-    "bin/cs-bus",
-    "bin/cs-say",
     "skills/x9bus/SKILL.md",
     "skills/x9bus/README.md",
     "skills/x9bus/FLOW.md",

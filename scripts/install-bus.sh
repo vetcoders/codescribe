@@ -48,7 +48,7 @@ PY
 "$ROOT/scripts/build-app.sh" --stage-agent-bridge "$STAGE/payload" "" "$PUBLISHER"
 build_installer
 "$STAGE/install" "$STAGE/payload"
-echo "Commands: ~/.local/bin/x9bus and ~/.local/bin/x9say (compatibility aliases: ~/.local/bin/cs-bus and ~/.local/bin/cs-say), plus ~/.local/bin/cs-junie."
+echo "Commands: ~/.local/bin/x9bus and ~/.local/bin/x9say, plus ~/.local/bin/x9junie."
 echo "Skill: x9bus (invoke /x9bus) in each selected client's skills folder; a codescribe folder there belongs to Codescribe.app and is left untouched."
 echo "Claude Code plugin: /plugin marketplace add ~/.x9bus/agent-bridge/runtime/plugins; /plugin install x9bus@x9bus."
 echo "Native Junie extension: x9bus --install-junie-extension; then /x9bus junie 6 in Junie."

@@ -141,7 +141,7 @@ class SessionTests(fixtures.MailboxFixture):
                     {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
                         "name": "codescribe_read", "arguments": {"session_capability": self.token}}}]
         # Keep stdin open until the tool answers: EOF intentionally cancels work.
-        process = subprocess.Popen([sys.executable, str(fixtures.SCRIPTS / "cs-bus"), "--codex-mcp",
+        process = subprocess.Popen([sys.executable, str(fixtures.SCRIPTS / "x9bus"), "--codex-mcp",
                                     "--bridge-home", str(self.root), "--bus", str(self.bus)],
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.addCleanup(lambda: process.poll() is None and process.kill())

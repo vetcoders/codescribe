@@ -290,7 +290,7 @@ class RemoteCodexTransportTests(unittest.TestCase):
         import json
         good = (json.dumps(self.envelope(self.ids[0])) + "\n").encode()
         later = (json.dumps(self.envelope(self.ids[1])) + "\n").encode()
-        for bad in (b"cs-bus: a diagnostic line\n", b"[1, 2]\n", b"x" * ((1 << 20) + 10) + b"\n"):
+        for bad in (b"x9bus: a diagnostic line\n", b"[1, 2]\n", b"x" * ((1 << 20) + 10) + b"\n"):
             process = self.process()
             process.stdout = io.BytesIO(good + bad + later)
             with mock.patch("subprocess.Popen", return_value=process), mock.patch("shutil.which", return_value="/local/codex"), mock.patch("subprocess.run", side_effect=self.accepted) as queue, mock.patch.object(D, "emit") as output:

@@ -11351,11 +11351,11 @@ def require_drained_lease(
         raise OSError("old source has an unfinished capture; owner retained")
 
 
-HELPER_ENTRYPOINT_NAMES = frozenset({"x9bus", "cs-bus", "x9-bus", "bus-demux.py"})
+HELPER_ENTRYPOINT_NAMES = frozenset({"x9bus", "bus-demux.py"})
 
 
 def same_helper_entrypoint(candidate: Path, root: Path, current: Path | None = None) -> bool:
-    """True when `candidate` and `current` are the same helper or sibling bus command alias."""
+    """True when `candidate` and `current` are the same helper or sibling bus command."""
     active = (Path(__file__) if current is None else current).resolve()
     target = candidate.resolve()
     if target == active:
@@ -11388,8 +11388,8 @@ def verified_follower(root: Path, lease_id: str, session: str, pid: int) -> bool
                 return None
             return words[positions[0] + 1]
         return (
-            # The follower is this helper script (or its installed x9bus/cs-bus
-            # sibling alias) with these flags, recorded by the lease owner with
+            # The follower is this helper script (or its installed x9bus
+            # command) with these flags, recorded by the lease owner with
             # its start stamp. The interpreter that launched it is not part of
             # that identity: a CLI attach runs the shell's python3, the Claude
             # Code plugin's MCP server runs the one on its own PATH, and a
@@ -12272,7 +12272,7 @@ def watch_command(args: argparse.Namespace) -> int:
 def main() -> int:
     arguments = list(sys.argv[1:])
     entrypoint = Path(sys.argv[0]).name
-    allowed_entrypoints = {"x9bus", "cs-bus", "x9say", "cs-say"}
+    allowed_entrypoints = {"x9bus", "x9say"}
     if entrypoint not in allowed_entrypoints:
         entrypoint = "x9bus"
     if "--entrypoint" in arguments:
@@ -12286,7 +12286,7 @@ def main() -> int:
         prog=entrypoint, usage="%(prog)s <operation> [options]",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description="X9Bus messages, live notifications and voice replies for your agent.\n"
-               "Primary commands are x9bus and x9say; cs-bus and cs-say remain compatibility aliases.\n\n"
+               "Commands: x9bus and x9say.\n\n"
                "Quick start:\n"
                "  x9bus --attach --channel 2 --name lena --provider codex --session THREAD\n"
                "  x9bus --attach --channel 2 --name lena --provider codex --session THREAD --takeover\n"
@@ -12319,7 +12319,7 @@ def main() -> int:
                         help="with --omp-wake: the OMP process whose exit ends the wait silently")
     parser.add_argument("--extensions-directory", type=Path, default=None,
                         help="with --install-junie-extension: override Junie's extensions directory")
-    parser.add_argument("--entrypoint", choices=("x9bus", "cs-bus", "x9say", "cs-say"), default=entrypoint, help=argparse.SUPPRESS)
+    parser.add_argument("--entrypoint", choices=("x9bus", "x9say"), default=entrypoint, help=argparse.SUPPRESS)
     parser.add_argument("--bus", type=Path, default=None, help="override bus path")
     parser.add_argument("--remote", metavar="HOST",
                         help="run this operation in the managed x9bus of HOST over ssh (attach, read, "
