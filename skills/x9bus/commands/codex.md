@@ -1,5 +1,5 @@
 ---
-description: Connect this chat to an X9Bus channel
+description: Connect this chat to an x9bus channel
 argument-hint: <name> <channel 1-9> [voice]
 ---
 

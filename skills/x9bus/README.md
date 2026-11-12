@@ -1,6 +1,6 @@
 # x9bus
 
-Connect a named chat agent to the X9Bus transcript bus and prove delivery
+Connect a named chat agent to the x9bus transcript bus and prove delivery
 into the conversation. The authoritative contract and version are in
 [SKILL.md](SKILL.md).
 
@@ -8,11 +8,11 @@ Invoke `/x9bus` in the current chat. This foundation skill has no worker
 launcher. A successful attachment includes a fresh voice-triggered reply;
 a running tail process is insufficient.
 
-The source package lives in the X9Bus checkout at `skills/x9bus/`.
+The source package lives in the x9bus checkout at `skills/x9bus/`.
 The app packages it under `Contents/Resources/agent-bridge/skills/x9bus/`;
 the product setup installs provider copies as `x9bus` (for example
 `~/.claude/skills/x9bus/`). A `codescribe` skill folder beside it belongs to
-Codescribe.app; X9Bus never creates, updates or removes it. Author the source
+Codescribe.app; x9bus never creates, updates or removes it. Author the source
 and synchronize the intended installed copy. Do not claim a signed app update
 from editing a local skill. Vibecrafted is the authoring-standard reference,
 not a presumed second owner of this package.
@@ -29,7 +29,7 @@ On a host with no window — SSH, a worker session — name the clients on the
 command line instead of in Settings:
 
 ```bash
-/Applications/X9Bus.app/Contents/MacOS/X9Bus \
+/Applications/x9bus.app/Contents/MacOS/x9bus \
   --install-agent-bridge --agent-clients claude-code,codex
 ```
 

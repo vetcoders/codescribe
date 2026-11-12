@@ -1,16 +1,16 @@
 ---
 name: x9bus
-description: Connect the current local Codex, Claude Code, Junie or OMP conversation to X9Bus, read complete owned messages, ACK and reply. Use for "/x9bus", X9Bus setup or a request to listen to X9Bus.
+description: Connect the current local Codex, Claude Code, Junie or OMP conversation to x9bus, read complete owned messages, ACK and reply. Use for "/x9bus", x9bus setup or a request to listen to x9bus.
 ---
 
-# X9Bus — native conversation (Claude Code, Junie and OMP)
+# x9bus — native conversation (Claude Code, Junie and OMP)
 
 ## Codex local desktop
 
 In Codex use the root OpenAI plugin and its explicitly selected `hooks/codex.json`.
 Review and trust that hook definition in the client's normal hook flow. Installing
 the plugin alone does not trust hooks. The trusted host hook supplies a private
-`session_capability`. Pass it in **every** X9Bus MCP call; never print it in
+`session_capability`. Pass it in **every** x9bus MCP call; never print it in
 chat, copy it to another session or pass it to subagents. A parent hook identity
 does not give a child its own mailbox. Missing capability is a setup error;
 never manufacture it from a UUID or fall back to a Terminal attach.
@@ -47,8 +47,8 @@ upgrade, rollback and evidence limits.
 Use `x9bus` and `x9say` as the installed command names.
 
 In Claude Code, use `provider=claude-code` and the real session_id injected by
-the native X9Bus session hook. In OMP (oh-my-pi), use `provider=omp` and
-the real session_id injected by the bundled X9Bus extension.
+the native x9bus session hook. In OMP (oh-my-pi), use `provider=omp` and
+the real session_id injected by the bundled x9bus extension.
 In Junie, use `provider=junie` and this
 conversation's real session_id from its native `/link` shared by the Founder.
 Junie's SessionStart hook displays the identity to the user, not to the model;
@@ -71,7 +71,7 @@ skill's `references/vc-frame-tab.md` (normally
 
 For an established agent, recover relevant history after connecting. Match the
 exact provider/session/lease from the connect/status receipt, not just the channel
-or name. In X9Bus's **Agents / Agenci** panel, open that current conversation
+or name. In x9bus's **Agents / Agenci** panel, open that current conversation
 or its predecessor under **Saved conversations / Zapisane rozmowy**. Read the
 relevant messages and confirm an expected historical message and its owner.
 A resumed session keeps its existing owner; a new session reads its predecessor's
@@ -139,7 +139,7 @@ reads, ACKs or replies; the Stop waiter does not announce a probed delivery agai
 
 ### A channel on another Mac
 
-Another Mac with X9Bus (an ssh host such as `host-a`) has its own bus.
+Another Mac with x9bus (an ssh host such as `host-a`) has its own bus.
 Attach there under this same identity:
 `x9bus --remote HOST --attach --channel N --name NAME --provider claude-code`
 (the helper sends this session's id). The Stop hook then also waits on HOST,

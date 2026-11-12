@@ -16,11 +16,11 @@ A local app build is not a signed distribution release.
 # Build an optimized local SwiftUI app bundle
 make app PROFILE=local-release
 
-# Build and copy to /Applications/X9Bus.app
+# Build and copy to /Applications/x9bus.app
 make install-app
 ```
 
-**Result**: App bundle installed at `/Applications/X9Bus.app`, with model/cache checks handled by `scripts/build-app.sh`.
+**Result**: App bundle installed at `/Applications/x9bus.app`, with model/cache checks handled by `scripts/build-app.sh`.
 
 **A running app**: the install replaces the bundle and the idle restart swaps
 the running process for the new build at its first idle moment; see
@@ -35,7 +35,7 @@ use the explicit bundle commands below.
 
 ```bash
 make release-standard
-rsync -a --delete macos/build/Build/Products/Release/X9Bus.app/ /Applications/X9Bus.app/
+rsync -a --delete macos/build/Build/Products/Release/x9bus.app/ /Applications/x9bus.app/
 make restart-if-idle
 ```
 
@@ -56,7 +56,7 @@ make install
 to observe the app-owned transcript. `codescribe report` and `codescribe daemon`
 provide the quality workflows. See the [CLI guide](CLI.md) for output, side
 effects and recognition flags. `make release-qube` builds the separate quality
-binaries; it does not install or launch X9Bus.app.
+binaries; it does not install or launch x9bus.app.
 
 **How it runs**: Terminal-only quality/reporting utilities, not the user-facing app.
 
@@ -124,13 +124,13 @@ From the repository root, launch the intended bundle through LaunchServices:
 
 ```bash
 # Installed app
-/usr/bin/open "/Applications/X9Bus.app"
+/usr/bin/open "/Applications/x9bus.app"
 
 # Already-built Debug app (separate dev identity)
-/usr/bin/open "$PWD/macos/build/Build/Products/Debug/X9Bus.app"
+/usr/bin/open "$PWD/macos/build/Build/Products/Debug/x9bus.app"
 ```
 
-Direct execution of `X9Bus.app/Contents/MacOS/X9Bus` from a shell or
+Direct execution of `x9bus.app/Contents/MacOS/x9bus` from a shell or
 agent host is **unsupported** for native app startup and speech acceptance.
 The launching host can remain responsible for the privacy request even when
 the bundle has the required usage description. See
@@ -139,7 +139,7 @@ for attribution, the dated #93 observation and acceptance evidence.
 
 Normal daily startup uses the existing defaults: runtime `.env`, Transcript Bus
 and agent-bridge state under `~/.x9bus`, with `settings.json` under
-`~/Library/Application Support/X9Bus`. `CODESCRIBE_DATA_DIR` redirects both
+`~/Library/Application Support/x9bus`. `CODESCRIBE_DATA_DIR` redirects both
 owners to one supplied root. Do not infer the runtime root from the location of
 `settings.json` or pass that directory as a daily-launch override: existing
 followers may remain attached to the default bus. A deliberate disposable root
@@ -151,7 +151,7 @@ Use this only when the intended Debug app is not already running:
 
 ```bash
 codescribe_test_data="$(mktemp -d /private/tmp/codescribe-launch.XXXXXX)" || exit 1
-/usr/bin/open "$PWD/macos/build/Build/Products/Debug/X9Bus.app" \
+/usr/bin/open "$PWD/macos/build/Build/Products/Debug/x9bus.app" \
   --env "CODESCRIBE_DATA_DIR=$codescribe_test_data" \
   --env "RUST_LOG=info"
 ```
@@ -222,27 +222,27 @@ verifies the original PID/path after activation:
 (
   installed_pid="$(swift - <<'SWIFT'
 import AppKit
-let expected = "/Applications/X9Bus.app/Contents/MacOS/X9Bus"
+let expected = "/Applications/x9bus.app/Contents/MacOS/x9bus"
 let matches = NSRunningApplication.runningApplications(
   withBundleIdentifier: "app.vetcoders.x9bus"
 ).filter { !$0.isTerminated && $0.executableURL?.path == expected }
 guard matches.count == 1 else {
-  fputs("Expected one running installed X9Bus; refusing activation.\n", stderr)
+  fputs("Expected one running installed x9bus; refusing activation.\n", stderr)
   exit(1)
 }
 print(matches[0].processIdentifier)
 SWIFT
   )" || exit 1
-  open /Applications/X9Bus.app || exit 1
+  open /Applications/x9bus.app || exit 1
   executable="$(ps -p "$installed_pid" -o comm=)" || exit 1
-  test "$executable" = /Applications/X9Bus.app/Contents/MacOS/X9Bus || exit 1
+  test "$executable" = /Applications/x9bus.app/Contents/MacOS/x9bus || exit 1
   printf 'Installed PID: %s; executable: %s\n' "$installed_pid" "$executable"
 )
 ```
 
 For the collision regression, leave the installed app running, run
 `make app-bindings && make test-swift`, and repeat this receipt while the Debug
-host is alive. Also exercise `open -a /Applications/X9Bus.app` and confirm
+host is alive. Also exercise `open -a /Applications/x9bus.app` and confirm
 the same installed PID/path survives. Record both process paths and the host's
 `CFBundleIdentifier`; a successful `open` exit alone is not evidence. Never
 quit, restart, or reinstall the Founder's running app for this check.
@@ -307,7 +307,7 @@ includes a Speech Recognition step with the same grant path as Microphone
 Configuration is **tiered**:
 
 ```
-~/Library/Application Support/X9Bus/
+~/Library/Application Support/x9bus/
 ├── settings.json     # GUI-managed settings (regular-user tier)
 └── ...               # app data
 
@@ -383,7 +383,7 @@ LLM_ASSISTIVE_MODEL=gpt-5.5
 ## Bundle Structure
 
 ```
-X9Bus.app/
+x9bus.app/
 └── Contents/
     ├── Info.plist           # Bundle metadata (icon, identifier, version)
     ├── MacOS/
@@ -430,8 +430,8 @@ The installed runtime is stable across checkout moves and deletions:
 
 Selected client skills live at `~/.codex/skills/x9bus/`,
 `~/.claude/skills/x9bus/` and/or `~/.agents/skills/x9bus/`, invoked as `/x9bus`.
-A `codescribe` folder beside them belongs to Codescribe.app: X9Bus never
-creates, updates or removes it, even one an earlier X9Bus build installed under
+A `codescribe` folder beside them belongs to Codescribe.app: x9bus never
+creates, updates or removes it, even one an earlier x9bus build installed under
 that name. `receipt.json` records the bundle version,
 selected clients, installed paths, payload hashes, and one ownership id. Each
 managed client folder carries a matching `.x9bus-managed.json`. Updates
@@ -472,7 +472,7 @@ which on a fresh host is none. `--agent-clients` adds the selection and
 replaces it exactly as the Settings panel does:
 
 ```bash
-/Applications/X9Bus.app/Contents/MacOS/X9Bus \
+/Applications/x9bus.app/Contents/MacOS/x9bus \
   --install-agent-bridge --agent-clients claude-code,codex
 ```
 
@@ -495,7 +495,7 @@ the selection stays a windowed act: the CLI never installs an empty selection.
 | ----------------------------------- | ------------------- | ------------------------------------ |
 | CFBundleIdentifier                  | app.vetcoders.x9bus | Unique app identifier                |
 | CFBundleIconFile                    | AppIcon             | Points to AppIcon.icns               |
-| CFBundleExecutable                  | X9Bus               | Main binary name                     |
+| CFBundleExecutable                  | x9bus               | Main binary name                     |
 | LSMinimumSystemVersion              | 26.0                | Requires macOS Tahoe+                |
 | NSMicrophoneUsageDescription        | ...                 | Microphone permission prompt         |
 | NSSpeechRecognitionUsageDescription | ...                 | Speech Recognition permission prompt |
@@ -561,7 +561,7 @@ Local power requires a usable local model. See the
 - Launch the native app bundle through Finder, Spotlight or LaunchServices;
   the `codescribe` CLI is a separate terminal utility.
 - Check that the bundle's `Info.plist` exists and has `CFBundleIconFile`.
-- **Verify**: `plutil -lint /Applications/X9Bus.app/Contents/Info.plist`
+- **Verify**: `plutil -lint /Applications/x9bus.app/Contents/Info.plist`
 
 ### Empty Tray Icon
 

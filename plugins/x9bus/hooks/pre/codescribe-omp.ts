@@ -1,5 +1,5 @@
 /**
- * X9Bus for OMP (oh-my-pi): identity, `/x9bus NAME CHANNEL [VOICE]`
+ * x9bus for OMP (oh-my-pi): identity, `/x9bus NAME CHANNEL [VOICE]`
  * and the idle wakeup, inside the current OMP conversation.
  *
  * OMP loads this file as an extension module from the marketplace plugin's
@@ -30,9 +30,9 @@ const WAKE_SCRIPT =
 
 function identityContext(session: string): string {
   return (
-    `X9Bus identity for THIS OMP conversation: provider=${PROVIDER} session_id=${session}. ` +
+    `x9bus identity for THIS OMP conversation: provider=${PROVIDER} session_id=${session}. ` +
     "For /x9bus NAME CHANNEL call codescribe_connect with exactly this provider and session_id. " +
-    "After connecting and after each drained message, end the turn: the X9Bus OMP extension wakes this " +
+    "After connecting and after each drained message, end the turn: the x9bus OMP extension wakes this " +
     "conversation when the next message arrives. Read every message completely and ACK it before work."
   );
 }
@@ -50,13 +50,13 @@ function connectRequest(
     }: call codescribe_connect with provider=${PROVIDER} ` +
     `session_id=${session} name=${name} channel=${channel}${voiceClause}. Use exactly this session id; never invent ` +
     "another. An occupied channel is not yours to take over. Report the attach receipt, then end the turn: " +
-    "the X9Bus OMP extension wakes this conversation when a message arrives. Attachment is " +
+    "the x9bus OMP extension wakes this conversation when a message arrives. Attachment is " +
     "attached_unverified until a fresh message is read, ACKed and answered."
   );
 }
 
 export default function codescribeOmp(pi: ExtensionAPI) {
-  pi.setLabel("X9Bus");
+  pi.setLabel("x9bus");
 
   let session: string | undefined;
   let waiter: AbortController | undefined;
@@ -121,7 +121,7 @@ export default function codescribeOmp(pi: ExtensionAPI) {
       }
       const notice =
         result.stderr.trim().split("\n").filter(Boolean).at(-1) ?? "";
-      if (notice.startsWith("X9Bus: no message ")) {
+      if (notice.startsWith("x9bus: no message ")) {
         // Idle receipt after WAKE_SECONDS: re-arm without a model turn.
         void arm();
         return;
@@ -164,7 +164,7 @@ export default function codescribeOmp(pi: ExtensionAPI) {
 
   pi.registerCommand("x9bus", {
     description:
-      "Connect this OMP conversation to an X9Bus channel: /x9bus NAME CHANNEL [VOICE]",
+      "Connect this OMP conversation to an x9bus channel: /x9bus NAME CHANNEL [VOICE]",
     handler: async (args, ctx) => {
       const [name, channel, voice] = args.trim().split(/\s+/).filter(Boolean);
       if (!name || !channel) {
@@ -176,7 +176,7 @@ export default function codescribeOmp(pi: ExtensionAPI) {
       }
       if (!/^[1-9]$/.test(channel)) {
         ctx.ui.notify(
-          `X9Bus channel must be a single digit 1-9, not ${channel}`,
+          `x9bus channel must be a single digit 1-9, not ${channel}`,
           "warning"
         );
         return;
@@ -184,7 +184,7 @@ export default function codescribeOmp(pi: ExtensionAPI) {
       const owned = identify(ctx);
       if (!owned) {
         ctx.ui.notify(
-          "X9Bus: this OMP session has no session id; cannot connect",
+          "x9bus: this OMP session has no session id; cannot connect",
           "error"
         );
         return;

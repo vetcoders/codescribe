@@ -16,7 +16,7 @@ name, a microphone channel or another listener to attach.
 Use your real attached provider/session; reuse its lease and profile. Channel 10
 is not a valid agent attach slot. Do not attach an agent there or open a
 microphone to send a report. A plain reply in a Codex/Claude terminal is not a
-X9Bus bus publication. An ordinary `x9say` reply stays with its associated
+x9bus bus publication. An ordinary `x9say` reply stays with its associated
 agent conversation; it does not automatically copy that text into Your Inbox
 or peer mailboxes. Muting speech keeps a `x9say` reply as text and never asks
 the agent to unmute itself.

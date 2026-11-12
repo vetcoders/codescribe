@@ -217,7 +217,7 @@ This approach avoids TSMGetInputSourceProperty crashes on macOS 26.2+ (Sequoia).
 Canonical hotkey configuration is **mode-first**:
 
 - `Dictation`, `Formatting`, and `Assistive` each own one `ShortcutBinding`
-- bindings are persisted in `~/Library/Application Support/X9Bus/settings.json`
+- bindings are persisted in `~/Library/Application Support/x9bus/settings.json`
 - legacy `.env` hotkey keys such as `HOLD_MODS` / `TOGGLE_TRIGGER` are no longer part of the runtime contract
 - fixed application commands are a separate, non-configurable command plane and never become `WorkMode` bindings
 

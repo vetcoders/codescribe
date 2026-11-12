@@ -1,4 +1,4 @@
-# Native X9Bus extension for Junie
+# Native x9bus extension for Junie
 
 The native extension runs **inside the current Junie CLI conversation**. It uses
 Junie's normal extension, skill, hook and MCP mechanisms. No IDE, separate agent
@@ -19,9 +19,9 @@ In ordinary Junie, register and install through its native extension manager:
 ```
 
 Junie owns marketplace identity and caching. No private registry hash is
-reimplemented by X9Bus. Installation is hot-loadable and does not require
+reimplemented by x9bus. Installation is hot-loadable and does not require
 an app or CLI restart. For an already registered local marketplace,
-`x9bus --install-junie-extension` can enable X9Bus in Junie's user scope;
+`x9bus --install-junie-extension` can enable x9bus in Junie's user scope;
 it preserves unrelated configuration and refuses to invent a marketplace ID.
 
 The MCP launcher resolves the verified helper at `$HOME/.local/bin/x9bus` and
