@@ -68,7 +68,7 @@ if arguments[:1] == ["auth"]:
                 "add-generic-password",
                 "-U",
                 "-s",
-                "com.vetcoders.x9bus",
+                "app.vetcoders.x9bus",
                 "-a",
                 f"LLM_{auth.provider.upper()}_API_KEY",
                 "-w",

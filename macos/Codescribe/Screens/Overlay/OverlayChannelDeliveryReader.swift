@@ -12,7 +12,7 @@ actor OverlayChannelDeliveryReader {
   static let tailWindow: UInt64 = 64 << 20
   private static let chunkSize = 262_144
   private static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
+    subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
     category: "overlay-delivery-reader")
 
   /// Native observation and I/O share this exact root, including isolated readers.

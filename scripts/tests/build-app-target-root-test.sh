@@ -237,7 +237,7 @@ else:
 passed = failed = 0
 
 def run_case(base, profile, layout, mode="success", skip=False, signing_identity="fixture-identity",
-             app_name="X9Bus", bundle_id="com.vetcoders.x9bus", marketing_version="0.18.1",
+             app_name="X9Bus", bundle_id="app.vetcoders.x9bus", marketing_version="0.18.1",
              build_version="0.18.1", icon_name="X9busAppIcon"):
     global passed, failed
     label = f"{profile}/{layout}/{mode}" + ("/bindings-only" if skip else "")

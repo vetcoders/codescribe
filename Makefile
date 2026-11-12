@@ -72,7 +72,7 @@ CODESCRIBE_DIST_SPARKLE_KEY = $(if $(SPARKLE_ED_PUBLIC_KEY),$(SPARKLE_ED_PUBLIC_
 CODESCRIBE_APP_NAME ?= X9Bus
 CODESCRIBE_EXECUTABLE_NAME ?= $(CODESCRIBE_APP_NAME)
 CODESCRIBE_DISPLAY_NAME ?= X9Bus
-CODESCRIBE_BUNDLE_ID ?= com.vetcoders.x9bus
+CODESCRIBE_BUNDLE_ID ?= app.vetcoders.x9bus
 CODESCRIBE_APP_MARKETING_VERSION ?= 0.18.1
 CODESCRIBE_APP_BUILD_VERSION ?= $(CODESCRIBE_APP_MARKETING_VERSION)
 CODESCRIBE_APP_ICON_NAME ?= X9busAppIcon
@@ -730,8 +730,8 @@ $(ENGINE_BRIDGE): core/stt/apple_stt/codescribe-stt-bridge.swift core/stt/apple_
 	@swiftc -O -target $(ENGINE_BRIDGE_TARGET) -o $(ENGINE_BRIDGE) core/stt/apple_stt/codescribe-stt-bridge.swift \
 		-Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist \
 		-Xlinker core/stt/apple_stt/bridge-Info.plist
-	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier com.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null || \
-		{ codesign --force --sign - --identifier com.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null; \
+	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier app.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null || \
+		{ codesign --force --sign - --identifier app.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null; \
 		  echo "  (ad-hoc signed — TCC grant will NOT survive rebuilds)"; }
 	@# TCC attributes a privacy prompt to a BUNDLE, not to a loose executable: an
 	@# embedded __info_plist alone still aborts the process. Mirroring the binary
@@ -741,8 +741,8 @@ $(ENGINE_BRIDGE): core/stt/apple_stt/codescribe-stt-bridge.swift core/stt/apple_
 	@mkdir -p $(ENGINE_BRIDGE_APP)/Contents/MacOS
 	@cp core/stt/apple_stt/bridge-Info.plist $(ENGINE_BRIDGE_APP)/Contents/Info.plist
 	@cp $(ENGINE_BRIDGE) $(ENGINE_BRIDGE_APP)/Contents/MacOS/codescribe-stt-bridge
-	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier com.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || \
-		codesign --force --sign - --identifier com.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || true
+	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier app.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || \
+		codesign --force --sign - --identifier app.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || true
 
 # One-time: raise the macOS Speech Recognition dialog for the standalone bridge.
 # Needed before `make test-engine-apple` or scripts/e2e-blackhole-dictation.sh

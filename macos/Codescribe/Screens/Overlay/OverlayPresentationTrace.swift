@@ -13,7 +13,7 @@ import os
 /// a feeling. Mirrored to the unified log under `overlay-presentation`; that
 /// is the live view (debug entries are never persisted by macOS):
 ///
-///     log stream --level debug --predicate 'subsystem == "com.vetcoders.x9bus" && category == "overlay-presentation"'
+///     log stream --level debug --predicate 'subsystem == "app.vetcoders.x9bus" && category == "overlay-presentation"'
 ///
 /// The persisted view is `~/.x9bus/logs/diagnostic.log` (`DiagnosticLog`),
 /// fed through `diagnosticSink` once the app installs it at launch.
@@ -80,7 +80,7 @@ final class OverlayPresentationTrace {
   /// Persists every entry beside the main log; nil (tests) writes nothing.
   var diagnosticSink: DiagnosticLog?
 
-  private let log = Logger(subsystem: "com.vetcoders.x9bus", category: "overlay-presentation")
+  private let log = Logger(subsystem: "app.vetcoders.x9bus", category: "overlay-presentation")
 
   func record(
     _ kind: Kind,

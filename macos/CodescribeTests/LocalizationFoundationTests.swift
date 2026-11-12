@@ -45,7 +45,7 @@ final class LocalizationFoundationTests: XCTestCase {
     XCTAssertEqual(app.bundleURL.lastPathComponent, "X9Bus.app")
     XCTAssertEqual(app.infoDictionary?["CFBundleExecutable"] as? String, "X9Bus")
     XCTAssertTrue(
-      ["com.vetcoders.x9bus", "com.vetcoders.x9bus.dev"].contains(app.bundleIdentifier ?? ""))
+      ["app.vetcoders.x9bus", "app.vetcoders.x9bus.dev"].contains(app.bundleIdentifier ?? ""))
   }
 
   /// Counted phrases pick their noun in the catalog, never in code (R4).

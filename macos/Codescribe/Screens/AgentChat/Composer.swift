@@ -4,9 +4,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Diagnostic breadcrumbs for the attachment staging path. Filter with:
-///   log show --predicate 'subsystem == "com.vetcoders.x9bus"' --info
+///   log show --predicate 'subsystem == "app.vetcoders.x9bus"' --info
 private let attachLog = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
+  subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
   category: "attachments"
 )
 

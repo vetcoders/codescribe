@@ -23,7 +23,7 @@ actor VoiceLabRuntime {
   }
 
   private static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
+    subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
     category: "voice-lab"
   )
   private var child: Process?

@@ -35,8 +35,8 @@ executing `X9Bus.app/Contents/MacOS/X9Bus` from a terminal or agent
 host is unsupported: TCC may attribute Speech Recognition to that host and
 abort even though the app bundle contains the usage description.
 
-Debug uses `com.vetcoders.x9bus.dev`; Release uses
-`com.vetcoders.x9bus`. Grant permissions separately for the app being
+Debug uses `app.vetcoders.x9bus.dev`; Release uses
+`app.vetcoders.x9bus`. Grant permissions separately for the app being
 tested. For an isolated manual profile, follow
 [Installation: supported native launch context](./INSTALLATION.md#supported-native-launch-context)
 and its `open --env` example. Opening an already running app does not change

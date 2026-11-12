@@ -167,7 +167,7 @@ class SayEntryTests(unittest.TestCase):
                         "add-generic-password",
                         "-U",
                         "-s",
-                        "com.vetcoders.x9bus",
+                        "app.vetcoders.x9bus",
                         "-a",
                         f"LLM_{provider.upper()}_API_KEY",
                         "-w",

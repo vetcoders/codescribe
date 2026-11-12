@@ -7,14 +7,14 @@ import SwiftUI
 // via UniFFI. AppKit owns the menu-bar status item/popover; SwiftUI owns the
 // Settings scene and the content hosted inside AppKit windows.
 private let appLogger = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
+  subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
   category: "App"
 )
 
 // Breadcrumbs for the tray Notes actions. Inspect with:
-//   log show --predicate 'subsystem == "com.vetcoders.x9bus" && category == "notes"' --info
+//   log show --predicate 'subsystem == "app.vetcoders.x9bus" && category == "notes"' --info
 private let notesLog = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
+  subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
   category: "notes"
 )
 
@@ -425,8 +425,8 @@ enum InterfaceLanguageRestartError: Error, Equatable {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
-  private static let showAgentNotification = Notification.Name("com.vetcoders.x9bus.showAgent")
-  private static let notificationObject = Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus"
+  private static let showAgentNotification = Notification.Name("app.vetcoders.x9bus.showAgent")
+  private static let notificationObject = Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus"
 
   private static let helpURL = URL(string: "https://github.com/vetcoders/codescribe#readme")!
   private static let privacyURL = URL(string: "https://codescribe.vetcoders.io/privacy")!

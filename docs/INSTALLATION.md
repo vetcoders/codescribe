@@ -168,7 +168,7 @@ identities are described below. Retain the profile for evidence as needed.
 ### Agent launch and test-host identity
 
 `macos/project.yml` assigns Debug (including the XCTest host) the bundle ID
-`com.vetcoders.x9bus.dev`; Release keeps `com.vetcoders.x9bus`.
+`app.vetcoders.x9bus.dev`; Release keeps `app.vetcoders.x9bus`.
 Debug has its own LaunchServices registration, standard `UserDefaults` domain,
 and TCC grants (Microphone, Speech Recognition, Accessibility and Input
 Monitoring). Grant permissions separately when manually using a Debug app;
@@ -177,8 +177,8 @@ needed for the installed Release app.
 
 There are no App Group or Keychain access-group entitlements, sandbox containers,
 registered URL schemes, or bundle-ID-based LaunchAgents in this app target.
-The explicit Keychain service names (`com.vetcoders.x9bus` for core secrets,
-`com.vetcoders.x9bus.license` for licenses) remain shared; existing item
+The explicit Keychain service names (`app.vetcoders.x9bus` for core secrets,
+`app.vetcoders.x9bus.license` for licenses) remain shared; existing item
 access controls still apply and may prompt for a manually launched Debug build.
 Settings and Setup acquire provider and license credentials in the background.
 A manually launched Debug build can still wait for item authorization; pending
@@ -224,7 +224,7 @@ verifies the original PID/path after activation:
 import AppKit
 let expected = "/Applications/X9Bus.app/Contents/MacOS/X9Bus"
 let matches = NSRunningApplication.runningApplications(
-  withBundleIdentifier: "com.vetcoders.x9bus"
+  withBundleIdentifier: "app.vetcoders.x9bus"
 ).filter { !$0.isTerminated && $0.executableURL?.path == expected }
 guard matches.count == 1 else {
   fputs("Expected one running installed X9Bus; refusing activation.\n", stderr)
@@ -322,7 +322,7 @@ Configuration is **tiered**:
                       # the .noindex suffix keeps Spotlight from re-indexing it
 ```
 
-**Secrets** (API keys) are stored in **macOS Keychain** under service `com.vetcoders.x9bus`.
+**Secrets** (API keys) are stored in **macOS Keychain** under service `app.vetcoders.x9bus`.
 
 Settings UI is the regular-user authority, Keychain is secret authority, and
 `.env` is an optional power-user override. When diagnostics disagree, inspect
@@ -493,7 +493,7 @@ the selection stays a windowed act: the CLI never installs an empty selection.
 
 | Key                                 | Value               | Purpose                              |
 | ----------------------------------- | ------------------- | ------------------------------------ |
-| CFBundleIdentifier                  | com.vetcoders.x9bus | Unique app identifier                |
+| CFBundleIdentifier                  | app.vetcoders.x9bus | Unique app identifier                |
 | CFBundleIconFile                    | AppIcon             | Points to AppIcon.icns               |
 | CFBundleExecutable                  | X9Bus               | Main binary name                     |
 | LSMinimumSystemVersion              | 26.0                | Requires macOS Tahoe+                |

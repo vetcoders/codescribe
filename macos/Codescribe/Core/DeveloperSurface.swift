@@ -46,7 +46,7 @@ enum BuildChannel {
 enum DictationOverlayGate {
   static let labModeDefaultsKey = "codescribe.lab_mode"
   static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
+    subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
     category: "overlay-gate"
   )
 

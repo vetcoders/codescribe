@@ -454,7 +454,7 @@ struct CustomProviderForm: View {
   /// A URL, not copy: it reads the same in every language.
   private static let endpointPlaceholder = "https://api.example.com/v1/responses"
   private static let log = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
+    subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
     category: "custom-provider-form"
   )
 

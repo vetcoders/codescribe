@@ -1091,7 +1091,7 @@ private func recognizeSfSpeechBufferWindow(
     request.contextualStrings = sanitizedContextualStrings(contextualStrings)
     // Isolate non-Sendable Speech request behind a serial-queue handle so
     // Dispatch/AVAudio @Sendable completions never capture it bare (S-4).
-    let requestHandle = SfSpeechRequestHandle(request, label: "com.vetcoders.x9bus.stt.sf-buffer")
+    let requestHandle = SfSpeechRequestHandle(request, label: "app.vetcoders.x9bus.stt.sf-buffer")
 
     let engine = AVAudioEngine()
     let player = AVAudioPlayerNode()
@@ -1326,7 +1326,7 @@ private func transcribeStreaming(
     request.contextualStrings = sanitizedContextualStrings(contextualStrings)
     // Stream PCM pump runs on a Dispatch queue (@Sendable); isolate the bare
     // request so append/endAudio never cross the Sendable boundary (L1068).
-    let requestHandle = SfSpeechRequestHandle(request, label: "com.vetcoders.x9bus.stt.sf-stream")
+    let requestHandle = SfSpeechRequestHandle(request, label: "app.vetcoders.x9bus.stt.sf-stream")
 
     emitStreamEvent(StreamEventOut(event: "ready"))
 
@@ -2119,7 +2119,7 @@ final class SfSpeechRequestHandle: @unchecked Sendable {
 
     init(
         _ request: SFSpeechAudioBufferRecognitionRequest,
-        label: String = "com.vetcoders.x9bus.stt.sf-request"
+        label: String = "app.vetcoders.x9bus.stt.sf-request"
     ) {
         self.request = request
         self.queue = DispatchQueue(label: label)

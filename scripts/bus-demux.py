@@ -6309,7 +6309,7 @@ def _xai_speech_key() -> str | None:
 
     probe = subprocess.run(
         ["/usr/bin/security", "find-generic-password", "-s",
-         "com.vetcoders.x9bus", "-a", "LLM_XAI_API_KEY", "-w"],
+         "app.vetcoders.x9bus", "-a", "LLM_XAI_API_KEY", "-w"],
         capture_output=True, text=True,
     )
     key = probe.stdout.strip() if probe.returncode == 0 else ""
@@ -6335,7 +6335,7 @@ def _openai_speech_key() -> str | None:
             "security",
             "find-generic-password",
             "-s",
-            "com.vetcoders.x9bus",
+            "app.vetcoders.x9bus",
             "-a",
             "LLM_OPENAI_API_KEY",
             "-w",

@@ -63,7 +63,7 @@ fn note_credential_acquisition(operation: &'static str) {
 }
 
 /// Keychain service identity for every Codescribe generic-password item.
-const SERVICE: &str = "com.vetcoders.x9bus";
+const SERVICE: &str = "app.vetcoders.x9bus";
 
 /// Credential namespace sealed before the first engine credential lookup.
 pub fn credential_service() -> &'static str {

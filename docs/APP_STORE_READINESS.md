@@ -99,7 +99,7 @@ the store) and off (for the agent). Do not attempt one binary for both.
 **P1 — required but not the gate**
 
 4. **Bundle-id split** — RESOLVED. The app, Makefile/Info.plist, TCC, and
-   keychain identity now all use the canonical `com.vetcoders.x9bus`
+   keychain identity now all use the canonical `app.vetcoders.x9bus`
    (matching `core/config/keychain.rs:15` and `release.yml:73`).
 5. **Accessibility / Apple Events purpose strings** — review-risky for a store
    build; fine for Developer ID.

@@ -32,7 +32,7 @@ final class VocabularyABAction {
       // Errors contain no child diagnostics or dictation text.
       do { _ = try runVocabularyAb(sample: sample) }
       catch {
-        Logger(subsystem: "com.vetcoders.x9bus", category: "vocabulary-ab")
+        Logger(subsystem: "app.vetcoders.x9bus", category: "vocabulary-ab")
           .error("Vocabulary A/B unavailable or incomplete")
       }
     }.value

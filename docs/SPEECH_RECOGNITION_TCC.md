@@ -10,8 +10,8 @@ identity**, not to the data directory or the shell command's executable path.
 
 | Context                                           | TCC identity                                                                        |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Release app bundle via LaunchServices             | `com.vetcoders.x9bus`                                                               |
-| Debug app bundle via LaunchServices               | `com.vetcoders.x9bus.dev`                                                           |
+| Release app bundle via LaunchServices             | `app.vetcoders.x9bus`                                                               |
+| Debug app bundle via LaunchServices               | `app.vetcoders.x9bus.dev`                                                           |
 | CLI / terminal probes                             | Normally the terminal/host; not proof of an app grant                               |
 | Direct `X9Bus.app/Contents/MacOS/X9Bus` execution | Unsupported native app startup; may retain the terminal/agent host's responsibility |
 

@@ -68,7 +68,7 @@ targets:
         CSDeveloperSurface: $(CS_DEVELOPER_SURFACE)
         SUEnableAutomaticChecks: true
         CFBundleURLTypes:
-          - CFBundleURLName: com.vetcoders.x9bus.lab
+          - CFBundleURLName: app.vetcoders.x9bus.lab
             CFBundleURLSchemes: [x9bus]
         LSUIElement: true
         # LSMultipleInstancesProhibited is NOT set here: this target is also the
@@ -84,7 +84,7 @@ targets:
         CODESCRIBE_APP_NAME: X9Bus
         CODESCRIBE_EXECUTABLE_NAME: $(CODESCRIBE_APP_NAME)
         CODESCRIBE_DISPLAY_NAME: X9Bus
-        CODESCRIBE_BUNDLE_ID: com.vetcoders.x9bus
+        CODESCRIBE_BUNDLE_ID: app.vetcoders.x9bus
         CODESCRIBE_APP_ICON_NAME: X9busAppIcon
         PRODUCT_NAME: $(CODESCRIBE_APP_NAME)
         EXECUTABLE_NAME: $(CODESCRIBE_EXECUTABLE_NAME)

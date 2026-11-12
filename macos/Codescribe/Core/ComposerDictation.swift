@@ -4,7 +4,7 @@ import OSLog
 /// Diagnostic breadcrumbs for Agent voice capture. Audio, STT, corrections,
 /// transcript publication, and delivery are all owned by RecordingController.
 private let dictationLog = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.x9bus",
+  subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
   category: "composer-dictation"
 )
 
