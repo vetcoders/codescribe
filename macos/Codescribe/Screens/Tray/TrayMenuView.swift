@@ -42,12 +42,12 @@ struct TrayMenuView: View {
       }
       TrayRow(
         icon: .help,
-        title: String(localized: "X9Bus Help")) {
+        title: String(localized: "x9bus Help")) {
           viewModel.onHelp()
         }
       TrayRow(
         icon: .info,
-        title: String(localized: "About X9Bus")) {
+        title: String(localized: "About x9bus")) {
           viewModel.onAbout()
         }
 
@@ -191,7 +191,7 @@ struct TrayMenuView: View {
     VStack(spacing: 0) {
       TrayRow(
         icon: .settings,
-        title: String(localized: "X9Bus Settings"),
+        title: String(localized: "x9bus Settings"),
         disclosureExpanded: viewModel.quickSettingsExpanded,
         style: viewModel.quickSettingsExpanded ? .raised : .plain
       ) {

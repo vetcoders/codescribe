@@ -31,10 +31,10 @@ final class DockMenuTests: XCTestCase {
     XCTAssertTrue(menu.items.allSatisfy(\.isEnabled))
   }
 
-  func testTheAppCarriesTheSingleX9BusBrand() {
-    XCTAssertEqual(AppBranding.productName, "X9Bus")
-    XCTAssertEqual(AgentWindowChrome.title(), String(localized: "X9Bus Agent"))
-    XCTAssertEqual(DockMenuEntry.settings.title, String(localized: "X9Bus Settings…"))
+  func testTheAppCarriesTheSingleX9busBrand() {
+    XCTAssertEqual(AppBranding.productName, "x9bus")
+    XCTAssertEqual(AgentWindowChrome.title(), String(localized: "x9bus Agent"))
+    XCTAssertEqual(DockMenuEntry.settings.title, String(localized: "x9bus Settings…"))
   }
 
   func testDictationEntryFollowsRecordingState() {

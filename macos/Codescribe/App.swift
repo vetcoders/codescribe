@@ -253,7 +253,7 @@ struct CodescribeApp: App {
 
   private var settingsWindow: some Scene {
     Window(
-      "X9Bus Settings",
+      "x9bus Settings",
       id: SettingsView.windowID
     ) {
       Group {
@@ -277,7 +277,7 @@ struct CodescribeApp: App {
     .windowToolbarStyle(.unified)
     .commands {
       CommandGroup(replacing: .appSettings) {
-        Button("X9Bus Settings…") {
+        Button("x9bus Settings…") {
           openWindow.presentSettings()
         }
         .keyboardShortcut(",", modifiers: .command)
@@ -417,7 +417,7 @@ enum InterfaceLanguageRestartError: Error, Equatable {
     case .unavailable:
       return String(
         localized: LocalizedStringResource(
-          "X9Bus could not restart. Your language choice is saved; quit and reopen the app to apply it.",
+          "x9bus could not restart. Your language choice is saved; quit and reopen the app to apply it.",
           locale: locale, comment: "Language restart unavailable; saved preference remains valid"))
     }
   }
@@ -835,7 +835,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
       let tagline =
         String(
           localized: "Voice orchestration for your agent fleet.",
-          comment: "About panel: the product descriptor under the name X9Bus") + "\n\n"
+          comment: "About panel: the product descriptor under the name x9bus") + "\n\n"
       let provenance =
         String(
           localized: "Commit: \(commit)",

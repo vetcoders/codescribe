@@ -126,7 +126,7 @@ final class ChatLayoutPolicyTests: XCTestCase {
     pumpUntil(ceiling: 1.0) {
       find(host.view) != nil && window.title == AgentWindowChrome.title()
     }
-    XCTAssertEqual(window.title, "X9Bus Agent")
+    XCTAssertEqual(window.title, "x9bus Agent")
     let split = try XCTUnwrap(find(host.view), "Native split must be reachable after attachment")
     let item = try XCTUnwrap(split.splitViewItems.first(where: { $0.behavior == .sidebar }))
     XCTAssertEqual(item.minimumThickness, 196)

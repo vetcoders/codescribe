@@ -2000,7 +2000,7 @@ private struct OverlayIntercomHeader: View {
       }
     }
     Divider()
-    Button("X9Bus Settings…") {
+    Button("x9bus Settings…") {
       openWindow.presentSettings()
     }
     .accessibilityIdentifier("overlay-intercom-settings")

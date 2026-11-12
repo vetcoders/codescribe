@@ -8,7 +8,7 @@ final class BackgroundTestWindowTests: XCTestCase {
   func testHostSettingsStaysBelowThePersonsWindows() {
     let visibleSettings = NSApp.windows.filter {
       $0.isVisible
-        && ($0.title == String(localized: "X9Bus Settings"))
+        && ($0.title == String(localized: "x9bus Settings"))
     }
     for window in visibleSettings {
       XCTAssertLessThan(window.level.rawValue, NSWindow.Level.normal.rawValue)
