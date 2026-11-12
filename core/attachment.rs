@@ -5,7 +5,7 @@
 //!
 //! Files from drag&drop and file picker are referenced in-place.
 //! Files from clipboard images, GitHub, and URL fetch are persisted to
-//! `~/.codescribe/attachments/`.
+//! `~/.x9bus/attachments/`.
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -64,7 +64,7 @@ pub enum AttachmentSource {
 /// memory on the main thread.
 #[derive(Debug, Clone)]
 pub struct Attachment {
-    /// On-disk location (original or stored in `~/.codescribe/attachments/`)
+    /// On-disk location (original or stored in `~/.x9bus/attachments/`)
     pub path: PathBuf,
     /// Detected file type
     pub kind: AttachmentKind,
@@ -309,7 +309,7 @@ fn read_capped<R: std::io::Read>(
 pub struct AttachmentStore;
 
 impl AttachmentStore {
-    /// Root directory for stored attachments: `~/.codescribe/attachments/`
+    /// Root directory for stored attachments: `~/.x9bus/attachments/`
     pub fn store_dir() -> PathBuf {
         crate::config::Config::config_dir().join("attachments")
     }

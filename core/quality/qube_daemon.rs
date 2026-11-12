@@ -1346,7 +1346,7 @@ fn read_latest_report_from_history(path: &Path, root: &Path) -> Option<String> {
 /// Serialize daemon state to `path`, bounded to `root`.
 ///
 /// `root` is canonicalized and the target rebased onto it before the bounded
-/// write: on macOS `~/.codescribe` frequently sits behind a `/var` → `/private/var`
+/// write: on macOS `~/.x9bus` frequently sits behind a `/var` → `/private/var`
 /// symlink, and comparing an uncanonicalized path against a canonical root
 /// rejects a perfectly legitimate write.
 fn write_daemon_state_file(path: &Path, root: &Path, state: &QubeDaemonState) -> Result<()> {

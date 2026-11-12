@@ -34,7 +34,7 @@ bin/control-codescribe execute --code-file scripts/tests/transcript-bus-path-tes
 # 6. Verify UI surface source and run l10n catalog lint
 bin/control-codescribe browse --path macos-overlay --record --json
 
-# 7. Verify running Codescribe process (~/.codescribe/runtime/restart/<pid>.ready.json + lsof inodes)
+# 7. Verify running Codescribe process (~/.x9bus/runtime/restart/<pid>.ready.json + lsof inodes)
 #    or installed /Applications/X9Bus.app CSBuildCommit matches <sha> (never git HEAD)
 bin/control-codescribe health --sha <expected-build-sha> --json
 ```
@@ -43,7 +43,7 @@ bin/control-codescribe health --sha <expected-build-sha> --json
 
 - Hermetic verification runs with `CODESCRIBE_DISABLE_KEYCHAIN=1` and an
   isolated `CODESCRIBE_TEST_DATA_DIR` so tests never touch the operator's real
-  macOS Keychain or `~/.codescribe` history.
+  macOS Keychain or `~/.x9bus` history.
 - Never paste secrets or `.env*` contents into fixtures, issues, or PR bodies.
 - Install with `make install-app` only. It never quits the running app; its
   `restart-if-idle` waiter swaps the generation at the first idle moment and

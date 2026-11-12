@@ -173,7 +173,7 @@ fn main() {
                     "CODESCRIBE_EMBED_WHISPER=1 but no complete Whisper snapshot at {}. \
 Need config.json + tokenizer.json + mel_filters.npz + weights/model.safetensors. \
 The HF repo {} is weights-only; compose it with `make download-model` into \
-~/.codescribe/models/{}, or set CODESCRIBE_MODEL_PATH to that directory.",
+~/.x9bus/models/{}, or set CODESCRIBE_MODEL_PATH to that directory.",
                     model_path.display(),
                     DEFAULT_WHISPER_REPO,
                     DEFAULT_MODEL_NAME
@@ -480,7 +480,7 @@ fn expand_tilde_path(value: &str) -> PathBuf {
 /// True when a directory can be baked into the fat SKU.
 ///
 /// The default HF Whisper repo is weights-only. `make download-model` composes
-/// tokenizer + mel into `~/.codescribe/models/<name>`. Incomplete snapshots
+/// tokenizer + mel into `~/.x9bus/models/<name>`. Incomplete snapshots
 /// must not win over that composed tree.
 fn whisper_dir_complete(path: &Path) -> bool {
     whisper_weights::validate_whisper_model_bundle(path).is_ok()
@@ -489,7 +489,7 @@ fn whisper_dir_complete(path: &Path) -> bool {
 /// Locate the Whisper snapshot to embed.
 ///
 /// `CODESCRIBE_MODEL_PATH` wins when it is a complete snapshot. The composed
-/// `CODESCRIBE_MODELS_DIR` or `~/.codescribe/models` tree is next — that is
+/// `CODESCRIBE_MODELS_DIR` or `~/.x9bus/models` tree is next — that is
 /// what `make download-model` writes. An HF cache hit is used only when its
 /// complete bundle passes the same validator used by runtime.
 fn resolve_whisper_embed_model_path(
@@ -518,15 +518,12 @@ fn resolve_whisper_embed_model_path(
         }
     }
     if let Some(home) = dirs::home_dir() {
-        let composed = home.join(".codescribe").join("models").join(composed_name);
+        let composed = home.join(".x9bus").join("models").join(composed_name);
         if whisper_dir_complete(&composed) {
             return composed;
         }
         if embed_model == DEFAULT_MODEL_NAME {
-            let default_composed = home
-                .join(".codescribe")
-                .join("models")
-                .join(DEFAULT_MODEL_NAME);
+            let default_composed = home.join(".x9bus").join("models").join(DEFAULT_MODEL_NAME);
             if whisper_dir_complete(&default_composed) {
                 return default_composed;
             }
@@ -596,7 +593,7 @@ fn hf_cache_bases() -> Vec<PathBuf> {
     if let Some(home) = dirs::home_dir().map(|h| h.join(".cache").join("huggingface").join("hub")) {
         out.push(home);
     }
-    if let Some(home) = dirs::home_dir().map(|h| h.join(".codescribe").join("embeddings")) {
+    if let Some(home) = dirs::home_dir().map(|h| h.join(".x9bus").join("embeddings")) {
         out.push(home.clone());
         out.push(home.join("hub"));
     }

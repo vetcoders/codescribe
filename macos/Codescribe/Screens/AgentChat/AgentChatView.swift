@@ -805,8 +805,8 @@ enum ThreadExportOutcome: Equatable {
     (path as NSString).lastPathComponent
   }
 
-  /// `/Users/me/.codescribe/transcriptions/2026-10-03/x.md` →
-  /// `~/.codescribe/transcriptions/2026-10-03`.
+  /// `/Users/me/.x9bus/transcriptions/2026-10-03/x.md` →
+  /// `~/.x9bus/transcriptions/2026-10-03`.
   static func folderLabel(of path: String) -> String {
     ((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath
   }

@@ -66,7 +66,7 @@ the existing voice and credentials. Attachment is `attached_unverified`, not
 proof of voice reception. Inside a vc-frame workspace, rename your own tab
 `Name · repo · harness` by stable tab id; the safe recipe is the foundation
 skill's `references/vc-frame-tab.md` (normally
-`~/.codescribe/agent-bridge/runtime/skills/x9bus/references/vc-frame-tab.md`).
+`~/.x9bus/agent-bridge/runtime/skills/x9bus/references/vc-frame-tab.md`).
 
 ## Restore the conversation context
 
@@ -84,7 +84,7 @@ access is unavailable, state that limit rather than claiming an import. Do not
 ACK old deliveries or execute old requests merely because history was opened.
 The full procedure is in the foundation skill's `references/history.md` under
 `<bridge-home>/runtime/skills/x9bus/` (normally
-`~/.codescribe/agent-bridge/runtime/skills/x9bus/references/history.md`).
+`~/.x9bus/agent-bridge/runtime/skills/x9bus/references/history.md`).
 
 Maintain this connection until the user cancels it, or an authorized successor
 takes over/detaches it after your handoff. A reply ending or a quiet mailbox

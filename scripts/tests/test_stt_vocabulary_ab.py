@@ -37,7 +37,7 @@ class VocabularyABTests(unittest.TestCase):
 
     def test_app_destination_refuses_outside_existing_and_symlinks(self):
         with tempfile.TemporaryDirectory() as root:
-            private = Path(root) / ".codescribe"
+            private = Path(root) / ".x9bus"
             private.mkdir()
             output = private / "lab/vocabulary-ab/result.json"
             AB.validate_app_output(private, output)
@@ -50,7 +50,7 @@ class VocabularyABTests(unittest.TestCase):
     def test_app_entry_uses_shared_runner_and_writes_only_metrics(self):
         with tempfile.TemporaryDirectory() as root:
             home = Path(root)
-            private = home / ".codescribe"
+            private = home / ".x9bus"
             archive = private / "sessions"
             archive.mkdir(parents=True)
             for i in range(2):

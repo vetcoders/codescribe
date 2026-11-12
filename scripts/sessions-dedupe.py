@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Repair the Codescribe session-audio archive without deleting a sample.
 
-``~/.codescribe/sessions`` accumulates byte-identical takes (one source
+``~/.x9bus/sessions`` accumulates byte-identical takes (one source
 retranscribed N times costs N copies) and QuickTime/MP4 files wearing a
 ``.wav`` name. This script turns duplicates into hardlinks to the oldest
 copy and reports the shells. Dry-run is the default; ``--apply`` writes.
@@ -89,7 +89,7 @@ def default_sessions_dir(env: dict[str, str]) -> Path:
             except OSError:
                 pass
         return path / "sessions"
-    return Path.home() / ".codescribe" / "sessions"
+    return Path.home() / ".x9bus" / "sessions"
 
 
 def human_size(count: int) -> str:
@@ -508,7 +508,7 @@ def main() -> int:
         "--dir",
         default=None,
         help="sessions directory (default: $CODESCRIBE_DATA_DIR/sessions or "
-        "~/.codescribe/sessions)",
+        "~/.x9bus/sessions)",
     )
     parser.add_argument(
         "--apply",

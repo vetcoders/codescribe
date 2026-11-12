@@ -707,7 +707,7 @@ protocol ChatThreadsProviding: AnyObject {
   /// when the user already owns the title, or on persistence failure.
   func setGeneratedTitle(backendId: String, title: String) -> Bool
   /// Export a persisted thread to a Markdown file under
-  /// `~/.codescribe/transcriptions/YYYY-MM-DD/`. Returns the absolute path of the
+  /// `~/.x9bus/transcriptions/YYYY-MM-DD/`. Returns the absolute path of the
   /// written file, or `nil` on failure. `assistantOnly` keeps only assistant turns.
   func exportThreadMarkdown(backendId: String, assistantOnly: Bool) -> String?
   /// Mint a fresh ThreadStore id for a new conversation (so it persists).

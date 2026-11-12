@@ -1514,7 +1514,7 @@ public protocol CodescribeConfigProtocol: AnyObject, Sendable {
     func composerModelCacheStamp()  -> String?
 
     /**
-     * Absolute path to the config directory (`~/.codescribe`, or the
+     * Absolute path to the config directory (`~/.x9bus`, or the
      * `CODESCRIBE_DATA_DIR` override).
      */
     func configDir()  -> String
@@ -2049,7 +2049,7 @@ open func composerModelCacheStamp() -> String?  {
 }
 
     /**
-     * Absolute path to the config directory (`~/.codescribe`, or the
+     * Absolute path to the config directory (`~/.x9bus`, or the
      * `CODESCRIBE_DATA_DIR` override).
      */
 open func configDir() -> String  {
@@ -5008,7 +5008,7 @@ public protocol CodescribeThreadsProtocol: AnyObject, Sendable {
 
     /**
      * Export a thread as a Markdown transcript saved under
-     * `~/.codescribe/transcriptions/YYYY-MM-DD/`. Returns the absolute path of
+     * `~/.x9bus/transcriptions/YYYY-MM-DD/`. Returns the absolute path of
      * the written file. `assistant_only = true` keeps only assistant turns.
      * Formatting lives in `codescribe_core::agent::thread_export` (unit-tested);
      * this wrapper owns the on-disk placement + collision-avoidance, mirroring
@@ -5201,7 +5201,7 @@ open func deleteThread(id: String)throws   {try rustCallWithError(FfiConverterTy
 
     /**
      * Export a thread as a Markdown transcript saved under
-     * `~/.codescribe/transcriptions/YYYY-MM-DD/`. Returns the absolute path of
+     * `~/.x9bus/transcriptions/YYYY-MM-DD/`. Returns the absolute path of
      * the written file. `assistant_only = true` keeps only assistant turns.
      * Formatting lives in `codescribe_core::agent::thread_export` (unit-tested);
      * this wrapper owns the on-disk placement + collision-avoidance, mirroring
@@ -14655,7 +14655,7 @@ public struct CsSettings: Equatable, Hashable {
      * Workspace root directories the agent scans (`list_projects` tool) to
      * resolve project names to paths (`AGENT_WORKSPACE_ROOTS`, colon-joined on
      * the wire). Effective value: never empty here — defaults to
-     * `["~/.codescribe"]` so the Settings UI always shows the root the tool
+     * `["~/.x9bus"]` so the Settings UI always shows the root the tool
      * will actually scan. Written back via `update_config` with the same key
      * (env-managed, NOT promoted).
      */
@@ -14826,7 +14826,7 @@ public struct CsSettings: Equatable, Hashable {
          * Workspace root directories the agent scans (`list_projects` tool) to
          * resolve project names to paths (`AGENT_WORKSPACE_ROOTS`, colon-joined on
          * the wire). Effective value: never empty here — defaults to
-         * `["~/.codescribe"]` so the Settings UI always shows the root the tool
+         * `["~/.x9bus"]` so the Settings UI always shows the root the tool
          * will actually scan. Written back via `update_config` with the same key
          * (env-managed, NOT promoted).
          */agentWorkspaceRoots: [String], bufferDelayMs: UInt64?, typingCps: Float?, emitWordsMax: UInt64?, bufferedInterimSec: Float?, backendMaxUploadMb: UInt64?,

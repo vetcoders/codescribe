@@ -3907,18 +3907,18 @@ final class SettingsViewModel: ObservableObject {
   // MARK: - Agent workspace roots (list_projects tool)
 
   /// Effective workspace roots the `list_projects` tool scans. Never empty —
-  /// the bridge fills the built-in default (`~/.codescribe`) when unset.
+  /// the bridge fills the built-in default (`~/.x9bus`) when unset.
   var agentWorkspaceRoots: [String] { settings.agentWorkspaceRoots }
 
   /// Persist the workspace roots as the colon-joined `AGENT_WORKSPACE_ROOTS`
   /// value. Blank/whitespace rows are dropped; an all-empty list clears the
-  /// override so the core falls back to `~/.codescribe`.
+  /// override so the core falls back to `~/.x9bus`.
   func setAgentWorkspaceRoots(_ roots: [String]) {
     let cleaned =
       roots
       .map { $0.trimmingCharacters(in: .whitespaces) }
       .filter { !$0.isEmpty }
-    settings.agentWorkspaceRoots = cleaned.isEmpty ? ["~/.codescribe"] : cleaned
+    settings.agentWorkspaceRoots = cleaned.isEmpty ? ["~/.x9bus"] : cleaned
     persist("AGENT_WORKSPACE_ROOTS", cleaned.joined(separator: ":"))
   }
 

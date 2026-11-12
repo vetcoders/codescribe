@@ -15,7 +15,7 @@ import os
 ///
 ///     log stream --level debug --predicate 'subsystem == "com.vetcoders.codescribe" && category == "overlay-presentation"'
 ///
-/// The persisted view is `~/.codescribe/logs/diagnostic.log` (`DiagnosticLog`),
+/// The persisted view is `~/.x9bus/logs/diagnostic.log` (`DiagnosticLog`),
 /// fed through `diagnosticSink` once the app installs it at launch.
 ///
 /// The ring keeps the last 512 entries; a morph paints 15–20 frames.

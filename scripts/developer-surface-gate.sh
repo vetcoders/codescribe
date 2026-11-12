@@ -10,7 +10,7 @@
 # 𝚅𝚒𝚋𝚎𝚌𝚛𝚊𝚏𝚝𝚎𝚍. with AI Agents by Vetcoders (c)2024-2026 LibraxisAI
 set -euo pipefail
 
-DEV_PACK="${HOME}/.codescribe/config/dev/keys"
+DEV_PACK="${HOME}/.x9bus/config/dev/keys"
 VIBE_SECRETS="${HOME}/.vibecrafted/secrets/codescribe"
 if [[ -z "${CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE:-}" ]]; then
   if [[ -f "${DEV_PACK}/sparkle-public.b64" ]]; then

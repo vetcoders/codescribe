@@ -208,7 +208,7 @@ def _config_dir(env: dict[str, str]) -> Path:
             except OSError:
                 pass
         return path
-    return Path.home() / ".codescribe"
+    return Path.home() / ".x9bus"
 
 
 def _env_path(seed_env: dict[str, str]) -> Path:
@@ -263,7 +263,7 @@ def install_interlock_path() -> Path:
     # The app acquires this before dotenv bootstrap. Keep the lease at one
     # process-independent per-user path so data-dir overrides cannot split the
     # installer and runtime onto different lock files.
-    return Path.home() / ".codescribe" / INSTALL_INTERLOCK_FILENAME
+    return Path.home() / ".x9bus" / INSTALL_INTERLOCK_FILENAME
 
 
 def agent_turn_lease_path() -> Path:
@@ -854,7 +854,7 @@ def bridge_home() -> Path:
     override = os.environ.get("CODESCRIBE_AGENT_BRIDGE_HOME", "").strip()
     if override:
         return Path(os.path.expanduser(override))
-    return Path.home() / ".codescribe" / "agent-bridge"
+    return Path.home() / ".x9bus" / "agent-bridge"
 
 
 def name_pat(name: str) -> re.Pattern[str]:

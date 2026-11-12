@@ -7,8 +7,8 @@ import OSLog
 /// Production DMGs never spawn. The XCTest host never spawns. A live Lab is
 /// left alone. `:8765` is preferred, but another loopback tool (screenscribe)
 /// often holds it: the runtime then takes the next free candidate port and
-/// records it in `~/.codescribe/voice-lab/port`, which the Rust level feed
-/// reads. Missing `~/.codescribe/voice-lab/server.py` is a no-op
+/// records it in `~/.x9bus/voice-lab/port`, which the Rust level feed
+/// reads. Missing `~/.x9bus/voice-lab/server.py` is a no-op
 /// (install-voice-lab never ran).
 actor VoiceLabRuntime {
   static let shared = VoiceLabRuntime()
@@ -31,7 +31,7 @@ actor VoiceLabRuntime {
 
   nonisolated static var labRoot: URL {
     FileManager.default.homeDirectoryForCurrentUser
-      .appendingPathComponent(".codescribe/voice-lab", isDirectory: true)
+      .appendingPathComponent(".x9bus/voice-lab", isDirectory: true)
   }
 
   nonisolated static var serverScript: URL {

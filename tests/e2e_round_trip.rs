@@ -28,7 +28,7 @@ fn ensure_operator_model_env() {
     let Some(operator_home) = std::env::var("HOME")
         .ok()
         .map(std::path::PathBuf::from)
-        .filter(|h| h.join(".codescribe/models").is_dir())
+        .filter(|h| h.join(".x9bus/models").is_dir())
         .or_else(|| {
             std::env::var("CARGO_HOME").ok().and_then(|c| {
                 std::path::PathBuf::from(c)
@@ -40,7 +40,7 @@ fn ensure_operator_model_env() {
         return;
     };
     if std::env::var_os("CODESCRIBE_MODELS_DIR").is_none() {
-        let models = operator_home.join(".codescribe/models");
+        let models = operator_home.join(".x9bus/models");
         if models.is_dir() {
             unsafe { std::env::set_var("CODESCRIBE_MODELS_DIR", models) };
         }

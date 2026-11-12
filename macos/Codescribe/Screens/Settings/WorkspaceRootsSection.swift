@@ -177,7 +177,7 @@ struct WorkspaceRootsSection: View {
     rows = model.agentWorkspaceRoots
     // Mirror of the runtime default (DEFAULT_AGENT_WORKSPACE_ROOT): with no
     // configured roots the tool really scans the app's own data dir.
-    if rows.isEmpty { rows = ["~/.codescribe"] }
+    if rows.isEmpty { rows = ["~/.x9bus"] }
   }
 
   private func cleaned(_ input: [String]) -> [String] {

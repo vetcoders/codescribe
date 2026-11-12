@@ -3526,7 +3526,7 @@
       }
     },
     "App data" : {
-      "comment" : "User panel: the ~/.codescribe folder",
+      "comment" : "User panel: the ~/.x9bus folder",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -11890,12 +11890,12 @@
         }
       }
     },
-    "Moves only ~/.codescribe/mcp.json to Trash. Recordings, transcripts, conversations, preferences, and API keys stay untouched." : {
+    "Moves only ~/.x9bus/mcp.json to Trash. Recordings, transcripts, conversations, preferences, and API keys stay untouched." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do Kosza trafi tylko ~/.codescribe/mcp.json. Nagrania, transkrypcje, rozmowy, ustawienia i klucze API pozostaną nietknięte."
+            "value" : "Do Kosza trafi tylko ~/.x9bus/mcp.json. Nagrania, transkrypcje, rozmowy, ustawienia i klucze API pozostaną nietknięte."
           }
         }
       }

@@ -11,8 +11,8 @@ developer mode is enabled. Interface translations can use different labels.
 ## Where configuration lives
 
 Normal preferences are saved in `settings.json` in
-`~/Library/Application Support/Codescribe`. Provider credentials are stored in
-macOS Keychain. Advanced configuration can also use `~/.codescribe/.env`; it is
+`~/Library/Application Support/X9Bus`. Provider credentials are stored in
+macOS Keychain. Advanced configuration can also use `~/.x9bus/.env`; it is
 not required for normal GUI setup, and retired environment names are not
 interchangeable with current settings.
 

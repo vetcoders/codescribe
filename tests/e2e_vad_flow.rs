@@ -499,7 +499,7 @@ fn committed_tts_fixture() -> PathBuf {
 
 /// Private STT fixtures live OUTSIDE the repo (real operator speech —
 /// deprivatized twice). Resolution: `CODESCRIBE_DATA_ASSETS` →
-/// `~/.codescribe/data_assets` → the gitignored in-repo drop dir. Same order
+/// `~/.x9bus/data_assets` → the gitignored in-repo drop dir. Same order
 /// as `tests/e2e_full_pipeline.rs` and `scripts/lib/data-assets.sh`; this file
 /// used to hardcode tier 3, which is exactly the bug
 /// `tests/assets/data_assets/README.md` warns about.
@@ -516,7 +516,7 @@ fn assets_dir() -> PathBuf {
     .into_iter()
     .flatten()
     {
-        let local = candidate.join(".codescribe/data_assets");
+        let local = candidate.join(".x9bus/data_assets");
         if local.is_dir() {
             return local;
         }
@@ -528,7 +528,7 @@ fn assets_dir() -> PathBuf {
 /// failure, never an early return that the test runner would report as a pass.
 fn private_clip(filename: &str) -> PathBuf {
     let path = assets_dir().join(filename);
-    let hint = "resolution: CODESCRIBE_DATA_ASSETS → ~/.codescribe/data_assets → tests/assets/data_assets; see tests/assets/data_assets/README.md";
+    let hint = "resolution: CODESCRIBE_DATA_ASSETS → ~/.x9bus/data_assets → tests/assets/data_assets; see tests/assets/data_assets/README.md";
     assert!(
         path.is_file(),
         "private corpus clip is not a regular file: {} ({hint})",
@@ -585,7 +585,7 @@ fn test_vad_committed_tts_fixture_detects_speech() {
 
 /// Smoke test: real audio → AccumulatingVad must detect speech
 #[test]
-#[ignore = "needs the private data_assets corpus (NN_slug.wav; CODESCRIBE_DATA_ASSETS → ~/.codescribe/data_assets) — run: make test-e2e-roundtrip"]
+#[ignore = "needs the private data_assets corpus (NN_slug.wav; CODESCRIBE_DATA_ASSETS → ~/.x9bus/data_assets) — run: make test-e2e-roundtrip"]
 fn test_vad_real_audio_smoke() {
     let wav_path = private_clip("01_no-to-dobra.wav");
     let (samples, sample_rate) = load_wav(&wav_path);
@@ -611,7 +611,7 @@ fn test_vad_real_audio_smoke() {
 
 /// Test AccumulatingVad on real Polish speech — should detect speech regions
 #[test]
-#[ignore = "needs the private data_assets corpus (NN_slug.wav; CODESCRIBE_DATA_ASSETS → ~/.codescribe/data_assets) — run: make test-e2e-roundtrip"]
+#[ignore = "needs the private data_assets corpus (NN_slug.wav; CODESCRIBE_DATA_ASSETS → ~/.x9bus/data_assets) — run: make test-e2e-roundtrip"]
 fn test_vad_real_audio_speech_detection() {
     let recordings = [
         ("01_no-to-dobra.wav", "casual Polish"),
@@ -658,7 +658,7 @@ fn test_vad_real_audio_speech_detection() {
 
 /// Test VAD detects silence gaps between sentences in real audio
 #[test]
-#[ignore = "needs the private data_assets corpus (NN_slug.wav; CODESCRIBE_DATA_ASSETS → ~/.codescribe/data_assets) — run: make test-e2e-roundtrip"]
+#[ignore = "needs the private data_assets corpus (NN_slug.wav; CODESCRIBE_DATA_ASSETS → ~/.x9bus/data_assets) — run: make test-e2e-roundtrip"]
 fn test_vad_real_audio_silence_gaps() {
     let wav_path = private_clip("02_kubernetes-wymaga-konfiguracji.wav");
     let (samples, sample_rate) = load_wav(&wav_path);
@@ -702,7 +702,7 @@ fn test_vad_real_audio_silence_gaps() {
 
 /// Test VAD on dedicated pause recording (59s with intentional silence gaps)
 #[test]
-#[ignore = "needs the private data_assets corpus (VAD_voice_real_pauses.wav; CODESCRIBE_DATA_ASSETS → ~/.codescribe/data_assets) — run: make test-e2e-roundtrip"]
+#[ignore = "needs the private data_assets corpus (VAD_voice_real_pauses.wav; CODESCRIBE_DATA_ASSETS → ~/.x9bus/data_assets) — run: make test-e2e-roundtrip"]
 fn test_vad_real_pauses_recording() {
     let wav_path = private_clip("VAD_voice_real_pauses.wav");
     let (samples, sample_rate) = load_wav(&wav_path);

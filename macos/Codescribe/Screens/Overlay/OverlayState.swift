@@ -5876,7 +5876,7 @@ final class OverlayState {
     // injected `engine` — so a mocked engine does NOT stop it, and the XCTest
     // suite was appending two synthetic corrections ("original delivered
     // transcript here with user fix") to the FOUNDER'S live
-    // ~/.codescribe/quality/corrections.jsonl on every run. 276 of 501 rows
+    // ~/.x9bus/quality/corrections.jsonl on every run. 276 of 501 rows
     // in the real store came from test runs, and they surfaced in Settings ›
     // Dictionary as if the user had made them (Founder screenshot
     // 2026-08-09 14:21, three seconds after a suite finished). The keychain

@@ -303,7 +303,7 @@ check, not proof of server-side permissions.
 
 `core/llm/speech.rs` is independent of the disabled CSM engine. It requests
 24 kHz mono PCM16, decodes signed samples, splits text at vendor character
-caps, and caches audio under `~/.codescribe/cache/tts/<sha256>.pcm`. The hash
+caps, and caches audio under `~/.x9bus/cache/tts/<sha256>.pcm`. The hash
 covers vendor, model, voice, speed, text and PCM rate, and for xAI the
 language; files are atomically published with owner-only permissions. No
 credentials or text enter filenames. xAI requests carry the configured speech
@@ -348,12 +348,12 @@ Wire reference: [xAI speech-to-text](https://docs.x.ai/developers/model-capabili
 
 ## 0. Your machine right now (why it failed) — _historical diagnosis_
 
-| Layer                                          | What you had                | Effect                             |
-| ---------------------------------------------- | --------------------------- | ---------------------------------- |
-| `settings.json` → `speech.engine`              | **`{}` empty**              | No durable `stt_engine`            |
-| `~/.codescribe/.env` → `CODESCRIBE_STT_ENGINE` | **`auto`**                  | Env **won** over empty settings    |
-| Runtime `selected_engine()`                    | `auto` → Apple if bridge OK | Live STT = Apple                   |
-| Live path                                      | `run_apple_live_only`       | **No Whisper mid-live** on failure |
+| Layer                                     | What you had                | Effect                             |
+| ----------------------------------------- | --------------------------- | ---------------------------------- |
+| `settings.json` → `speech.engine`         | **`{}` empty**              | No durable `stt_engine`            |
+| `~/.x9bus/.env` → `CODESCRIBE_STT_ENGINE` | **`auto`**                  | Env **won** over empty settings    |
+| Runtime `selected_engine()`               | `auto` → Apple if bridge OK | Live STT = Apple                   |
+| Live path                                 | `run_apple_live_only`       | **No Whisper mid-live** on failure |
 
 ```text
 Apple STT live path failed … (Candle Whisper fallback disabled for live)
@@ -376,7 +376,7 @@ Recording stopped before a transcript was available.
 ## 1. What `settings.json` should contain (STT-relevant)
 
 **Path (only this file for UI-promoted settings):**
-`~/Library/Application Support/Codescribe/settings.json`
+`~/Library/Application Support/X9Bus/settings.json`
 
 **Schema v3 — speech.engine keys that actually matter:**
 
@@ -453,7 +453,7 @@ The Lab command `transcribe_vocabulary_lab` requires an existing Speech grant
 and forces the SFSpeech buffer engine in both arms, including on locales where
 SpeechTranscriber is installed (that engine ignores contextual strings).
 It opens no microphone, changes no settings or dictionary, and writes only
-`~/.codescribe/lab/vocabulary-ab/<UTC timestamp>.json`. Symlinked output
+`~/.x9bus/lab/vocabulary-ab/<UTC timestamp>.json`. Symlinked output
 components are refused. Python 3 at `/usr/bin/python3` and the bundled Apple
 bridge are required; unavailable prerequisites refuse the run.
 
@@ -481,8 +481,8 @@ Repeat from the checkout with an independently authorized built bridge:
 make target/release/codescribe-stt-bridge
 mkdir -p target/vocabulary-ab/config
 for name in lexicon.custom.jsonl protected_terms.txt; do
-  if [ -f "$HOME/.codescribe/$name" ]; then
-    cp "$HOME/.codescribe/$name" "target/vocabulary-ab/config/$name"
+  if [ -f "$HOME/.x9bus/$name" ]; then
+    cp "$HOME/.x9bus/$name" "target/vocabulary-ab/config/$name"
   fi
 done
 CODESCRIBE_DATA_DIR="$PWD/target/vocabulary-ab/config" \
@@ -495,7 +495,7 @@ python3 -m unittest discover -s scripts/tests -p test_stt_vocabulary_ab.py
 ```
 
 The exporter uses the production builder and active-name reader, but requires
-copied config outside `~/.codescribe`: the production dictionary loader cleans
+copied config outside `~/.x9bus`: the production dictionary loader cleans
 temporary files. The runner neither requests authorization nor opens a mic.
 
 **Whisper context remains OFF:** commit `a06370a7` records a live A/B where a

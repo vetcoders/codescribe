@@ -8,7 +8,7 @@
 //!
 //! Schema law: the twelve April fields keep their names and JSON shapes
 //! verbatim — the Founder's reference sidecar
-//! `~/.codescribe/transcriptions/2026-04-21/211316_ogolnie-plan-ktory_raw.txt.truth.json`
+//! `~/.x9bus/transcriptions/2026-04-21/211316_ogolnie-plan-ktory_raw.txt.truth.json`
 //! ("no o to to to — o takie wlasnie mi chodzilo") must deserialize and
 //! round-trip unchanged. Every field added in schema v2 is optional with serde
 //! defaults, so April files and the historical corpus parse as-is. The sidecar
@@ -1375,7 +1375,7 @@ mod tests {
     };
 
     /// The Founder's April reference sidecar, byte-verbatim (copied 2026-09-16
-    /// from `~/.codescribe/transcriptions/2026-04-21/`).
+    /// from `~/.x9bus/transcriptions/2026-04-21/`).
     const APRIL_FIXTURE: &str = include_str!("../../tests/fixtures/truth_sidecar_20260421.json");
 
     /// The April file deserializes: twelve fields keep their names and values,

@@ -30,7 +30,7 @@ EDITOR ?= $(shell command -v code || command -v nvim || command -v vim || echo n
 # harness owns its data directory. Preserve that process-wide isolation across
 # the source so an operator CODESCRIBE_DATA_DIR cannot redirect tests back into
 # a persistent or production tree.
-ENV_LOAD := CODESCRIBE_TEST_DATA_DIR_GUARD=$$CODESCRIBE_DATA_DIR; set -a; [ -f $$HOME/.codescribe/.env ] && source $$HOME/.codescribe/.env; set +a; export CODESCRIBE_DATA_DIR="$$CODESCRIBE_TEST_DATA_DIR_GUARD"; unset CODESCRIBE_TEST_DATA_DIR_GUARD
+ENV_LOAD := CODESCRIBE_TEST_DATA_DIR_GUARD=$$CODESCRIBE_DATA_DIR; set -a; [ -f $$HOME/.x9bus/.env ] && source $$HOME/.x9bus/.env; set +a; export CODESCRIBE_DATA_DIR="$$CODESCRIBE_TEST_DATA_DIR_GUARD"; unset CODESCRIBE_TEST_DATA_DIR_GUARD
 # macOS: TCC tracks a stable code identity, not just bundle path. Prefer a stable
 # Apple-issued signing identity automatically, and only fall back to ad-hoc when
 # there is genuinely nothing usable in the keychain.
@@ -58,7 +58,7 @@ CODESCRIBE_DIST_CODESIGN_IDENTITY ?= $(if $(strip $(CODESCRIBE_DEVELOPER_ID_IDEN
 # `env -u CODESCRIBE_LICENSE_PUBLIC_KEY_HEX`, and that must keep working — a
 # plain `?=` fallback here would silently re-arm the production key in a local
 # build that deliberately wants the development verifier.
-CODESCRIBE_LICENSE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.codescribe/config/dev/keys/license-public.hex $(HOME)/.vibecrafted/secrets/codescribe/license-public.hex))
+CODESCRIBE_LICENSE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.x9bus/config/dev/keys/license-public.hex $(HOME)/.vibecrafted/secrets/codescribe/license-public.hex))
 CODESCRIBE_DIST_LICENSE_KEY = $(if $(CODESCRIBE_LICENSE_PUBLIC_KEY_HEX),$(CODESCRIBE_LICENSE_PUBLIC_KEY_HEX),$(shell cat $(CODESCRIBE_LICENSE_PUBLIC_KEY_FILE) 2>/dev/null | tr -d '[:space:]'))
 # Sparkle's update-verification public key has the same missing-local-source
 # problem: release.yml supplies SPARKLE_ED_PUBLIC_KEY as a repository variable,
@@ -67,7 +67,7 @@ CODESCRIBE_DIST_LICENSE_KEY = $(if $(CODESCRIBE_LICENSE_PUBLIC_KEY_HEX),$(CODESC
 # would reject every update"). A local `make release-standard` had no way to
 # supply it, so a locally cut release failed the gate at the very last check —
 # after codesigning, notarisation and stapling had already been paid for.
-CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.codescribe/config/dev/keys/sparkle-public.b64 $(HOME)/.vibecrafted/secrets/codescribe/sparkle-public.b64))
+CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.x9bus/config/dev/keys/sparkle-public.b64 $(HOME)/.vibecrafted/secrets/codescribe/sparkle-public.b64))
 CODESCRIBE_DIST_SPARKLE_KEY = $(if $(SPARKLE_ED_PUBLIC_KEY),$(SPARKLE_ED_PUBLIC_KEY),$(shell cat $(CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE) 2>/dev/null | tr -d '[:space:]'))
 CODESCRIBE_APP_NAME ?= X9Bus
 CODESCRIBE_EXECUTABLE_NAME ?= $(CODESCRIBE_APP_NAME)
@@ -93,7 +93,7 @@ LOCAL_LLM_API_KEY ?= local
 # Content-private corpus inventory and production-session replay. The binary
 # hard-disables Keychain and never loads operator settings/.env. Machine reports
 # are content-redacted; private mode-0600 Qube HTML carries review transcripts.
-CORPUS_ROOTS ?= $(HOME)/.codescribe/data_assets $(HOME)/.codescribe/transcriptions
+CORPUS_ROOTS ?= $(HOME)/.x9bus/data_assets $(HOME)/.x9bus/transcriptions
 CORPUS_REFERENCE_POLICY ?= human
 CORPUS_PROFILES ?= apple-layer0,apple-layer1-inprocess
 CORPUS_RUNS ?= 1
@@ -196,7 +196,7 @@ install:
 	@if [ "$$(uname -s)" = "Darwin" ]; then \
 		bash ./scripts/codesign-binaries.sh "$(CARGO_BIN)"; \
 	fi
-	@mkdir -p ~/.codescribe
+	@mkdir -p ~/.x9bus
 	@$(MAKE) hooks
 	@./scripts/install-finder-quick-action.sh
 	@echo "Installed: codescribe CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
@@ -209,19 +209,19 @@ install-no-embed:
 	@if [ "$$(uname -s)" = "Darwin" ]; then \
 		bash ./scripts/codesign-binaries.sh "$(CARGO_BIN)"; \
 	fi
-	@mkdir -p ~/.codescribe
+	@mkdir -p ~/.x9bus
 	@$(MAKE) hooks
 	@./scripts/install-finder-quick-action.sh
 	@echo "Installed: codescribe CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
 	@echo "Note: Set CODESCRIBE_MODEL_PATH at runtime if Whisper is needed"
 
 config:
-	@mkdir -p ~/.codescribe
-	@if [ ! -f ~/.codescribe/.env ]; then \
-		cp .env.example ~/.codescribe/.env 2>/dev/null || echo "# Codescribe Config" > ~/.codescribe/.env; \
-		echo "Created ~/.codescribe/.env"; \
+	@mkdir -p ~/.x9bus
+	@if [ ! -f ~/.x9bus/.env ]; then \
+		cp .env.example ~/.x9bus/.env 2>/dev/null || echo "# Codescribe Config" > ~/.x9bus/.env; \
+		echo "Created ~/.x9bus/.env"; \
 	fi
-	@$(EDITOR) ~/.codescribe/.env
+	@$(EDITOR) ~/.x9bus/.env
 
 
 # Colon form `make site:dev` is not a target — Make treats `:` as a rule
@@ -266,7 +266,7 @@ install-app: install-voice-lab
 	@BIT=$$(./scripts/developer-surface-gate.sh); \
 	if [ "$$BIT" != "1" ]; then \
 		echo "Developer surface stayed off — private Voice Lab access or public keys did not resolve."; \
-		echo "  need: ~/.codescribe/config/dev/keys/{sparkle-public.b64,license-public.hex}"; \
+		echo "  need: ~/.x9bus/config/dev/keys/{sparkle-public.b64,license-public.hex}"; \
 		echo "  or:   ~/.vibecrafted/secrets/codescribe/{sparkle-public.b64,license-public.hex}"; \
 		exit 1; \
 	fi; \
@@ -310,7 +310,7 @@ install-app: install-voice-lab
 		echo "Build $$version zainstalowany"; \
 		if [ "$(INSTALL_ANNOUNCE)" = "1" ]; then "$(HOME)/.local/bin/x9say" "Build $$version zainstalowany" >/dev/null 2>&1 || true; fi; \
 	fi
-	@CODESCRIBE_INSTALL_LANE=1 "$(HOME)/.codescribe/bin/stt-probe" --post-install
+	@CODESCRIBE_INSTALL_LANE=1 "$(HOME)/.x9bus/bin/stt-probe" --post-install
 	@if [ "$(RESTART_AFTER_INSTALL)" = "1" ]; then \
 		$(RESTART_IF_IDLE) || echo "Restart not armed; run 'make restart-if-idle' at an idle moment."; \
 	else \
@@ -328,7 +328,7 @@ start:
 
 stop:
 	@./scripts/restart-if-idle --app "/Applications/$(CODESCRIBE_APP_NAME).app" --quit-only
-	@rm -f ~/.codescribe/codescribe.pid 2>/dev/null || true
+	@rm -f ~/.x9bus/codescribe.pid 2>/dev/null || true
 	@echo "Stopped"
 
 restart: stop
@@ -384,7 +384,7 @@ bump-major:
 #   class=static     no tests executed — format, lint, security scanning only
 #   class=hermetic   runs from a clean checkout: no operator dotenv, no private
 #                    corpus, no GUI, no API keys, no audio device, no Xcode
-#   class=operator   needs this host: ~/.codescribe/.env, real API keys, mic or
+#   class=operator   needs this host: ~/.x9bus/.env, real API keys, mic or
 #                    BlackHole, the private fixture corpus, Xcode, or a human
 #   ci=yes|no        whether a workflow in .github/workflows/ invokes THIS TARGET
 #                    BY NAME. Narrow on purpose, because it is the only claim a
@@ -418,7 +418,7 @@ bump-major:
 # gate: test-keychain-session class=hermetic ci=no -- ephemeral signing-keychain contract (scripts/tests/keychain-session-test.sh) against a FAKE security binary and a temp HOME; touches no real keychain
 # gate: verify-dmg class=operator ci=no -- fail-closed payload check against an already-built DMG; release.yml runs the same check via scripts/verify-dmg-payload.sh, not via this target
 # gate: test class=operator ci=no -- workspace tests with heavy cases ignored; no dotenv or forced opt-ins; opens Console
-# gate: test-quick class=operator ci=no -- workspace tests only, but still sources ~/.codescribe/.env and opens Console
+# gate: test-quick class=operator ci=no -- workspace tests only, but still sources ~/.x9bus/.env and opens Console
 # gate: test-all class=operator ci=no -- same workspace selection as test; heavy/API lanes require explicit targets
 # gate: test-e2e class=operator ci=no -- e2e tests in release profile; sources the operator dotenv
 # gate: test-e2e-real class=operator ci=no -- e2e against real LLM APIs; needs LLM_API_KEY and LLM_ASSISTIVE_API_KEY
@@ -682,12 +682,12 @@ test-formatting:
 # ── Core engine (freezed+append / Apple live multi-utterance) ────────────────
 # Private fixtures live OUTSIDE the repo (real operator speech, deprivatized
 # twice — .gitignore keeps tests/assets/data_assets empty by design). Resolve
-# through the documented order: CODESCRIBE_DATA_ASSETS → ~/.codescribe/data_assets
+# through the documented order: CODESCRIBE_DATA_ASSETS → ~/.x9bus/data_assets
 # → the in-repo drop dir (tests/assets/data_assets/README.md). Hardcoding the
 # third tier is what left every ENGINE_* target dead on a populated host.
 DATA_ASSETS_DIR := $(shell ./scripts/lib/data-assets.sh dir)
 # Clip for STT engine e2e (mic-sim → transcription_session). Override:
-#   make test-engine-apple ENGINE_CLIP=~/.codescribe/data_assets/01_no-to-dobra.wav
+#   make test-engine-apple ENGINE_CLIP=~/.x9bus/data_assets/01_no-to-dobra.wav
 #   make test-engine-apple ENGINE_ALL_CLIPS=1
 ENGINE_CLIP ?= $(DATA_ASSETS_DIR)/02_kubernetes-wymaga-konfiguracji.wav
 ENGINE_ALL_CLIPS ?= 0
@@ -788,7 +788,7 @@ engine-auth: $(ENGINE_BRIDGE)
 # The lane the CALLER asked for — and it is exactly what the recipe pins below
 # throw away. `make` cannot see a recipe-level `VAR=x cmd` assignment, but it
 # does see `VAR=x make …` / `make VAR=x`, so `origin` separates "the caller
-# pinned a lane" from "nobody asked". The operator's own `~/.codescribe/.env` is
+# pinned a lane" from "nobody asked". The operator's own `~/.x9bus/.env` is
 # is no longer an unpromoted injection path; the guard still rejects a caller
 # request that contradicts the recipe's explicit lane pin.
 ifneq ($(origin CODESCRIBE_ASR_MODE),undefined)
@@ -839,7 +839,7 @@ test-engine-parity: $(ENGINE_BRIDGE)
 # audio, so 1.000 on the Apple bar would mean reproducing Apple's ERRORS.
 #
 # Accuracy-vs-human is printed for both lanes and gates neither: its reference is
-# a private fixture (`~/.codescribe/data_assets`), so a bar on it would evaporate
+# a private fixture (`~/.x9bus/data_assets`), so a bar on it would evaporate
 # on any tree without the operator's corpus. Which number gates a merge stays an
 # operator decision — see
 # .vibecrafted/plans/w12-layered-live-closure/reports/default-flip-memo-layered.md
@@ -1165,7 +1165,7 @@ check:
 # The hermetic gate — and the one CI runs, by name (.github/workflows/rust.yml).
 #
 # Hermetic means: nothing here reaches for this host. It does NOT source
-# ~/.codescribe/.env the way every `make test*` target does via ENV_LOAD, it
+# ~/.x9bus/.env the way every `make test*` target does via ENV_LOAD, it
 # opens no Console window, it needs no API key, no audio device, no Xcode and no
 # private fixture corpus. That is the whole reason it can be both the agent's
 # gate and CI's job: one command, one definition site, no drift between them.
@@ -1392,7 +1392,7 @@ help:
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'install' 'Install CLI slim (Whisper via cache/Settings; MiniLM not fetched)'
 	@printf '%s\n' '  make install-no-embed DEV/RECOVERY: no optional embeds (runtime paths only)'
 	@printf '%s\n' '  make release-codescribe-embedded Fat dylib with Whisper baked in (not daily)'
-	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'config' 'Edit ~/.codescribe/.env'
+	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'config' 'Edit ~/.x9bus/.env'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'install-app' 'Local-release install to /Applications'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'install-voice-lab' 'Install the private developer console when this machine can reach it'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'install-lab' 'Voice Lab alone from the voice-lab checkout'"'"'s main, no app build'
@@ -1446,7 +1446,7 @@ help:
 	@printf '  $(HELP_C_YELLOW)%s$(HELP_C_RESET)\n' 'QUALITY — BENCH INSTRUMENTS (this host only, never a merge gate)'
 	@printf '%s\n' '  Full classification: make -s gate-ledger'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test' 'Workspace tests; heavy cases ignored, no forced opt-ins'
-	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-quick' 'Workspace tests, no real API (sources ~/.codescribe/.env)'
+	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-quick' 'Workspace tests, no real API (sources ~/.x9bus/.env)'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-swift' 'SwiftUI suite + phrase-restart lockstep (needs Xcode + ffi dylib)'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'smoke-macos27' 'Host smoke after an OS/Xcode bump (SMOKE_ARGS=--with-inference)'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-e2e' 'Run E2E tests (mock)'

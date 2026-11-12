@@ -9,15 +9,15 @@ export HOME="$tmp/account-home"
 mkdir -p "$HOME"
 cat > "$tmp/fake-test" <<'SCRIPT'
 #!/usr/bin/env bash
-mkdir -p "$HOME/.codescribe"
-printf 'leak\n' > "$HOME/.codescribe/canary"
+mkdir -p "$HOME/.x9bus"
+printf 'leak\n' > "$HOME/.x9bus/canary"
 SCRIPT
 chmod +x "$tmp/fake-test"
 if bash "$root/scripts/verify-test-home.sh" --fixture-runner "$tmp/fake-test" > "$tmp/stdout" 2> "$tmp/stderr"; then
     echo "verify HOME leak gate accepted a write" >&2
     exit 1
 fi
-if ! /usr/bin/grep -Fq "$tmp/home/.codescribe/canary" "$tmp/stderr"; then
+if ! /usr/bin/grep -Fq "$tmp/home/.x9bus/canary" "$tmp/stderr"; then
     echo "verify HOME leak gate omitted the written path" >&2
     exit 1
 fi

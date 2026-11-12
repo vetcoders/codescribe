@@ -2,7 +2,7 @@
 //! contract (`core/pipeline/take_truth.rs`).
 //!
 //! The fixture is a byte-verbatim copy of the Founder's reference sidecar
-//! (`~/.codescribe/transcriptions/2026-04-21/211316_ogolnie-plan-ktory_raw.txt.truth.json`,
+//! (`~/.x9bus/transcriptions/2026-04-21/211316_ogolnie-plan-ktory_raw.txt.truth.json`,
 //! "no o to to to — o takie wlasnie mi chodzilo"). It must deserialize through
 //! `read_truth_sidecar`, keep the twelve April values, round-trip through
 //! `write_truth_sidecar`, and never carry transcript text.

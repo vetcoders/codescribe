@@ -135,7 +135,7 @@ codescribe bus status
 
 ## Configuration
 
-File: `~/.codescribe/.env`
+File: `~/.x9bus/.env`
 
 ```env
 USE_LOCAL_STT=1
@@ -164,7 +164,7 @@ LLM_ASSISTIVE_MODEL=gpt-5.5
 
 ### Custom Prompts
 
-Prompts are loaded from `~/.codescribe/prompts/` at each request (no restart needed):
+Prompts are loaded from `~/.x9bus/prompts/` at each request (no restart needed):
 
 - `formatting.txt` - System prompt for formatting mode (punctuation, structure)
 - `assistive.txt` - System prompt for assistive mode (KURIER/ASYSTENT logic)
@@ -183,7 +183,7 @@ make hooks
 make check       # fmt + clippy + unit tests
 
 # E2E tests with real API
-make test-sse    # SSE streaming tests (requires ~/.codescribe/.env)
+make test-sse    # SSE streaming tests (requires ~/.x9bus/.env)
 ```
 
 ### CI (GitHub Actions)

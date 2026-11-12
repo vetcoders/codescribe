@@ -109,7 +109,7 @@ może wymagać uprawnienia Screen Recording.
 
 Emil to pełnokrwisty agent (11 native tools, sandbox rootów, 8 MCP, wątki),
 a jego prompt pisał go jak nieśmiałego korektora. Nowy `assistive.txt`
-(wdrożony operator-side 2026-07-22, do strojenia w `~/.codescribe/prompts/`):
+(wdrożony operator-side 2026-07-22, do strojenia w `~/.x9bus/prompts/`):
 
 - **PERSONA/VOICE/CRAFT osobno** — osobowość ubiera kontrakt, nie zjada go;
 - **kurier wyników**: konkretny, szybki, z przymrużeniem oka; rejestr zamiast
@@ -129,7 +129,7 @@ Po dostrojeniu operator-side: kanonizacja jak formatting
 
 Jednostka dystrybucji: manifest `plugin.json` w formacie desktop-commander
 (`name/displayName/version/description/mcpServers{}/skills`). Codescribe
-czyta built-iny (shipped in-app, wersje przypięte) + `~/.codescribe/plugins/`.
+czyta built-iny (shipped in-app, wersje przypięte) + `~/.x9bus/plugins/`.
 
 **Tiery (moat vs wygoda):**
 

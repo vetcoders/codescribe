@@ -8,11 +8,11 @@ fn main() -> anyhow::Result<()> {
     let private = directories::BaseDirs::new()
         .ok_or_else(|| anyhow::anyhow!("Cannot resolve home directory"))?
         .home_dir()
-        .join(".codescribe");
+        .join(".x9bus");
     let private = private.canonicalize().unwrap_or(private);
     anyhow::ensure!(
         !codescribe_core::config::Config::config_dir().starts_with(&private),
-        "Set CODESCRIBE_DATA_DIR to a copied dictionary outside ~/.codescribe"
+        "Set CODESCRIBE_DATA_DIR to a copied dictionary outside ~/.x9bus"
     );
     let vocabulary = RecognizerVocabulary::load();
     println!(

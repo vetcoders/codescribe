@@ -10,7 +10,7 @@
 //!   cargo run --release --example demo_full_pipeline -- --assistive <audio_file>
 //!
 //! Requires:
-//!   - Model at ~/.codescribe/models/whisper-large-v3-turbo (or set --model)
+//!   - Model at ~/.x9bus/models/whisper-large-v3-turbo (or set --model)
 //!   - LLM_ENDPOINT + LLM_MODEL (or LLM_FORMATTING_* overrides) for formatting
 
 use anyhow::Result;
@@ -35,7 +35,7 @@ async fn main() -> Result<()> {
         println!();
         println!("Options:");
         println!(
-            "  --model PATH     Model directory (default: ~/.codescribe/models/whisper-large-v3-turbo)"
+            "  --model PATH     Model directory (default: ~/.x9bus/models/whisper-large-v3-turbo)"
         );
         println!("  --assistive      Use assistive mode (kurier/enhancer) instead of formatting");
         println!("  --raw            Skip AI formatting, show raw transcription only");
@@ -48,9 +48,9 @@ async fn main() -> Result<()> {
     }
 
     // Parse args
-    // Model path: ~/.codescribe/models/ (unified standard)
+    // Model path: ~/.x9bus/models/ (unified standard)
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let mut model = PathBuf::from(&home).join(".codescribe/models/whisper-large-v3-turbo");
+    let mut model = PathBuf::from(&home).join(".x9bus/models/whisper-large-v3-turbo");
     let mut assistive = false;
     let mut raw_only = false;
     let mut audio_file: Option<PathBuf> = None;

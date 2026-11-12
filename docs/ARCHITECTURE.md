@@ -786,7 +786,7 @@ and development); Whisper resolves from the paths below. Explicit fat builds
 may still opt into binary embedding:
 
 1. `CODESCRIBE_MODEL_PATH` environment variable
-2. `~/.codescribe/models/whisper-large-v3-turbo/` (fp16 default)
+2. `~/.x9bus/models/whisper-large-v3-turbo/` (fp16 default)
 3. A complete explicitly configured Hugging Face snapshot
 
 Every candidate must contain config, tokenizer, mel filters and safetensors

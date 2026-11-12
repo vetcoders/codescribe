@@ -1,4 +1,4 @@
-"""Hermetic tests for scripts/truth-regress.sh; never touches ~/.codescribe."""
+"""Hermetic tests for scripts/truth-regress.sh; never touches ~/.x9bus."""
 
 from __future__ import annotations
 

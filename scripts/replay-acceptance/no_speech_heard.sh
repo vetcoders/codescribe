@@ -19,7 +19,7 @@
 # Usage: no_speech_heard.sh [codescribe binary]   (default: codescribe on PATH)
 set -u
 BIN=${1:-codescribe}
-SRC=${CODESCRIBE_SOURCE_DATA:-$HOME/.codescribe}
+SRC=${CODESCRIBE_SOURCE_DATA:-$HOME/.x9bus}
 SILENT=09ededb1-7884-4b71-81f8-8cd0fc12a475
 SPEECH=agent-channel-0-24153f32-c233-4787-b8df-5eedc61f5050
 SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/no-speech-heard.XXXXXX")

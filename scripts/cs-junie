@@ -367,7 +367,7 @@ def parse_args(arguments=None):
     parser.add_argument("--session", help="Existing idle Junie session ID or junie://sessions/ link; otherwise create/reuse")
     parser.add_argument("--junie", default="junie", help="Junie executable with ACP support")
     parser.add_argument("--bridge-home", type=Path, default=Path(os.environ.get(
-        "CODESCRIBE_AGENT_BRIDGE_HOME", "~/.codescribe/agent-bridge")))
+        "CODESCRIBE_AGENT_BRIDGE_HOME", "~/.x9bus/agent-bridge")))
     parser.add_argument("--bus", type=Path, help="Explicit bus override, retained for all operations")
     parser.add_argument("--speak", action="store_true", help="Speak final answers with the existing attached voice profile")
     args = parser.parse_args(arguments)

@@ -352,7 +352,7 @@ fn deterministic_models_root_expands_home_relative_override() {
 #[test]
 fn deterministic_model_discovery_prefers_complete_env_override() {
     let (_tmp, home) = temp_home();
-    let models_root = home.join(".codescribe/models");
+    let models_root = home.join(".x9bus/models");
     let fp16 = models_root.join(WHISPER_FP16_MODEL);
     let env_model = home.join("custom/whisper-model");
 
@@ -365,7 +365,7 @@ fn deterministic_model_discovery_prefers_complete_env_override() {
     assert_eq!(
         found.source,
         ModelSource::EnvOverride,
-        "env override must win over standard ~/.codescribe models"
+        "env override must win over standard ~/.x9bus models"
     );
     assert_eq!(
         found.path, env_model,
@@ -376,7 +376,7 @@ fn deterministic_model_discovery_prefers_complete_env_override() {
 #[test]
 fn deterministic_model_discovery_skips_invalid_env_override() {
     let (_tmp, home) = temp_home();
-    let models_root = home.join(".codescribe/models");
+    let models_root = home.join(".x9bus/models");
     let fp16 = models_root.join(WHISPER_FP16_MODEL);
     let env_model = home.join("custom/quantized-whisper-model");
 
@@ -412,7 +412,7 @@ fn deterministic_model_discovery_honors_existing_custom_models_root() {
 #[test]
 fn deterministic_existing_empty_models_root_shadows_home_fallback() {
     let (_tmp, home) = temp_home();
-    let home_fp16 = home.join(".codescribe/models").join(WHISPER_FP16_MODEL);
+    let home_fp16 = home.join(".x9bus/models").join(WHISPER_FP16_MODEL);
     create_complete_model(&home_fp16);
     let custom_root = home.join("empty-custom-models");
     std::fs::create_dir_all(&custom_root).unwrap();
@@ -426,7 +426,7 @@ fn deterministic_existing_empty_models_root_shadows_home_fallback() {
 #[test]
 fn deterministic_missing_models_root_falls_back_to_home() {
     let (_tmp, home) = temp_home();
-    let home_fp16 = home.join(".codescribe/models").join(WHISPER_FP16_MODEL);
+    let home_fp16 = home.join(".x9bus/models").join(WHISPER_FP16_MODEL);
     create_complete_model(&home_fp16);
     let missing_root = home.join("missing-custom-models");
 
@@ -440,7 +440,7 @@ fn deterministic_missing_models_root_falls_back_to_home() {
 #[test]
 fn deterministic_model_discovery_refuses_incomplete_fp16_without_legacy_fallback() {
     let (_tmp, home) = temp_home();
-    let models_root = home.join(".codescribe/models");
+    let models_root = home.join(".x9bus/models");
     let fp16 = models_root.join(WHISPER_FP16_MODEL);
 
     create_incomplete_model(&fp16);

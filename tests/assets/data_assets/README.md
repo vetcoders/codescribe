@@ -23,7 +23,7 @@ Resolution order used by the tests, the bench script, the engine harness and
 the `ENGINE_*` Makefile targets:
 
 1. `CODESCRIBE_DATA_ASSETS` — explicit fixtures directory,
-2. `~/.codescribe/data_assets` — the canonical local home,
+2. `~/.x9bus/data_assets` — the canonical local home,
 3. this directory (for ad-hoc local drops; never committed).
 
 Shell consumers share one implementation — `scripts/lib/data-assets.sh`

@@ -190,7 +190,7 @@ private struct AgentBridgeReceipt: Codable, Equatable {
   }
 }
 
-/// Written as `.codescribe-managed.json` inside the managed `x9bus` folder. The
+/// Written as `.x9bus-managed.json` inside the managed `x9bus` folder. The
 /// file name and schema belong to the shared agent-bridge data layer (bridge
 /// root, receipt and command headers keep the same `codescribe` identifiers),
 /// so they change together with it, not with the skill's name.
@@ -259,7 +259,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
           ).standardizedFileURL
       }
       ?? homeDirectory
-      .appendingPathComponent(".codescribe/agent-bridge", isDirectory: true)
+      .appendingPathComponent(".x9bus/agent-bridge", isDirectory: true)
     self.runtimeDirectory = bridgeRoot.appendingPathComponent("runtime", isDirectory: true)
     self.receiptURL = bridgeRoot.appendingPathComponent("receipt.json")
   }
@@ -692,7 +692,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
           agentBridgeRoot: bridgeRoot.standardizedFileURL.path,
           bundleVersion: manifest.bundleVersion
         )
-        try writeJSON(marker, to: stage.appendingPathComponent(".codescribe-managed.json"))
+        try writeJSON(marker, to: stage.appendingPathComponent(".x9bus-managed.json"))
         clientStages[client] = stage
       }
 
@@ -920,7 +920,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
       let values = try? destination.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
       values.isDirectory == true, values.isSymbolicLink != true,
       !fileManager.fileExists(
-        atPath: destination.appendingPathComponent(".codescribe-managed.json").path),
+        atPath: destination.appendingPathComponent(".x9bus-managed.json").path),
       let skill = try? destination.appendingPathComponent("SKILL.md")
         .resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
       skill.isRegularFile == true, skill.isSymbolicLink != true
@@ -1139,7 +1139,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
     destination: URL,
     client: AgentBridgeClient
   ) -> AgentBridgeManagedMarker? {
-    let markerURL = destination.appendingPathComponent(".codescribe-managed.json")
+    let markerURL = destination.appendingPathComponent(".x9bus-managed.json")
     guard
       let values = try? destination.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
       values.isDirectory == true, values.isSymbolicLink != true,

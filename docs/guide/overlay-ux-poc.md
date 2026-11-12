@@ -17,12 +17,12 @@ This branch adds a more “power-user” chat overlay with two tabs: **Agent** a
 - **Export (↓ icon)**: exports the current Agent conversation as Markdown:
   - **All** → _Copy as Markdown_ / _Save as Markdown (to history)_
   - **Assistant only** → _Copy as Markdown_ / _Save as Markdown (to history)_
-  - Saved exports go to `~/.codescribe/transcriptions/YYYY-MM-DD/` as `HHMMSS_chat.md` or `HHMMSS_chat-assistant.md`.
+  - Saved exports go to `~/.x9bus/transcriptions/YYYY-MM-DD/` as `HHMMSS_chat.md` or `HHMMSS_chat-assistant.md`.
 - **More menu (…)**: utility actions like starting a new conversation and copying/pasting the last response.
 
 ## Drawer (history)
 
-- Shows recent transcripts and AI outputs from `~/.codescribe/transcriptions/`.
+- Shows recent transcripts and AI outputs from `~/.x9bus/transcriptions/`.
 - Each card has actions: **Copy**, **Edit**, **Delete**, and **Favorite** (♥).
 - **Edit** opens the clicked file in **TextEdit**. If TextEdit is already open and nothing seems to happen, fully quit TextEdit and click **Edit** again.
 - Search/filter is available at the bottom; favorites-only view can be toggled (♥ in header).

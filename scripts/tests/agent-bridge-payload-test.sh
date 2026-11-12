@@ -221,7 +221,7 @@ for f in m['files']:
 PY
 "$WORKDIR/install" "$WORKDIR/old-payload" "$WORKDIR/home"
 for name in x9bus x9say cs-bus cs-say; do
-  test ! -e "$WORKDIR/home/.codescribe/agent-bridge/runtime/bin/$name"
+  test ! -e "$WORKDIR/home/.x9bus/agent-bridge/runtime/bin/$name"
 done
 OUTPUT="$(cd "$WORKDIR" && "$LOCAL_BIN/x9bus" --bus "$BUS" --name james --once)"
 LEGACY_OUTPUT="$(cd "$WORKDIR" && "$LOCAL_BIN/cs-bus" --bus "$BUS" --name james --once)"

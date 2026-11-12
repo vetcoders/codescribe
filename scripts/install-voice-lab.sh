@@ -22,7 +22,7 @@
 #   --restart-server    restart this runtime's running Lab server, the way
 #                       Codescribe spawns it, so new Python is live.
 #   App settings are merged by Codescribe at launch, never by this installer.
-#   HOME                          runtime dest ~/.codescribe/voice-lab
+#   HOME                          runtime dest ~/.x9bus/voice-lab
 #
 # 𝚅𝚒𝚋𝚎𝚌𝚛𝚊𝚏𝚝𝚎𝚍. with AI Agents by Vetcoders (c)2024-2026 LibraxisAI
 set -euo pipefail
@@ -30,9 +30,9 @@ set -euo pipefail
 VOICE_LAB_HTTPS="https://github.com/vetcoders/voice-lab.git"
 VOICE_LAB_SSH="git@github.com:vetcoders/voice-lab.git"
 REPO_URL="${VOICE_LAB_REPO_URL:-}"
-CACHE="${HOME}/.codescribe/src/voice-lab"
-RUNTIME="${HOME}/.codescribe/voice-lab"
-LAUNCHER="${HOME}/.codescribe/bin/voice-lab"
+CACHE="${HOME}/.x9bus/src/voice-lab"
+RUNTIME="${HOME}/.x9bus/voice-lab"
+LAUNCHER="${HOME}/.x9bus/bin/voice-lab"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CODESCRIBE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SIBLING="$(cd "${CODESCRIBE_ROOT}/.." && pwd)/voice-lab"
@@ -205,32 +205,32 @@ run_setup() {
 verify_runtime() {
   [[ -f "${RUNTIME}/server.py" ]] || fail "runtime missing ${RUNTIME}/server.py"
   [[ -x "$LAUNCHER" ]] || fail "launcher missing ${LAUNCHER}"
-  if [[ -f "${HOME}/.codescribe/config/dev/keys/sparkle-public.b64" ]]; then
+  if [[ -f "${HOME}/.x9bus/config/dev/keys/sparkle-public.b64" ]]; then
     :
   elif [[ -f "${HOME}/.vibecrafted/secrets/codescribe/sparkle-public.b64" ]]; then
     :
   else
-    fail "Sparkle public key missing (~/.codescribe/config/dev/keys or operator pack)"
+    fail "Sparkle public key missing (~/.x9bus/config/dev/keys or operator pack)"
   fi
-  if [[ -f "${HOME}/.codescribe/config/dev/keys/license-public.hex" ]]; then
+  if [[ -f "${HOME}/.x9bus/config/dev/keys/license-public.hex" ]]; then
     :
   elif [[ -f "${HOME}/.vibecrafted/secrets/codescribe/license-public.hex" ]]; then
     :
   else
-    fail "license public key missing (~/.codescribe/config/dev/keys or operator pack)"
+    fail "license public key missing (~/.x9bus/config/dev/keys or operator pack)"
   fi
   echo "==> Voice Lab runtime ${RUNTIME}"
   echo "==> launcher ${LAUNCHER}"
 }
 
-# The pack installs its developer helpers into ~/.codescribe/bin, which no shell
+# The pack installs its developer helpers into ~/.x9bus/bin, which no shell
 # has on PATH. Expose them through ~/.local/bin as symlinks; a regular file there
 # is someone else's tool and stays untouched.
 link_dev_helpers() {
   local bin_dir="${HOME}/.local/bin" name target link
   mkdir -p "$bin_dir"
   for name in stt stt-probe voice-lab; do
-    target="${HOME}/.codescribe/bin/${name}"
+    target="${HOME}/.x9bus/bin/${name}"
     link="${bin_dir}/${name}"
     [[ -x "$target" ]] || continue
     if [[ -e "$link" && ! -L "$link" ]]; then

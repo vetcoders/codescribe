@@ -43,12 +43,12 @@ final class AboutPanelPresentationTests: XCTestCase {
     XCTAssertEqual(notice.subtitle, "See which setting is out of date")
     XCTAssertNil(notice.outcomeLine, "the key items carry the explanation")
 
-    let items = notice.reviewItems(envFile: "~/.codescribe/.env")
+    let items = notice.reviewItems(envFile: "~/.x9bus/.env")
     let item = try XCTUnwrap(items.first)
     XCTAssertEqual(items.count, 1)
     XCTAssertEqual(item.key, "CODESCRIBE_STT_ENGINE")
     XCTAssertEqual(
-      item.impact, "X9Bus does not read this entry in ~/.codescribe/.env, so it has no effect.")
+      item.impact, "X9Bus does not read this entry in ~/.x9bus/.env, so it has no effect.")
     XCTAssertEqual(
       item.action,
       "No action is required. To clear this notice, delete or correct the line, then restart X9Bus."
@@ -71,7 +71,7 @@ final class AboutPanelPresentationTests: XCTestCase {
   func testAFormattingLevelOverrideSaysWhichValueWinsAndHowToDropIt() throws {
     let notice = ConfigRepairNotice(
       raw: "Config: 0 repairs at launch; env key(s) need review: FORMATTING_LEVEL")
-    let item = try XCTUnwrap(notice.reviewItems(envFile: "~/.codescribe/.env").first)
+    let item = try XCTUnwrap(notice.reviewItems(envFile: "~/.x9bus/.env").first)
 
     XCTAssertEqual(item.key, ConfigRepairNotice.formattingLevelKey)
     XCTAssertEqual(
@@ -80,7 +80,7 @@ final class AboutPanelPresentationTests: XCTestCase {
     )
     XCTAssertEqual(
       item.action,
-      "To use the level from Settings, remove FORMATTING_LEVEL from the launch environment or from ~/.codescribe/.env, then restart X9Bus."
+      "To use the level from Settings, remove FORMATTING_LEVEL from the launch environment or from ~/.x9bus/.env, then restart X9Bus."
     )
   }
 

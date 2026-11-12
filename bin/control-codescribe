@@ -4,7 +4,7 @@
 Commands:
   doctor                          Verify local toolchains, hooks, env registry, and gates
   dev                             Verify running X9Bus.app process or live Voice Lab loopback
-  login                           Verify local ~/.codescribe bus bridge and settings.json state
+  login                           Verify local ~/.x9bus bus bridge and settings.json state
   request METHOD /path [options]  Send real loopback HTTP request to Voice Lab (--contains, --dump)
   execute [--code-file <path>]    Run a local verification fixture or hermetic contract suite
   browse [--path <surface>]       Verify surface source + run its static/l10n check
@@ -33,7 +33,7 @@ DEFAULT_APP = Path("/Applications/X9Bus.app")
 # a process still started from the Codescribe.app bundle installed before
 # 2026-11-09 (scripts/restart-if-idle moves it to X9Bus.app when idle).
 APP_EXECUTABLE_NAMES = ("X9Bus", "X9bus", "Codescribe")
-DEFAULT_RESTART_ROOT = Path.home() / ".codescribe/agent-bridge/runtime/restart-if-idle"
+DEFAULT_RESTART_ROOT = Path.home() / ".x9bus/agent-bridge/runtime/restart-if-idle"
 
 SURFACES: dict[str, dict[str, str]] = {
     "core-ledger": {
@@ -310,7 +310,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
 
 
 def cmd_login(args: argparse.Namespace) -> int:
-    codescribe_home = Path.home() / ".codescribe"
+    codescribe_home = Path.home() / ".x9bus"
     bus_binding = codescribe_home / "agent-bridge/vc.agent-audience-binding.v1.json"
     bus_helper = resolve_bus_helper()
     checks: list[dict[str, Any]] = []
@@ -600,7 +600,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dev.add_argument("--json", action="store_true")
     p_dev.set_defaults(func=cmd_dev)
 
-    p_login = sub.add_parser("login", help="Verify local ~/.codescribe bridge and settings state")
+    p_login = sub.add_parser("login", help="Verify local ~/.x9bus bridge and settings state")
     p_login.add_argument("--json", action="store_true")
     p_login.set_defaults(func=cmd_login)
 

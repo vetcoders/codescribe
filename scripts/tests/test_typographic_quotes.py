@@ -59,7 +59,7 @@ class TypographicQuotesTests(unittest.TestCase):
             root = Path(temp).resolve()
             args = argparse.Namespace(
                 bridge_home=root, provider="claude-code", session="say-session", name="agent",
-                say='Ścieżka "główna" to `~/.codescribe/"x"`', voice=None, speed=None,
+                say='Ścieżka "główna" to `~/.x9bus/"x"`', voice=None, speed=None,
                 tts_vendor=None, reply_to=None)
             with patch.object(DEMUX, "reply_delivery_envelope", return_value=(root / "bus.jsonl", None)), \
                  patch.object(DEMUX, "voice_profile", return_value={"voice": "leo", "speed": 1.0}), \
@@ -68,7 +68,7 @@ class TypographicQuotesTests(unittest.TestCase):
                  patch.object(DEMUX, "speak_published_reply", return_value=0):
                 self.assertEqual(DEMUX.say_reply(args), 0)
             self.assertEqual(publish.call_args.args[1]["text"],
-                             'Ścieżka „główna” to `~/.codescribe/"x"`')
+                             'Ścieżka „główna” to `~/.x9bus/"x"`')
 
 
 if __name__ == "__main__":

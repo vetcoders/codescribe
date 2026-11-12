@@ -15,10 +15,10 @@ make install-bus
 ```
 
 The installer ships the plugin with the helpers into
-`~/.codescribe/agent-bridge/runtime/plugins`. In a shell:
+`~/.x9bus/agent-bridge/runtime/plugins`. In a shell:
 
 ```sh
-omp plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins
+omp plugin marketplace add ~/.x9bus/agent-bridge/runtime/plugins
 omp plugin install x9bus@x9bus
 ```
 

@@ -10,7 +10,7 @@ Usage:
 Environment:
   BENCH_STT_FIXTURES   repo|historical (default: repo)
   BENCH_STT_LIMIT      fixture limit for historical corpus (default: 10)
-  BENCH_STT_OUT        output directory under ~/.codescribe (default: timestamped report dir)
+  BENCH_STT_OUT        output directory under ~/.x9bus (default: timestamped report dir)
   BENCH_STT_LANGUAGE   Whisper language code (default: pl)
   Whisper model discovery follows the production resolver, including supported
   Hugging Face cache snapshots.
@@ -39,7 +39,7 @@ fixture_limit="${BENCH_STT_LIMIT:-10}"
 language="${BENCH_STT_LANGUAGE:-pl}"
 list_fixtures=false
 run_id="$(date '+%Y%m%d-%H%M%S')-$$"
-out_dir="${BENCH_STT_OUT:-$home_dir/.codescribe/reports/bench-stt-baseline-$run_id}"
+out_dir="${BENCH_STT_OUT:-$home_dir/.x9bus/reports/bench-stt-baseline-$run_id}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -91,14 +91,14 @@ case "$fixture_limit" in
 esac
 
 if [[ -z "$home_dir" ]]; then
-  printf 'HOME is not set; cannot locate ~/.codescribe.\n' >&2
+  printf 'HOME is not set; cannot locate ~/.x9bus.\n' >&2
   exit 2
 fi
 
 case "$out_dir" in
-  "$home_dir/.codescribe"/*) ;;
+  "$home_dir/.x9bus"/*) ;;
   *)
-    printf 'Output dir must stay under ~/.codescribe: %s\n' "$out_dir" >&2
+    printf 'Output dir must stay under ~/.x9bus: %s\n' "$out_dir" >&2
     exit 2
     ;;
 esac
@@ -190,7 +190,7 @@ write_honest_report() {
 }
 
 load_env_file() {
-  local env_file="$home_dir/.codescribe/.env"
+  local env_file="$home_dir/.x9bus/.env"
   local line key value
   if [[ -r "$env_file" ]]; then
     while IFS= read -r line || [[ -n "$line" ]]; do
@@ -208,7 +208,7 @@ load_env_file() {
         value="${value:1:${#value}-2}"
       fi
       # Explicit harness pins win over the operator dotenv. A benchmark must
-      # not silently switch lanes because ~/.codescribe/.env was edited.
+      # not silently switch lanes because ~/.x9bus/.env was edited.
       if [[ -z "${!key+x}" ]]; then
         export "$key=$value"
       fi
@@ -217,7 +217,7 @@ load_env_file() {
 }
 
 select_from_benchmark_report() {
-  local report_json="$home_dir/.codescribe/reports/benchmark_candle_20260211/report.json"
+  local report_json="$home_dir/.x9bus/reports/benchmark_candle_20260211/report.json"
   [[ -f "$report_json" ]] || return 0
   python3 - "$report_json" "$fixture_limit" > "$selected_tsv" <<'PY'
 import json
@@ -253,8 +253,8 @@ select_historical_pairs() {
   : > "$all_tsv"
   local dir wav ref id
   for dir in \
-    "$home_dir/.codescribe/transcriptions/2026-02-11" \
-    "$home_dir/.codescribe/transcriptions/2026-01-17"; do
+    "$home_dir/.x9bus/transcriptions/2026-02-11" \
+    "$home_dir/.x9bus/transcriptions/2026-01-17"; do
     [[ -d "$dir" ]] || continue
     for wav in "$dir"/*.wav; do
       [[ -f "$wav" ]] || continue

@@ -30,7 +30,7 @@ final class OverlayLocalHoldTests: XCTestCase {
   /// return as composer pills and newer typing stays in front.
   func testEditReturnsTheFrozenProseAndAttachmentsAsOneDraft() throws {
     let configDirectory = CodescribeConfig().configDir()
-    guard configDirectory != NSHomeDirectory() + "/.codescribe" else {
+    guard configDirectory != NSHomeDirectory() + "/.x9bus" else {
       throw XCTSkip("needs an isolated CODESCRIBE_DATA_DIR, as make test-swift provides")
     }
     let store = ConversationAttachmentPointer.configDirectory
@@ -441,7 +441,7 @@ final class OverlayLocalHoldTests: XCTestCase {
 
   func testRefusedHeldSendInDraftSyncReturnsAttachmentsOnlyToFailedPeer() async throws {
     let configDirectory = CodescribeConfig().configDir()
-    guard configDirectory != NSHomeDirectory() + "/.codescribe" else {
+    guard configDirectory != NSHomeDirectory() + "/.x9bus" else {
       throw XCTSkip("needs an isolated CODESCRIBE_DATA_DIR, as make test-swift provides")
     }
     let store = ConversationAttachmentPointer.configDirectory

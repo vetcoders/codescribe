@@ -582,17 +582,17 @@ shows the same in every language until it moves to a format style.
 English is the source language, so these were replaced with English. The
 Polish is recorded here for the Polish Handbook.
 
-| Where                                        | Polish original                          | English now                          |
-| -------------------------------------------- | ---------------------------------------- | ------------------------------------ |
-| Composer palette, model picker title         | `Wybierz model asystenta`                | `Choose the assistant model`         |
-| Composer palette, grants title               | `Narzędzia z „zawsze zezwalaj”`          | `Tools with “always allow”`          |
-| Composer palette, grants read failure        | `Nie udało się odczytać uprawnień`       | `Couldn't read tool grants`          |
-| Composer palette, grants read failure detail | `sprawdź ~/.codescribe/tool_grants.json` | `Check %@` (the path is an argument) |
-| Composer palette, grant row                  | `nadane … · wybierz, aby cofnąć`         | `granted %@ · select to revoke`      |
-| Agent chat, palette failure                  | `Nie udało się zastosować „…”: …`        | `Couldn't apply “%@”: %@`            |
-| Composer, empty palette                      | `Brak pozycji`                           | `No matches`                         |
-| Composer, active entry marker                | `aktywny`                                | `active`                             |
-| Settings search                              | `mikrofon`, `słownik`                    | unchanged (§3)                       |
+| Where                                        | Polish original                     | English now                          |
+| -------------------------------------------- | ----------------------------------- | ------------------------------------ |
+| Composer palette, model picker title         | `Wybierz model asystenta`           | `Choose the assistant model`         |
+| Composer palette, grants title               | `Narzędzia z „zawsze zezwalaj”`     | `Tools with “always allow”`          |
+| Composer palette, grants read failure        | `Nie udało się odczytać uprawnień`  | `Couldn't read tool grants`          |
+| Composer palette, grants read failure detail | `sprawdź ~/.x9bus/tool_grants.json` | `Check %@` (the path is an argument) |
+| Composer palette, grant row                  | `nadane … · wybierz, aby cofnąć`    | `granted %@ · select to revoke`      |
+| Agent chat, palette failure                  | `Nie udało się zastosować „…”: …`   | `Couldn't apply “%@”: %@`            |
+| Composer, empty palette                      | `Brak pozycji`                      | `No matches`                         |
+| Composer, active entry marker                | `aktywny`                           | `active`                             |
+| Settings search                              | `mikrofon`, `słownik`               | unchanged (§3)                       |
 
 ---
 

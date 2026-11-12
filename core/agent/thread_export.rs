@@ -1,7 +1,7 @@
 //! Render a persisted agent `Thread` to a Markdown transcript.
 //!
 //! Pure formatting — no filesystem. The bridge (`bridge/src/threads.rs`) owns
-//! saving the returned string under `~/.codescribe/transcriptions/YYYY-MM-DD/`.
+//! saving the returned string under `~/.x9bus/transcriptions/YYYY-MM-DD/`.
 //! The shape mirrors the legacy voice-chat `chat_markdown_from_messages`
 //! (`app/ui/voice_chat/api/export.rs`, removed in 37efe51): a thread heading,
 //! export metadata, then one `## Role · timestamp` section per turn.

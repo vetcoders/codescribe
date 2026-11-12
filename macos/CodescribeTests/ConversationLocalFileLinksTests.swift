@@ -29,12 +29,12 @@ final class ConversationLocalFileLinksTests: XCTestCase {
   }
 
   func testInlineCodePathsWithSpacesAndHomeAreOpenable() throws {
-    let text = render("`/tmp/My Report (final).md:8` oraz `~/.codescribe/attachments/obraz.png`")
+    let text = render("`/tmp/My Report (final).md:8` oraz `~/.x9bus/attachments/obraz.png`")
     let found = links(text)
     XCTAssertEqual(found.count, 2)
     XCTAssertEqual(found[0].0, "/tmp/My Report (final).md:8")
     XCTAssertEqual(found[0].1.path, "/tmp/My Report (final).md")
-    XCTAssertEqual(found[1].1.path, NSHomeDirectory() + "/.codescribe/attachments/obraz.png")
+    XCTAssertEqual(found[1].1.path, NSHomeDirectory() + "/.x9bus/attachments/obraz.png")
   }
 
   func testMarkdownLocalDestinationsResolveSpacesAndLineSuffix() throws {

@@ -82,7 +82,7 @@ bad version. Clients that already installed `vX.Y.Z` need a release with a
 
 If the defect in `vX.Y.Z` aborts on launch before Sparkle's updater initializes:
 
-1. User data (`~/.codescribe/config/settings.json`, `~/.codescribe/agent-bridge/`,
+1. User data (`~/.x9bus/config/settings.json`, `~/.x9bus/agent-bridge/`,
    history, and custom lexicon) and macOS Keychain credentials live outside
    `/Applications/X9Bus.app` and remain intact across bundle replacement.
 2. Direct affected users to download `Codescribe_vX.Y.(Z+1).dmg` (or

@@ -12,10 +12,10 @@ make install-bus
 ```
 
 The installer ships the plugin with the helpers into
-`~/.codescribe/agent-bridge/runtime/plugins`. In Claude Code:
+`~/.x9bus/agent-bridge/runtime/plugins`. In Claude Code:
 
 ```text
-/plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins
+/plugin marketplace add ~/.x9bus/agent-bridge/runtime/plugins
 /plugin install x9bus@x9bus
 /x9bus roman 3
 ```
@@ -64,7 +64,7 @@ hooks:
   command, never wakes the model: the hook exits 1, so Claude Code shows the
   helper's last stderr and `X9Bus: wake helper failed (exit N)` as a hook
   error, and appends `TIMESTAMP FLAG exit N: LAST_STDERR_LINE` to
-  `~/.codescribe/agent-bridge/runtime/hook-failures.log`. The `PostToolUse` probe
+  `~/.x9bus/agent-bridge/runtime/hook-failures.log`. The `PostToolUse` probe
   stays exit 0 and writes the same receipt. An empty mailbox and a dead helper no
   longer look alike.
 - The agent reads with `codescribe_read`, ACKs the exact `read_delivery_ids`,

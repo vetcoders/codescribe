@@ -255,7 +255,7 @@ hook, not a running process's stdout. An infinite `--watch --bell` cannot wake
 an idle Claude Code conversation; its `Monitor` is bounded to at most 30 minutes.
 
 Prefer the X9Bus plugin: install its payload marketplace once with
-`/plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins`, then
+`/plugin marketplace add ~/.x9bus/agent-bridge/runtime/plugins`, then
 `/plugin install x9bus@x9bus`. When `codescribe_*` tools are present,
 follow the plugin's `x9bus:x9bus` skill, using the real hook identity.
 It connects, reads, ACKs and replies without a second terminal listener.

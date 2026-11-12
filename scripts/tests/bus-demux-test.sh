@@ -996,7 +996,7 @@ assert [row["coverage"] for row in flushed] == ["refused"], flushed
 assert "closing_decision" not in flushed[0], flushed
 PY
 
-# A take's audio is its own ~/.codescribe/sessions/<session_id>.wav
+# A take's audio is its own ~/.x9bus/sessions/<session_id>.wav
 # (or $CODESCRIBE_DATA_DIR/sessions/...). last_session.wav is never the id.
 WAV_HOME="$WORKDIR/codescribe-home"
 mkdir -p "$WAV_HOME/sessions"

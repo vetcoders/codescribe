@@ -62,7 +62,7 @@ fn test_moshiko_config() {
 
     // Check paths point to expected locations
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let expected_model = PathBuf::from(&home).join(".codescribe/models/moshiko-q8/model.q8.gguf");
+    let expected_model = PathBuf::from(&home).join(".x9bus/models/moshiko-q8/model.q8.gguf");
     assert_eq!(config.model_path, expected_model);
 }
 
@@ -73,7 +73,7 @@ fn test_moshika_config() {
     assert_eq!(config.voice, "moshika");
 
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let expected_model = PathBuf::from(&home).join(".codescribe/models/moshika-q8/model.q8.gguf");
+    let expected_model = PathBuf::from(&home).join(".x9bus/models/moshika-q8/model.q8.gguf");
     assert_eq!(config.model_path, expected_model);
 }
 
@@ -94,7 +94,7 @@ fn test_full_conversation() {
 
     if !moshi_available() {
         eprintln!("Moshi models not found, skipping test");
-        eprintln!("Expected model at ~/.codescribe/models/moshiko-q8/model.q8.gguf");
+        eprintln!("Expected model at ~/.x9bus/models/moshiko-q8/model.q8.gguf");
         return;
     }
 

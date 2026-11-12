@@ -171,7 +171,7 @@ fn closing_quote(text: &str, from: usize, quote: char) -> Option<usize> {
 
 /// Rewrite spoken forms of the brand to [`BRAND`]. All-lowercase
 /// `codescribe` and any form glued to a path, identifier or address stay as
-/// written: `~/.codescribe/takes` and `codescribe.transcript.v1` are names,
+/// written: `~/.x9bus/takes` and `codescribe.transcript.v1` are names,
 /// not speech. Code in backticks or fences and straight-quoted literals
 /// (`printf '%s' 'CodeScript'`, JSON `"CodeScript"`) are data and stay too;
 /// writer's quotes („…”) are prose and are normalised. Lone "code", "script"
@@ -557,7 +557,7 @@ mod tests {
             "ten skrypt i ten script",
             "kod skryptu jest długi",
             "napisz code, potem scribe",
-            "zajrzyj do ~/.codescribe/takes",
+            "zajrzyj do ~/.x9bus/takes",
             "schema codescribe.transcript.v1",
             "plik codescribe-ffi i code_script.py",
             "codescribe z małej litery",

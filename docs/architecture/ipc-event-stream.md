@@ -34,7 +34,7 @@ Legacy runtime paths are intentionally unsupported:
 
 ## Transport
 
-- Socket: Unix domain socket at `~/.codescribe/ipc/codescribe.sock`
+- Socket: Unix domain socket at `~/.x9bus/ipc/codescribe.sock`
 - Framing: NDJSON (`\n`-delimited JSON objects)
 - Subscription lifecycle:
 

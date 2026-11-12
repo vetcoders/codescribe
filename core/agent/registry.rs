@@ -776,18 +776,14 @@ mod tests {
         // Secret-bearing path escalates to an approval card with the path on it.
         match registry.decide(
             "read_file",
-            &json!({ "path": "/Users/op/.codescribe/.env" }),
+            &json!({ "path": "/Users/op/.x9bus/.env" }),
             "call",
             "session",
             "thread",
         ) {
             ToolDecision::RequireApproval(request) => {
-                assert!(request.summary.contains("/Users/op/.codescribe/.env"));
-                assert!(
-                    request
-                        .paths
-                        .contains(&"/Users/op/.codescribe/.env".to_string())
-                );
+                assert!(request.summary.contains("/Users/op/.x9bus/.env"));
+                assert!(request.paths.contains(&"/Users/op/.x9bus/.env".to_string()));
             }
             other => panic!("expected approval card, got {other:?}"),
         }
@@ -801,7 +797,7 @@ mod tests {
         assert!(matches!(
             registry.decide(
                 "read_file",
-                &json!({ "path": "/Users/op/.codescribe/mcp.json" }),
+                &json!({ "path": "/Users/op/.x9bus/mcp.json" }),
                 "call",
                 "session",
                 "thread",

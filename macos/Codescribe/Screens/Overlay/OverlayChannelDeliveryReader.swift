@@ -175,7 +175,7 @@ actor OverlayChannelDeliveryReader {
     {
       return URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
     }
-    return home.appendingPathComponent(".codescribe/agent-bridge", isDirectory: true)
+    return home.appendingPathComponent(".x9bus/agent-bridge", isDirectory: true)
   }
 
   func read() throws -> [OverlayChannelDelivery] { try readSnapshot().deliveries }

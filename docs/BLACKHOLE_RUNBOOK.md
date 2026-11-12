@@ -157,7 +157,7 @@ must pass the preflight above before using that attempt to bisect app builds.
 The earlier normalized player and raw afplay runs are different experimental
 conditions and must not be pooled.
 
-Private original regression filenames under `~/.codescribe/sessions/` on Dragon:
+Private original regression filenames under `~/.x9bus/sessions/` on Dragon:
 
 - `agent-channel-3-749e7099-1dd6-4557-a612-a1679473f7e4.wav` — about 25 s.
 - `agent-channel-0-c05faaa9-294e-4413-a01c-340a8460ba33.wav` — about 42 s.

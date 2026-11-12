@@ -25,7 +25,7 @@ def runtime():
         raise ValueError("X9Bus server package is incomplete or incompatible")
     # Paths are derived locally. Tool arguments cannot select executables,
     # helper versions, bridge roots, environment variables or another scope.
-    root = Path(os.environ.get("CODESCRIBE_AGENT_BRIDGE_HOME", str(Path.home() / ".codescribe/agent-bridge"))).expanduser().resolve()
+    root = Path(os.environ.get("CODESCRIBE_AGENT_BRIDGE_HOME", str(Path.home() / ".x9bus/agent-bridge"))).expanduser().resolve()
     installed = root / "runtime" / "bin"
     for entry in manifest["files"]:
         name = entry["path"]

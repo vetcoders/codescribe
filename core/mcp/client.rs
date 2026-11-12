@@ -10,7 +10,7 @@
 //!
 //! - [`McpClient`] — the call surface: [`McpClient::probe`],
 //!   [`McpClient::list_tools`], [`McpClient::call_tool`]
-//! - [`McpConfigFile`] / [`McpServerConfig`] — `~/.codescribe/mcp.json` shape
+//! - [`McpConfigFile`] / [`McpServerConfig`] — `~/.x9bus/mcp.json` shape
 //! - [`McpProbe`] — handshake identity + live tool list from one exchange
 
 use std::collections::HashMap;

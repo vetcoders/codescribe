@@ -110,7 +110,7 @@ fn committed_projection_from_events(events: &[EngineEvent]) -> String {
 ///
 /// Layer 1 is the ONLY producer of `ReplaceRange { source: TailPatch }`, so the
 /// event stream is a witness for which lane ran. Reading the environment
-/// instead would be unsound: the core injects `~/.codescribe/.env` into the
+/// instead would be unsound: the core injects `~/.x9bus/.env` into the
 /// process env on the first `Config::load()`, which can land *after* the
 /// session has already read the flag.
 fn measured_tail_patch_count(events: &[EngineEvent]) -> usize {
@@ -132,7 +132,7 @@ fn measured_tail_patch_count(events: &[EngineEvent]) -> usize {
 /// the run actually exercised.
 ///
 /// Before the key was promoted to settings.json,
-/// `Config::inject_file_env_for_runtime` copied it out of `~/.codescribe/.env`.
+/// `Config::inject_file_env_for_runtime` copied it out of `~/.x9bus/.env`.
 /// An operator who switched daily dictation to `phase1` therefore armed Layer 1
 /// inside a target whose entire purpose is
 /// to score Layer 0 against an Apple-fidelity reference — and Layer 1 is
@@ -483,13 +483,13 @@ fn delivery_from_stream_and_final(stream: &str, final_text: &str) -> (&'static s
 
 /// Private STT fixtures live OUTSIDE the repo (real operator speech —
 /// deprivatized twice). Resolution: `CODESCRIBE_DATA_ASSETS` →
-/// `~/.codescribe/data_assets` → the gitignored in-repo drop dir.
+/// `~/.x9bus/data_assets` → the gitignored in-repo drop dir.
 fn data_assets_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CODESCRIBE_DATA_ASSETS") {
         return PathBuf::from(dir);
     }
     if let Ok(home) = std::env::var("HOME") {
-        let local = PathBuf::from(home).join(".codescribe/data_assets");
+        let local = PathBuf::from(home).join(".x9bus/data_assets");
         if local.is_dir() {
             return local;
         }
@@ -974,7 +974,7 @@ fn data_assets_wav_fixtures_exist() {
         // Clean public checkout: private fixtures are local-only by design.
         eprintln!(
             "Skipping: no local STT fixtures (set CODESCRIBE_DATA_ASSETS or \
-             populate ~/.codescribe/data_assets — see tests/assets/data_assets/README.md)"
+             populate ~/.x9bus/data_assets — see tests/assets/data_assets/README.md)"
         );
         return;
     }
@@ -1891,7 +1891,7 @@ fn apple_reference_is_a_ruler_not_the_truth() {
         // own speech and never enter the repo).
         eprintln!(
             "ruler-vs-truth: NO NUMBER — fixtures absent beside {} \
-             (private assets: CODESCRIBE_DATA_ASSETS or ~/.codescribe/data_assets)",
+             (private assets: CODESCRIBE_DATA_ASSETS or ~/.x9bus/data_assets)",
             clip.display()
         );
         return;
@@ -1979,7 +1979,7 @@ async fn e2e_apple_live_parity() {
         .expect("parity run requires AUDIO_INPUT_DEVICE (the loopback device name)");
 
     // Snapshot the requested lane BEFORE the capture path can run
-    // `Config::load()`: the first load injects ~/.codescribe/.env into the
+    // `Config::load()`: the first load injects ~/.x9bus/.env into the
     // process environment, so reading this afterwards would report a leak as if
     // it were the request. See `measured_lane_matches_request`.
     let requested_lane = match std::env::var("CODESCRIBE_ASR_MODE").as_deref() {
@@ -2064,7 +2064,7 @@ async fn e2e_apple_live_parity() {
     //
     // The obvious-looking alternative — gate the layered lane on
     // `accuracy-vs-human` instead — is rejected deliberately: that reference is
-    // a PRIVATE fixture (`~/.codescribe/data_assets`, never in the repo), so
+    // a PRIVATE fixture (`~/.x9bus/data_assets`, never in the repo), so
     // such a gate would evaporate silently on any tree without the operator's
     // corpus. A gate that disappears when its input is missing is the exact
     // failure this test already survived once. Accuracy stays informational
@@ -2160,7 +2160,7 @@ async fn e2e_apple_live_parity() {
     // night of the recording (machine-local evidence; absent elsewhere).
     if let Some(home) = std::env::var_os("HOME") {
         let that_night = Path::new(&home)
-            .join(".codescribe/transcriptions/2026-07-25/015148_zrobic-teraz-zrobic_raw.txt");
+            .join(".x9bus/transcriptions/2026-07-25/015148_zrobic-teraz-zrobic_raw.txt");
         if let Ok(before) = std::fs::read_to_string(&that_night) {
             eprintln!(
                 "── that night (015148, {} chars from 417s of speech) ──\n{}\n── end ──",

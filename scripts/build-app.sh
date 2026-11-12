@@ -225,7 +225,7 @@ if [[ "$CS_DEVELOPER_SURFACE" == "1" || "${CODESCRIBE_INSTALL_LANE:-0}" == "1" ]
      && -f "$CODESCRIBE_LICENSE_PUBLIC_KEY_FILE" ]]; then
     CODESCRIBE_LICENSE_PUBLIC_KEY_HEX="$(tr -d '[:space:]' <"$CODESCRIBE_LICENSE_PUBLIC_KEY_FILE" || true)"
   fi
-  for key_dir in "$HOME/.codescribe/config/dev/keys" "$HOME/.vibecrafted/secrets/codescribe"; do
+  for key_dir in "$HOME/.x9bus/config/dev/keys" "$HOME/.vibecrafted/secrets/codescribe"; do
     if [[ -z "${SPARKLE_ED_PUBLIC_KEY:-}" && -f "$key_dir/sparkle-public.b64" ]]; then
       SPARKLE_ED_PUBLIC_KEY="$(tr -d '[:space:]' <"$key_dir/sparkle-public.b64" || true)"
     fi
@@ -303,7 +303,7 @@ resolve_embedder_source() {
   [[ -n "${HF_HUB_CACHE:-}" ]] && cache_roots+=("$HF_HUB_CACHE")
   [[ -n "${HF_HOME:-}" ]] && cache_roots+=("$HF_HOME/hub")
   cache_roots+=("$HOME/.cache/huggingface/hub")
-  cache_roots+=("$HOME/.codescribe/embeddings" "$HOME/.codescribe/embeddings/hub")
+  cache_roots+=("$HOME/.x9bus/embeddings" "$HOME/.x9bus/embeddings/hub")
 
   local cache snapshot
   for cache in "${cache_roots[@]}"; do
@@ -609,7 +609,7 @@ fi
 # Never ship the builder's ASR mode: launch repair would seed it as an explicit
 # user choice and could make first-run setup wait for an unchosen Whisper model.
 # The app owns merging the endpoint into settings.json at launch, with a backup.
-python3 - "$APP/Contents/Resources/operator-pack/settings.json" "${CODESCRIBE_VOICE_LAB_SRC:-$REPO_ROOT/../voice-lab}" "$HOME/.codescribe/src/voice-lab" <<'PY_PACK'
+python3 - "$APP/Contents/Resources/operator-pack/settings.json" "${CODESCRIBE_VOICE_LAB_SRC:-$REPO_ROOT/../voice-lab}" "$HOME/.x9bus/src/voice-lab" <<'PY_PACK'
 import json
 import sys
 from pathlib import Path

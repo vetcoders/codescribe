@@ -176,7 +176,7 @@ pub fn active_names() -> Vec<String> {
 }
 
 /// Runtime agent-bridge home: `CODESCRIBE_AGENT_BRIDGE_HOME`, otherwise
-/// `~/.codescribe/agent-bridge`. The audience binding file sits here, beside
+/// `~/.x9bus/agent-bridge`. The audience binding file sits here, beside
 /// the leases the Bus followers already use. Test builds default under the
 /// per-process temporary config root instead, so tests never observe the
 /// account's real bridge leases.
@@ -194,8 +194,8 @@ pub fn bridge_home() -> PathBuf {
     #[cfg(not(any(test, feature = "test-isolation")))]
     {
         BaseDirs::new()
-            .map(|dirs| dirs.home_dir().join(".codescribe/agent-bridge"))
-            .unwrap_or_else(|| PathBuf::from(".codescribe/agent-bridge"))
+            .map(|dirs| dirs.home_dir().join(".x9bus/agent-bridge"))
+            .unwrap_or_else(|| PathBuf::from(".x9bus/agent-bridge"))
     }
 }
 

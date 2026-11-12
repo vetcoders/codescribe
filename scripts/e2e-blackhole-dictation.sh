@@ -26,7 +26,7 @@
 #
 # The fixture argument may be a bare basename, a repo-relative path, or an
 # absolute path: it is resolved through the documented three-tier order
-# (CODESCRIBE_DATA_ASSETS → ~/.codescribe/data_assets → the gitignored in-repo
+# (CODESCRIBE_DATA_ASSETS → ~/.x9bus/data_assets → the gitignored in-repo
 # drop dir). See scripts/lib/data-assets.sh.
 #
 # Requires: BlackHole 2ch installed (brew install --cask blackhole-2ch) and

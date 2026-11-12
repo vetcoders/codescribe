@@ -165,7 +165,7 @@ canary_appcast_feed_live() {
 # that is the leak reopening, not the old wound.
 # ---------------------------------------------------------------------------
 canary_store_purity() {
-    local store="$HOME/.codescribe/quality/corrections.jsonl"
+    local store="$HOME/.x9bus/quality/corrections.jsonl"
     # 2026-08-09T15:00:00Z, epoch ms — after d2dec16a (test-suite leak fix) landed.
     local fix_epoch_ms=1786287600000
     if [[ ! -f "$store" ]]; then

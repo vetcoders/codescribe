@@ -13,7 +13,7 @@ make install-bus
 In ordinary Junie, register and install through its native extension manager:
 
 ```text
-/extensions marketplace add ~/.codescribe/agent-bridge/runtime/plugins
+/extensions marketplace add ~/.x9bus/agent-bridge/runtime/plugins
 /extensions install x9bus
 /x9bus junie 6
 ```
@@ -182,7 +182,7 @@ agent does not advertise `loadSession`, resume refuses instead of creating a
 replacement identity. A plugin slot with a different saved session also refuses.
 
 Connection and execution records are under
-`~/.codescribe/agent-bridge/plugins/junie/<slot>/`. The slot hashes the absolute
+`~/.x9bus/agent-bridge/plugins/junie/<slot>/`. The slot hashes the absolute
 project path, name and channel. A receipt in `deliveries/<delivery_id>.json`
 records submission, completion and answer independently of the bus ACK. An
 interrupted or incomplete execution is never automatically submitted again:

@@ -49,7 +49,7 @@ fn preserved_capture_silero_ingress_keeps_long_speech() {
         std::env::var("HOME")
             .ok()
             .map(std::path::PathBuf::from)
-            .filter(|h| h.join(".codescribe/data_assets/silero-regression").is_dir())
+            .filter(|h| h.join(".x9bus/data_assets/silero-regression").is_dir())
             .or_else(|| {
                 std::env::var("CARGO_HOME").ok().and_then(|c| {
                     std::path::PathBuf::from(c)
@@ -58,7 +58,7 @@ fn preserved_capture_silero_ingress_keeps_long_speech() {
                 })
             })
             .expect("operator home")
-            .join(".codescribe/data_assets/silero-regression")
+            .join(".x9bus/data_assets/silero-regression")
     };
     if !fixtures.join("long.wav").is_file() {
         // Operator-local corpus acceptance: the hosted runner carries neither

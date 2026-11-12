@@ -2,7 +2,7 @@
 //!
 //! Every prompt has two truths — a built-in default compiled in via
 //! `include_str!`, and an optional operator override under
-//! `~/.codescribe/prompts/`. Reads resolve override-then-default and never
+//! `~/.x9bus/prompts/`. Reads resolve override-then-default and never
 //! materialize a file, so an untouched install keeps following the built-in
 //! as it evolves.
 //!
@@ -38,7 +38,7 @@ pub const DEFAULT_FORMATTING_PROMPT: &str = include_str!("../prompts/formatting.
 pub const DEFAULT_SMART_FORMATTING_PROMPT: &str = include_str!("../prompts/formatting-smart.txt");
 
 // Formatting-ladder prompts live as real files in `core/prompts/` — the same
-// content operators receive in `~/.codescribe/prompts/` and may override there.
+// content operators receive in `~/.x9bus/prompts/` and may override there.
 // `include_str!` keeps the compiled default and the repo file mechanically identical.
 /// Built-in prompt for [`FormattingPolicy::Max`] — the most permissive rung.
 ///

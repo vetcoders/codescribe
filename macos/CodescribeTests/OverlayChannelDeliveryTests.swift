@@ -502,8 +502,8 @@ final class OverlayChannelDeliveryTests: XCTestCase {
     state.applyConversationSnapshot(
       .init(deliveries: [], conversations: [receiving], activeCaptureAttachmentSessions: []))
     let root = ConversationAttachmentPointer.configDirectory
-    XCTAssertNotEqual(root.path, NSHomeDirectory() + "/.codescribe")
-    guard root.path != NSHomeDirectory() + "/.codescribe" else { return }
+    XCTAssertNotEqual(root.path, NSHomeDirectory() + "/.x9bus")
+    guard root.path != NSHomeDirectory() + "/.x9bus" else { return }
     let file = root.appendingPathComponent("attachments/refused.png")
     try FileManager.default.createDirectory(
       at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -644,8 +644,8 @@ final class OverlayChannelDeliveryTests: XCTestCase {
     state.applyConversationSnapshot(.init(deliveries: [], conversations: [conversation]))
     state.conversationDrafts[conversation.id] = "Keep this text"
     let root = ConversationAttachmentPointer.configDirectory
-    XCTAssertNotEqual(root.path, NSHomeDirectory() + "/.codescribe")
-    guard root.path != NSHomeDirectory() + "/.codescribe" else { return }
+    XCTAssertNotEqual(root.path, NSHomeDirectory() + "/.x9bus")
+    guard root.path != NSHomeDirectory() + "/.x9bus" else { return }
     let file = root.appendingPathComponent("assets/recovered.png")
     try FileManager.default.createDirectory(
       at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -1305,7 +1305,7 @@ final class OverlayChannelDeliveryTests: XCTestCase {
     let fixture = try Fixture()
     defer { fixture.remove() }
     var projection = OverlayChannelDelivery.Bus()
-    let path = "/Users/tester/.codescribe/assets/inline_0549d6ff.png"
+    let path = "/Users/tester/.x9bus/assets/inline_0549d6ff.png"
     let text =
       "Dodaj do listy\n[attachment] w prozie zostaje, to tekst Foundera\n"
       + "[attachment] inline_0549d6ff.png (image/png, 31113 bytes): \(path)"
@@ -2019,7 +2019,7 @@ final class OverlayChannelDeliveryTests: XCTestCase {
   /// bridge drew a second overlay with the real conversations during a take.
   func testTestHostNeverResolvesTheLiveRuntime() throws {
     let live = FileManager.default.homeDirectoryForCurrentUser
-      .appendingPathComponent(".codescribe", isDirectory: true).standardizedFileURL.path
+      .appendingPathComponent(".x9bus", isDirectory: true).standardizedFileURL.path
     let environment = ProcessInfo.processInfo.environment
     let bridge = try XCTUnwrap(environment[QualityCaptureHost.agentBridgeHomeVariable])
     let data = try XCTUnwrap(environment[QualityCaptureHost.dataDirectoryVariable])

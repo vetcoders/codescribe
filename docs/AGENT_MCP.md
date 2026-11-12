@@ -253,7 +253,7 @@ Move such a connection to a scope with `state_dir` — compare both with
 carries this generation.
 
 Point the connector at the stable managed path,
-`~/.codescribe/agent-bridge/runtime/bin/bus-mcp-runtime.py`, and start it with
+`~/.x9bus/agent-bridge/runtime/bin/bus-mcp-runtime.py`, and start it with
 `python3 -E` so host `PYTHONHOME` and `PYTHONPATH` cannot reach it.
 
 `Mailbox.api_version = 1` is the shared contract between this surface and the

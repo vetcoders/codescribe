@@ -14,10 +14,10 @@ are separate network operations.
 | Data        | Local storage                                                           | Optional outgoing use                                              |
 | ----------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Audio       | Takes, session WAVs, daily archive                                      | Cloud transcription when enabled                                   |
-| Transcripts | `~/.codescribe/transcriptions/` and conversation history                | Formatting, agent requests, or speech synthesis when used          |
+| Transcripts | `~/.x9bus/transcriptions/` and conversation history                     | Formatting, agent requests, or speech synthesis when used          |
 | Settings    | `settings.json` and optional `.env`                                     | Configured services use the corresponding endpoint and credentials |
 | API keys    | macOS Keychain; explicit environment/config imports may contain secrets | Provider authentication                                            |
-| Prompts     | `~/.codescribe/prompts/`                                                | Included in configured AI requests                                 |
+| Prompts     | `~/.x9bus/prompts/`                                                     | Included in configured AI requests                                 |
 
 ## Configured services
 
@@ -48,7 +48,7 @@ but does not disable update checks or other independently configured services.
 | Screen Recording   | Screenshots when used as context                      |
 
 Agent file access follows the configured workspace and tool permissions. Do not
-describe the product as unable to read outside `~/.codescribe/`: explicitly
+describe the product as unable to read outside `~/.x9bus/`: explicitly
 attached files and agent tools can address other locations.
 
 ## Audio retention
@@ -58,9 +58,9 @@ recognition, formatting, seal, or delivery failed. Settings > Audio > Audio
 retention offers **Forever / 30 days / 7 days / 24h / Off**. Missing or unknown
 settings preserve audio (Forever).
 
-Full WAVs live under `~/.codescribe/takes/`, session WAVs under
-`~/.codescribe/sessions/`, and daily audio under
-`~/.codescribe/transcriptions/YYYY-MM-DD/`. Finite retention expires eligible
+Full WAVs live under `~/.x9bus/takes/`, session WAVs under
+`~/.x9bus/sessions/`, and daily audio under
+`~/.x9bus/transcriptions/YYYY-MM-DD/`. Finite retention expires eligible
 completed owned audio across these locations. Active captures, processing/read
 leases, and protected retry evidence are preserved. A take keeps the choice it
 started with; Off applies to new takes and does not purge existing recordings.

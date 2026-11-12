@@ -2010,9 +2010,9 @@ fn operator_configuration_fingerprints() -> Result<Vec<FileFingerprint>> {
     let mut fingerprints = [
         (
             "settings_json",
-            home.join("Library/Application Support/Codescribe/settings.json"),
+            home.join("Library/Application Support/X9Bus/settings.json"),
         ),
-        ("dotenv", home.join(".codescribe/.env")),
+        ("dotenv", home.join(".x9bus/.env")),
     ]
     .into_iter()
     .map(|(label, path)| fingerprint_file(label, &path))

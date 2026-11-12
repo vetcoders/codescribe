@@ -4,9 +4,9 @@ use codescribe_core::pipeline::contracts::FileTranscriptionOptions;
 use std::path::PathBuf;
 
 fn main() -> Result<()> {
-    // Model path: ~/.codescribe/models/ (unified standard)
+    // Model path: ~/.x9bus/models/ (unified standard)
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let model = PathBuf::from(&home).join(".codescribe/models/whisper-large-v3-turbo");
+    let model = PathBuf::from(&home).join(".x9bus/models/whisper-large-v3-turbo");
     println!("Loading model...");
     let mut engine = LocalWhisperEngine::new(&model)?;
     println!("Model loaded.\n");

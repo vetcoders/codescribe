@@ -129,7 +129,7 @@ x9say "Build gotowy. Czeka na decyzję o wydaniu." \
 ```
 
 - `--name` defaults to the name on this session's lease. Voice and speed come
-  from that name's profile in `~/.codescribe/agent-bridge/voices.json`;
+  from that name's profile in `~/.x9bus/agent-bridge/voices.json`;
   `--voice` / `--speed` override a single reply. A profile is stored by
   `--attach --voice` (see [Attach](attach.md)).
 - `--provider claude-code` may omit `--session`; the helper reads
@@ -139,7 +139,7 @@ x9say "Build gotowy. Czeka na decyzję o wydaniu." \
   configuration in order to speak.
 
 Synthesis can run in parallel. Playback shares one exclusive lock at
-`~/.codescribe/agent-bridge/runtime/playback.lock` (under the selected bridge
+`~/.x9bus/agent-bridge/runtime/playback.lock` (under the selected bridge
 home when overridden). Replies play in lock acquisition order. The wait is
 bounded to 120 seconds; timeout leaves a text-only bus reply with
 `spoken: false` and `reason: playback_busy`. Immediately after acquiring the

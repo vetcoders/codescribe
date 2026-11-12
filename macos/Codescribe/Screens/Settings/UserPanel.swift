@@ -259,7 +259,7 @@ struct UserPanel: View {
         .padding(.top, SettingsScale.sectionGap)
       VStack(spacing: 0) {
         pathRow(
-          String(localized: "App data", comment: "User panel: the ~/.codescribe folder"),
+          String(localized: "App data", comment: "User panel: the ~/.x9bus folder"),
           model.configDir)
         divider
         pathRow(String(localized: "Transcripts"), model.transcriptsPath)

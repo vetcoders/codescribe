@@ -6,7 +6,7 @@
 #   ./scripts/download-moshi.sh moshiko   # Download only male voice
 #   ./scripts/download-moshi.sh moshika   # Download only female voice
 #
-# Downloads to: ~/.codescribe/models/moshiko-q8/ and ~/.codescribe/models/moshika-q8/
+# Downloads to: ~/.x9bus/models/moshiko-q8/ and ~/.x9bus/models/moshika-q8/
 #
 # Note: Mimi codec is shared with CSM - run download-csm.sh if not present.
 #
@@ -17,8 +17,8 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/share-new-model-tokenizer.sh
 . "$SCRIPT_DIR/lib/share-new-model-tokenizer.sh"
-# All models go to ~/.codescribe/models/
-MODELS_DIR="${HOME}/.codescribe/models"
+# All models go to ~/.x9bus/models/
+MODELS_DIR="${HOME}/.x9bus/models"
 
 # Parse arguments
 DOWNLOAD_MOSHIKO=true
@@ -108,7 +108,7 @@ elif [ "$NEW_MOSHIKO" = true ]; then
 fi
 
 # Check for Mimi codec (shared with CSM)
-MIMI_FILE="${HOME}/.codescribe/models/csm-1b/mimi.safetensors"
+MIMI_FILE="${HOME}/.x9bus/models/csm-1b/mimi.safetensors"
 if [ ! -f "$MIMI_FILE" ]; then
     echo "⚠️  Mimi codec not found at: $MIMI_FILE"
     echo "   Moshi requires Mimi for audio encoding/decoding."

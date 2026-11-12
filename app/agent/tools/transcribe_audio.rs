@@ -4,7 +4,7 @@
 //! bearing part of this module. A model-supplied path is untrusted input, so
 //! `validate_audio_path` requires an absolute path to an existing file with a
 //! supported extension, canonicalizes it (collapsing `..` and symlinks), and
-//! only then checks containment in `~/.codescribe` or the agent assets
+//! only then checks containment in `~/.x9bus` or the agent assets
 //! directory. Canonicalizing *before* the containment check is what stops a
 //! symlink inside an allowed directory from reading arbitrary files.
 //!
@@ -41,13 +41,13 @@ pub fn register(registry: &mut ToolRegistry) {
 fn transcribe_audio_definition() -> ToolDefinition {
     ToolDefinition {
         name: "transcribe_audio".to_string(),
-        description: "Transcribe an existing audio file by absolute path. Read-only; paths must be inside ~/.codescribe or the agent assets directory. Uses the shared Whisper singleton; set CODESCRIBE_MODEL_PATH when no embedded model is available.".to_string(),
+        description: "Transcribe an existing audio file by absolute path. Read-only; paths must be inside ~/.x9bus or the agent assets directory. Uses the shared Whisper singleton; set CODESCRIBE_MODEL_PATH when no embedded model is available.".to_string(),
         input_schema: json!({
             "type": "object",
             "properties": {
                 "path": {
                     "type": "string",
-                    "description": "Absolute path to a WAV/M4A/MP3 audio file under ~/.codescribe or the agent assets directory."
+                    "description": "Absolute path to a WAV/M4A/MP3 audio file under ~/.x9bus or the agent assets directory."
                 },
                 "language": {
                     "type": "string",
@@ -125,7 +125,7 @@ fn transcribe_audio_from_input_with_engine(
         .model_id()
         .context("Failed to resolve active Whisper model id")?;
 
-    // nosemgrep: rust.actix.path-traversal.tainted-path.tainted-path -- Path is canonicalized and restricted to ~/.codescribe or AgentAssetStore::assets_dir() by validate_audio_path().
+    // nosemgrep: rust.actix.path-traversal.tainted-path.tainted-path -- Path is canonicalized and restricted to ~/.x9bus or AgentAssetStore::assets_dir() by validate_audio_path().
     let (samples, sample_rate) = audio::load_audio_file(&path)
         .with_context(|| format!("Failed to load audio from {}", path.display()))?;
     let duration_seconds = samples_duration_seconds(samples.len(), sample_rate);
@@ -248,7 +248,7 @@ impl TranscribeAudioEngine for WhisperSingleton {
 /// containment before canonicalizing would let a symlink placed inside an
 /// allowed directory escape it.
 fn validate_audio_path(path_str: &str) -> Result<PathBuf> {
-    // nosemgrep: rust.actix.path-traversal.tainted-path.tainted-path -- Input path is validated below (absolute, existing file, supported audio extension, canonicalized, and restricted to ~/.codescribe or AgentAssetStore::assets_dir()) before any filesystem read.
+    // nosemgrep: rust.actix.path-traversal.tainted-path.tainted-path -- Input path is validated below (absolute, existing file, supported audio extension, canonicalized, and restricted to ~/.x9bus or AgentAssetStore::assets_dir()) before any filesystem read.
     let path = PathBuf::from(path_str);
     if !path.is_absolute() {
         bail!("Path must be absolute: {path_str}");
@@ -303,7 +303,7 @@ fn ensure_allowed_audio_path(path: &Path) -> Result<()> {
     }
 
     bail!(
-        "Audio path is outside allowed directories (~/.codescribe or agent assets): {}",
+        "Audio path is outside allowed directories (~/.x9bus or agent assets): {}",
         path.display()
     )
 }
@@ -477,7 +477,7 @@ mod tests {
         assert!(parsed.speech_duration_seconds > 0.0);
     }
 
-    /// Paths outside `~/.codescribe` / assets roots are rejected before decode.
+    /// Paths outside `~/.x9bus` / assets roots are rejected before decode.
     #[test]
     fn rejects_audio_paths_outside_allowed_roots() {
         let path = PathBuf::from("/tmp/codescribe-outside.wav");
@@ -493,16 +493,16 @@ mod tests {
     /// Prefix containment accepts codescribe and assets roots, rejects others.
     #[test]
     fn allows_paths_under_codescribe_or_assets_roots() {
-        let codescribe_dir = PathBuf::from("/Users/tester/.codescribe");
-        let assets_dir = PathBuf::from("/Users/tester/.codescribe/assets");
+        let codescribe_dir = PathBuf::from("/Users/tester/.x9bus");
+        let assets_dir = PathBuf::from("/Users/tester/.x9bus/assets");
 
         assert!(is_path_allowed(
-            Path::new("/Users/tester/.codescribe/transcriptions/a.wav"),
+            Path::new("/Users/tester/.x9bus/transcriptions/a.wav"),
             &codescribe_dir,
             &assets_dir,
         ));
         assert!(is_path_allowed(
-            Path::new("/Users/tester/.codescribe/assets/a.wav"),
+            Path::new("/Users/tester/.x9bus/assets/a.wav"),
             &codescribe_dir,
             &assets_dir,
         ));

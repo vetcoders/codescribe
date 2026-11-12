@@ -16,7 +16,7 @@ With `--provider claude-code`, `--session` may be omitted: the helper reads
 This holds for every command below.
 
 It atomically writes the channel's entry in
-`~/.codescribe/agent-bridge/vc.agent-audience-binding.v1.json`, ensures exactly
+`~/.x9bus/agent-bridge/vc.agent-audience-binding.v1.json`, ensures exactly
 one live follower for the session's lease (pidfile and readable log under
 `agent-bridge/runtime/followers/`), and prints an attach receipt: `lease_id`,
 `cursor`, `resumed`, `follower_pid`, `follower_spawned`, `follower_log`,
@@ -34,7 +34,7 @@ the hook receives `CODESCRIBE_SEAL_DELIVERY_ID`, `CODESCRIBE_SEAL_SESSION_ID`
 and `CODESCRIBE_SEAL_TEXT`, and fires exactly once per freshly queued seal.
 
 `--voice`, `--speed` and `--tts-vendor` are stored in this name's profile in
-`~/.codescribe/agent-bridge/voices.json` by a locked merge; other names'
+`~/.x9bus/agent-bridge/voices.json` by a locked merge; other names'
 profiles and keys stay. Every later `--say` for the name uses it. Pass them only
 when the Founder named the voice. The receipt reports `voice_source` (`flag`,
 `profile` or `default` = `leo`) and `voices_file` (`present` or `missing`). An
@@ -213,7 +213,7 @@ x9bus --active-names
 Use the printed bus path. Resolution is explicit override, then
 `CODESCRIBE_TRANSCRIPT_BUS_PATH`, then
 `$XDG_STATE_HOME/codescribe/transcript-events.jsonl`, then
-`~/.codescribe/transcript-events.jsonl`. Inspect recent schema names without
+`~/.x9bus/transcript-events.jsonl`. Inspect recent schema names without
 dumping transcripts. If the app or bus is unavailable, explain the missing
 prerequisite; do not claim listening.
 

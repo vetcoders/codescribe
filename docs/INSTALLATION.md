@@ -138,8 +138,8 @@ the bundle has the required usage description. See
 for attribution, the dated #93 observation and acceptance evidence.
 
 Normal daily startup uses the existing defaults: runtime `.env`, Transcript Bus
-and agent-bridge state under `~/.codescribe`, with `settings.json` under
-`~/Library/Application Support/Codescribe`. `CODESCRIBE_DATA_DIR` redirects both
+and agent-bridge state under `~/.x9bus`, with `settings.json` under
+`~/Library/Application Support/X9Bus`. `CODESCRIBE_DATA_DIR` redirects both
 owners to one supplied root. Do not infer the runtime root from the location of
 `settings.json` or pass that directory as a daily-launch override: existing
 followers may remain attached to the default bus. A deliberate disposable root
@@ -307,11 +307,11 @@ includes a Speech Recognition step with the same grant path as Microphone
 Configuration is **tiered**:
 
 ```
-~/Library/Application Support/Codescribe/
+~/Library/Application Support/X9Bus/
 ├── settings.json     # GUI-managed settings (regular-user tier)
 └── ...               # app data
 
-~/.codescribe/
+~/.x9bus/
 ├── .env              # Power-user overrides (optional)
 ├── prompts/          # Custom AI prompts
 │   ├── formatting.txt
@@ -334,7 +334,7 @@ loaded that value.
 The application loads configuration with these priorities:
 
 1. **Environment variables** (highest priority)
-2. **~/.codescribe/.env** (power-user overrides)
+2. **~/.x9bus/.env** (power-user overrides)
 3. **settings.json** (GUI-managed defaults)
 4. **Built-in defaults** (fallback)
 
@@ -342,7 +342,7 @@ The application loads configuration with these priorities:
 flowchart TD
     A[Application Start] --> B{Check ENV vars}
     B -->|Set| C[Use ENV value]
-    B -->|Not set| D{Check ~/.codescribe/.env}
+    B -->|Not set| D{Check ~/.x9bus/.env}
     D -->|Exists| E[Load with dotenvy]
     D -->|Missing| F[Skip .env]
     E --> KC[Load Keychain secrets]
@@ -419,7 +419,7 @@ under that card; a selection-wide error appears below the cards.
 The installed runtime is stable across checkout moves and deletions:
 
 ```text
-~/.codescribe/agent-bridge/
+~/.x9bus/agent-bridge/
 ├── receipt.json
 ├── runtime/
 │   ├── manifest.json
@@ -434,7 +434,7 @@ A `codescribe` folder beside them belongs to Codescribe.app: X9Bus never
 creates, updates or removes it, even one an earlier X9Bus build installed under
 that name. `receipt.json` records the bundle version,
 selected clients, installed paths, payload hashes, and one ownership id. Each
-managed client folder carries a matching `.codescribe-managed.json`. Updates
+managed client folder carries a matching `.x9bus-managed.json`. Updates
 use staged directory renames and an atomic receipt write. Existing unowned
 folders are visible conflicts and are never overwritten; deselection removes
 only a folder whose marker still matches the receipt.
@@ -572,7 +572,7 @@ Local power requires a usable local model. See the
 
 - Check the value in Settings and whether the page has an explicit Save action.
 - Preferences use `settings.json` in Application Support; credentials use
-  Keychain. An optional `~/.codescribe/.env` is advanced configuration, not a
+  Keychain. An optional `~/.x9bus/.env` is advanced configuration, not a
   prerequisite for the GUI. See [CONFIG.md](CONFIG.md) for precedence.
 - Inspect the relevant log interval locally. Review it before sharing; do not
   paste a `.env`, API key or unreviewed configuration dump into a report.

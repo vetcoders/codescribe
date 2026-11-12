@@ -89,7 +89,7 @@ assert_path() {
   fi
 }
 
-assert_path "$TEST_HOME/.codescribe/transcript-events.jsonl"
+assert_path "$TEST_HOME/.x9bus/transcript-events.jsonl"
 assert_path \
   "$TEST_HOME/data-root/transcript-events.jsonl" \
   CODESCRIBE_DATA_DIR="~/data-root"
@@ -106,20 +106,20 @@ assert_path \
 # The retired alias is deliberately ignored because the Rust runtime never
 # reads it. Accepting it in a guard would inspect a different authority file.
 assert_path \
-  "$TEST_HOME/.codescribe/transcript-events.jsonl" \
+  "$TEST_HOME/.x9bus/transcript-events.jsonl" \
   CODESCRIBE_TRANSCRIPT_BUS="$TEST_ROOT/retired.jsonl"
 
 # Runtime bootstrap reads the optional dotenv before resolving the Bus. These
 # keys are env-managed (not promoted settings), so the guard must see them too.
-mkdir -p "$TEST_HOME/.codescribe"
+mkdir -p "$TEST_HOME/.x9bus"
 printf '%s\n' \
   'CODESCRIBE_TRANSCRIPT_BUS_PATH=~/dotenv/transcript.jsonl' \
-  >"$TEST_HOME/.codescribe/.env"
+  >"$TEST_HOME/.x9bus/.env"
 assert_path "$TEST_HOME/dotenv/transcript.jsonl"
 assert_path \
   "$TEST_HOME/process-wins.jsonl" \
   CODESCRIBE_TRANSCRIPT_BUS_PATH="~/process-wins.jsonl"
-rm -f "$TEST_HOME/.codescribe/.env"
+rm -f "$TEST_HOME/.x9bus/.env"
 
 CUSTOM_ENV="$TEST_ROOT/custom.env"
 printf '%s\n' 'XDG_STATE_HOME=~/dotenv-state' >"$CUSTOM_ENV"
@@ -137,15 +137,15 @@ CANONICAL_DATA="$(cd "$TEST_ROOT/canonical-data" && pwd -P)"
 assert_path \
   "$CANONICAL_DATA/transcript-events.jsonl" \
   CODESCRIBE_DATA_DIR="$TEST_ROOT/data-link"
-if [[ "$(resolve_interlock)" != "$TEST_HOME/.codescribe/install-runtime.lock" ]]; then
+if [[ "$(resolve_interlock)" != "$TEST_HOME/.x9bus/install-runtime.lock" ]]; then
   echo "transcript-bus-path: default interlock path diverged" >&2
   exit 1
 fi
-if [[ "$(resolve_interlock CODESCRIBE_DATA_DIR="$TEST_ROOT/data-link")" != "$TEST_HOME/.codescribe/install-runtime.lock" ]]; then
+if [[ "$(resolve_interlock CODESCRIBE_DATA_DIR="$TEST_ROOT/data-link")" != "$TEST_HOME/.x9bus/install-runtime.lock" ]]; then
   echo "transcript-bus-path: data-dir override relocated invariant interlock" >&2
   exit 1
 fi
-if [[ "$(resolve_interlock CODESCRIBE_ENV_PATH="$CUSTOM_ENV")" != "$TEST_HOME/.codescribe/install-runtime.lock" ]]; then
+if [[ "$(resolve_interlock CODESCRIBE_ENV_PATH="$CUSTOM_ENV")" != "$TEST_HOME/.x9bus/install-runtime.lock" ]]; then
   echo "transcript-bus-path: dotenv bootstrap relocated invariant interlock" >&2
   exit 1
 fi
@@ -266,7 +266,7 @@ assert_guard_refuses "$OPEN_BUS" "live"
 
 # A Bus path injected only by the app dotenv is still canonical authority.
 printf '%s\n' "CODESCRIBE_TRANSCRIPT_BUS_PATH=$OPEN_BUS" \
-  >"$TEST_HOME/.codescribe/.env"
+  >"$TEST_HOME/.x9bus/.env"
 set +e
 env \
   -u CODESCRIBE_TRANSCRIPT_BUS_PATH \
@@ -277,7 +277,7 @@ env \
   python3 "$DEMUX" --assert-install-idle >"$TEST_ROOT/dotenv-live.out" 2>"$TEST_ROOT/dotenv-live.err"
 dotenv_guard_status=$?
 set -e
-rm -f "$TEST_HOME/.codescribe/.env"
+rm -f "$TEST_HOME/.x9bus/.env"
 if [[ "$dotenv_guard_status" -ne 2 ]]; then
   echo "transcript-bus-path: dotenv-only live Bus did not fail closed" >&2
   exit 1
@@ -376,7 +376,7 @@ resolve_agent_turn_lease() {
     HOME="$TEST_HOME" \
     python3 "$DEMUX" --print-agent-turn-lease-path
 }
-if [[ "$(resolve_agent_turn_lease)" != "$TEST_HOME/.codescribe/agent-turn.lock" ]]; then
+if [[ "$(resolve_agent_turn_lease)" != "$TEST_HOME/.x9bus/agent-turn.lock" ]]; then
   echo "transcript-bus-path: agent-turn lease path diverged" >&2
   exit 1
 fi

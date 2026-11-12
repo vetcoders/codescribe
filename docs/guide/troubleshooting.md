@@ -147,7 +147,7 @@ when the app remains responsive.
 
 ## Logs, storage and resets
 
-The local support data is under `~/.codescribe/`. Core tracing is normally in
+The local support data is under `~/.x9bus/`. Core tracing is normally in
 `data.noindex/logs/codescribe.log`; Swift diagnostics use `diagnostic.log` there.
 Review a narrow time range before sharing. See [Privacy & Security](privacy.md)
 for recording and transcript storage.

@@ -2,7 +2,7 @@ import SwiftUI
 
 // Editable MCP server management on the Agent › MCP tab. Where the
 // Diagnostics tab reports discovery truth, THIS section writes it: add /
-// enable-disable / remove servers in ~/.codescribe/mcp.json (through the
+// enable-disable / remove servers in ~/.x9bus/mcp.json (through the
 // atomic, unknown-field-preserving store) and run a one-off handshake on
 // demand. A missing config degrades to an empty list + the add form, which
 // creates the file on first add.
@@ -80,7 +80,7 @@ struct MCPServersSection: View {
             .font(SettingsScale.helper)
             .foregroundStyle(CSColor.secondaryInk)
             .fixedSize(horizontal: false, vertical: true)
-          Text(verbatim: "~/.codescribe/mcp.json")
+          Text(verbatim: "~/.x9bus/mcp.json")
             .font(CSFont.mono(10, .medium))
             .foregroundStyle(CSColor.secondaryInk)
             .textSelection(.enabled)
@@ -112,7 +112,7 @@ struct MCPServersSection: View {
       }
     } message: {
       Text(
-        "Moves only ~/.codescribe/mcp.json to Trash. Recordings, transcripts, conversations, preferences, and API keys stay untouched."
+        "Moves only ~/.x9bus/mcp.json to Trash. Recordings, transcripts, conversations, preferences, and API keys stay untouched."
       )
     }
     // Removing one server is the same class of action as clearing the file:

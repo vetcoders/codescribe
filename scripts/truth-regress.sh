@@ -97,7 +97,7 @@ fi
 
 if [[ -z "$candidate_dir" ]]; then
   stamp=$(date +%Y%m%d-%H%M%S)
-  candidate_dir="$HOME/.codescribe/reports/truth-regress-${stamp}"
+  candidate_dir="$HOME/.x9bus/reports/truth-regress-${stamp}"
 fi
 
 mkdir -p -- "$candidate_dir"

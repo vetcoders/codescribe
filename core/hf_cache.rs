@@ -510,11 +510,11 @@ pub(crate) fn cache_bases() -> Vec<PathBuf> {
                 .join("huggingface")
                 .join("hub"),
         );
-        // Support local cache used by Codescribe tools (hf download into ~/.codescribe/embeddings)
-        out.push(dirs.home_dir().join(".codescribe").join("embeddings"));
+        // Support local cache used by Codescribe tools (hf download into ~/.x9bus/embeddings)
+        out.push(dirs.home_dir().join(".x9bus").join("embeddings"));
         out.push(
             dirs.home_dir()
-                .join(".codescribe")
+                .join(".x9bus")
                 .join("embeddings")
                 .join("hub"),
         );

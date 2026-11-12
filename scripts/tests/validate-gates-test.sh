@@ -180,15 +180,15 @@ with tempfile.TemporaryDirectory(prefix='validate-gates-test-') as tmp:
     for label, old, new in (
         ('missing-bridge-directory', bridge_directory, ''),
         ('bridge-directory-no-failfast', bridge_directory, bridge_directory.split(' ||')[0]),
-        ('bridge-directory-live-home', bridge_directory, bridge_directory.replace('$CODESCRIBE_DATA_DIR', '$HOME/.codescribe')),
+        ('bridge-directory-live-home', bridge_directory, bridge_directory.replace('$CODESCRIBE_DATA_DIR', '$HOME/.x9bus')),
         ('missing-bridge-export', bridge_export, ''),
         ('bridge-export-not-forwarded', bridge_export, bridge_export.replace('TEST_RUNNER_', '')),
-        ('bridge-export-live-home', bridge_export, bridge_export.replace('$CODESCRIBE_DATA_DIR', '$HOME/.codescribe')),
+        ('bridge-export-live-home', bridge_export, bridge_export.replace('$CODESCRIBE_DATA_DIR', '$HOME/.x9bus')),
         ('bridge-export-unreachable', bridge_export, 'if false; then\n' + bridge_export + '\nfi'),
     ):
         check(label, helper=replace(helper_source, old, new), diagnostic='[runner-bridge-isolation]')
     for label, old, new in (
-        ('ax-directory-live-home', 'mkdir -p "$CODESCRIBE_DATA_DIR/ax-probe" || exit $?', 'mkdir -p "$HOME/.codescribe/ax-probe" || exit $?'),
+        ('ax-directory-live-home', 'mkdir -p "$CODESCRIBE_DATA_DIR/ax-probe" || exit $?', 'mkdir -p "$HOME/.x9bus/ax-probe" || exit $?'),
         ('ax-not-forwarded', 'export TEST_RUNNER_CODESCRIBE_AX_PROBE="$CODESCRIBE_DATA_DIR/ax-probe"', 'export CODESCRIBE_AX_PROBE="$CODESCRIBE_DATA_DIR/ax-probe"'),
         ('ax-no-owned-pid', 'AX_PROBE_PID=$!', 'AX_PROBE_PID=1'),
         ('ax-no-owned-cleanup', ax_cleanup, 'true'),

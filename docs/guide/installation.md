@@ -79,8 +79,8 @@ settings. Basic local recognition does not require an AI-provider key.
 ## Configuration
 
 Use Settings for normal setup. Preferences are stored in `settings.json` under
-`~/Library/Application Support/Codescribe`; provider credentials are stored in
-macOS Keychain. An optional `~/.codescribe/.env` is available for advanced
+`~/Library/Application Support/X9Bus`; provider credentials are stored in
+macOS Keychain. An optional `~/.x9bus/.env` is available for advanced
 configuration. You do not need to create it for a normal GUI installation.
 
 See [Settings](settings.md) and [Privacy & Security](privacy.md) for providers,

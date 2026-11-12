@@ -457,7 +457,7 @@ final class RealSettingsEngine: SettingsEngine {
 struct MockSettingsEngine: SettingsEngine {
   var settings: CsSettings = .sample
   var status: CsKeyStatus = .sampleAllSet
-  var dir: String = "~/.codescribe"
+  var dir: String = "~/.x9bus"
   var onboarding: Bool = false
   var mode: String? = "agentic"
   var qualityRecords: [CsQualityRecord] = []
@@ -893,7 +893,7 @@ extension CsAdmissionReadiness {
     sampleRate: 48_000,
     calibrationVersion: "cal1-macbook-pro-microphone-1@48000hz",
     calibrationStatus: "sealed",
-    calibrationPath: "~/Library/Application Support/Codescribe/energy-calibration.json",
+    calibrationPath: "~/Library/Application Support/X9Bus/energy-calibration.json",
     calibratedDevices: ["MacBook Pro Microphone"],
     sealLaneArmed: true,
     sealLaneSettingArmed: true,
@@ -910,7 +910,7 @@ extension CsAdmissionReadiness {
     sampleRate: nil,
     calibrationVersion: nil,
     calibrationStatus: "missing",
-    calibrationPath: "~/Library/Application Support/Codescribe/energy-calibration.json",
+    calibrationPath: "~/Library/Application Support/X9Bus/energy-calibration.json",
     calibratedDevices: [],
     sealLaneArmed: true,
     sealLaneSettingArmed: true,
@@ -929,7 +929,7 @@ extension CsEnergyCalibrationReport {
     peakDbfs: -12.5,
     existenceThresholdDbfs: -54.3,
     version: "cal1-macbook-pro-microphone-1",
-    path: "~/Library/Application Support/Codescribe/energy-calibration.json"
+    path: "~/Library/Application Support/X9Bus/energy-calibration.json"
   )
 }
 
@@ -954,28 +954,28 @@ extension CsAgentResetPreview {
 extension CsPromptSnapshot {
   static let sampleFormatting = CsPromptSnapshot(
     content: CsSettings.samplePrompt,
-    path: "~/.codescribe/prompts/formatting.txt",
+    path: "~/.x9bus/prompts/formatting.txt",
     source: "custom_file",
     readError: nil
   )
 
   static let sampleFormattingSmart = CsPromptSnapshot(
     content: "Smart formatting preview prompt.",
-    path: "~/.codescribe/prompts/formatting-smart.txt",
+    path: "~/.x9bus/prompts/formatting-smart.txt",
     source: "built_in_fallback",
     readError: nil
   )
 
   static let sampleFormattingMax = CsPromptSnapshot(
     content: "Max formatting preview prompt.",
-    path: "~/.codescribe/prompts/formatting-max.txt",
+    path: "~/.x9bus/prompts/formatting-max.txt",
     source: "built_in_fallback",
     readError: nil
   )
 
   static let sampleAssistive = CsPromptSnapshot(
     content: CsSettings.sampleAssistivePrompt,
-    path: "~/.codescribe/prompts/assistive.txt",
+    path: "~/.x9bus/prompts/assistive.txt",
     source: "custom_file",
     readError: nil
   )
@@ -996,7 +996,7 @@ extension CsWhisperModelCatalog {
       CsWhisperModelOption(
         id: "whisper-large-v3-turbo",
         label: "Large v3 Turbo · FP16",
-        path: "~/.codescribe/models/whisper-large-v3-turbo",
+        path: "~/.x9bus/models/whisper-large-v3-turbo",
         source: "models_dir",
         usable: true,
         reason: nil,
@@ -1014,7 +1014,7 @@ extension CsWhisperModelCatalog {
       CsWhisperModelOption(
         id: "whisper-large-v3-turbo-q8",
         label: "Large v3 Turbo Q8",
-        path: "~/.codescribe/models/whisper-large-v3-turbo-q8",
+        path: "~/.x9bus/models/whisper-large-v3-turbo-q8",
         source: "models_dir",
         usable: false,
         reason: "Quantized weights are not supported by the local engine",
@@ -1023,8 +1023,8 @@ extension CsWhisperModelCatalog {
     ],
     discoveryPending: false,
     configured: "whisper-large-v3-turbo",
-    resolvedPath: "~/.codescribe/models/whisper-large-v3-turbo",
-    loaded: "~/.codescribe/models/whisper-large-v3-turbo",
+    resolvedPath: "~/.x9bus/models/whisper-large-v3-turbo",
+    loaded: "~/.x9bus/models/whisper-large-v3-turbo",
     overrideKind: nil
   )
 }
@@ -1136,7 +1136,7 @@ extension CsSettings {
     formatterKeywords: [],
     whisperModel: "whisper-large-v3-turbo",
     layeredTranscription: nil,
-    agentWorkspaceRoots: ["~/.codescribe"],
+    agentWorkspaceRoots: ["~/.x9bus"],
     bufferDelayMs: nil,
     typingCps: nil,
     emitWordsMax: nil,

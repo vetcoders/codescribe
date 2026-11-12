@@ -412,7 +412,7 @@ async fn private_archive_live_producer_bench() {
         directories::BaseDirs::new()
             .unwrap()
             .home_dir()
-            .join(".codescribe/logs/codescribe.log"),
+            .join(".x9bus/logs/codescribe.log"),
     )
     .unwrap();
     let line = log

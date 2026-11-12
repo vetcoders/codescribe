@@ -4,7 +4,7 @@
 //! - Append text as-is (edge-trimmed; internal newlines preserved), with one
 //!   blank line between entries. No header, no timestamp, no bullets — the
 //!   file's date lives in its name (`YYYY-MM-DD.md`).
-//! - Default location: `~/.codescribe/notes/YYYY-MM-DD.md`
+//! - Default location: `~/.x9bus/notes/YYYY-MM-DD.md`
 //! - Override location: `CODESCRIBE_NOTES_DIR=/some/path`
 //!
 //! Every input (Notes Mode voice, Save last transcript, Save selection) funnels

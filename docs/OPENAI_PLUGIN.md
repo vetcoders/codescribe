@@ -17,7 +17,7 @@ Codex CLI are prerequisites; the app's canonical Rust publisher must be installe
 Register/install through Codex's normal plugin commands:
 
 ```sh
-codex plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins
+codex plugin marketplace add ~/.x9bus/agent-bridge/runtime/plugins
 codex plugin add x9bus@x9bus-local --json
 ```
 

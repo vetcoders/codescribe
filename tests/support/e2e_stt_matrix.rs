@@ -119,7 +119,7 @@ pub fn discover_local_whisper_model_for_with_root(
         });
     }
 
-    let default_root = home_dir.join(".codescribe/models");
+    let default_root = home_dir.join(".x9bus/models");
     let models_root = models_root
         .filter(|path| path.exists())
         .unwrap_or(&default_root);
@@ -135,7 +135,7 @@ pub fn discover_local_whisper_model_for_with_root(
 }
 
 pub fn model_discovery_hint(home_dir: &Path) -> String {
-    let default_root = home_dir.join(".codescribe/models");
+    let default_root = home_dir.join(".x9bus/models");
     let models_root = std::env::var("CODESCRIBE_MODELS_DIR")
         .ok()
         .map(|value| expand_models_root(home_dir, &value))

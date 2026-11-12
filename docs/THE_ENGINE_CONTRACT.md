@@ -845,7 +845,7 @@ The zero-work receipt is diagnostic:
 - `CODESCRIBE_TRANSCRIPT_BUS_PATH` is the explicit override.
 - XDG state participates only where documented.
 - `CODESCRIBE_DATA_DIR` participates where documented.
-- `~/.codescribe` is the final fallback.
+- `~/.x9bus` is the final fallback.
 - An observer may not invent an undocumented alternate key.
 - A follower stores byte offsets, not decoded-character estimates.
 - An incomplete UTF-8 sequence remains buffered as bytes.

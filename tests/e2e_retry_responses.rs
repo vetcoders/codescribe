@@ -122,7 +122,7 @@ fn load_codescribe_env() {
     let Ok(home) = std::env::var("HOME") else {
         return;
     };
-    let env_path = std::path::PathBuf::from(home).join(".codescribe/.env");
+    let env_path = std::path::PathBuf::from(home).join(".x9bus/.env");
     if !env_path.exists() {
         return;
     }

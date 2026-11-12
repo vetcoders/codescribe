@@ -30,7 +30,7 @@ an agent; use [Monitor](monitor.md) for conversational delivery.
 
 `x9bus --send-text --channel 0 --attach-file /abs/path` (repeatable; text on
 stdin, may be empty) publishes a pointer to a file the app already stored,
-typically `~/.codescribe/assets/inline_<sha256>.png`. The helper validates the
+typically `~/.x9bus/assets/inline_<sha256>.png`. The helper validates the
 path (absolute, under `$HOME`, regular file, 0 < size ≤ 50 MiB), computes the
 sha256 and never copies the file. Readers get `attachments` in the envelope and
 the bell, plus the `[attachment]` line in the text.

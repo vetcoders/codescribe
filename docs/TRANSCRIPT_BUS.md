@@ -570,7 +570,7 @@ Resolution order:
 1. `CODESCRIBE_TRANSCRIPT_BUS_PATH`
 2. `$XDG_STATE_HOME/codescribe/transcript-events.jsonl`
 3. `$CODESCRIBE_DATA_DIR/transcript-events.jsonl`, with the normal default of
-   `~/.codescribe/transcript-events.jsonl`
+   `~/.x9bus/transcript-events.jsonl`
 
 The parent directory is created when needed. On Unix the file is forced to
 mode `0600`. Each attempted append includes a flush before publication returns.
@@ -651,7 +651,7 @@ always published an end — not a live recording.
 `bus-demux --assert-install-idle` keys on that current pair, plus any
 unpaired `source=cli_file_verdict` session (the CLI holds no app lock).
 Idle-gated restarts also take the agent-turn lease
-(`~/.codescribe/agent-turn.lock`, held shared by the app for the whole turn).
+(`~/.x9bus/agent-turn.lock`, held shared by the app for the whole turn).
 A merely running app is not busy (Founder, 2026-09-08). Never tear down
 the app mid-take or mid-turn; never refuse install forever because an old
 session lacked an end line.
@@ -1389,7 +1389,7 @@ authenticated evidence projection rather than reduce engine text themselves.
 An external consumer follows the resolved path with an ordinary NDJSON tailer:
 
 ```bash
-tail -F "$HOME/.codescribe/transcript-events.jsonl"
+tail -F "$HOME/.x9bus/transcript-events.jsonl"
 ```
 
 That is the non-XDG default. With `XDG_STATE_HOME` set, follow
@@ -1403,13 +1403,13 @@ never opens audio or changes transcript text. State change is permitted only by
 the downstream consumer of a ledger-authenticated projection, never by a draft
 or preview envelope.
 
-Each Bus `session_id` owns one wav at `~/.codescribe/sessions/<session_id>.wav`
+Each Bus `session_id` owns one wav at `~/.x9bus/sessions/<session_id>.wav`
 (or `$CODESCRIBE_DATA_DIR/sessions/<session_id>.wav`). The controller copies
 the take there at stop. `bus-demux` assigns that path onto every envelope for
 the session. It must not read or emit `last_session.wav`: that file is only the
 latest-take alias for overlay Retranscribe and `codescribe transcribe last`.
 Hold and toggle/double-tap both land in the same daily bag
-`~/.codescribe/transcriptions/YYYY-MM-DD/` (paired m4a/wav + txt). The agent
+`~/.x9bus/transcriptions/YYYY-MM-DD/` (paired m4a/wav + txt). The agent
 follower is a session observer of that bag, not a second archive.
 
 `codescribe transcribe live` uses the shared Rust projection reader. The
@@ -1515,7 +1515,7 @@ existing recovery and control behavior.
 
 The digit that produced the row is configured in
 `vc.agent-audience-binding.v1.json` under the agent-bridge home
-(`CODESCRIBE_AGENT_BRIDGE_HOME`, otherwise `~/.codescribe/agent-bridge`).
+(`CODESCRIBE_AGENT_BRIDGE_HOME`, otherwise `~/.x9bus/agent-bridge`).
 Each digit `1`–`9` names one agent session (`audience`, `provider`,
 `provider_session_id`). Digit `0` is the broadcast and does not need a row
 in that file. A missing or malformed file refuses the channel instead of
@@ -1925,7 +1925,7 @@ establishes transcript truth. The overlay's reply read marks live beside it in
 Spotlight re-imports a file on every write unless it sits in a folder named
 `*.noindex`, also one nested inside an indexed folder. Data that is rewritten
 constantly and has no path-identity role therefore lives in
-`<data root>/data.noindex/` (`~/.codescribe/data.noindex/`, or
+`<data root>/data.noindex/` (`~/.x9bus/data.noindex/`, or
 `$CODESCRIBE_DATA_DIR/data.noindex/`). `Config::churn_dir()` in
 `core/config/loader.rs` is its only resolver; Swift receives it as
 `CodescribeConfig.churnDir()`. It holds:

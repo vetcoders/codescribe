@@ -1094,7 +1094,7 @@ impl Recorder {
             num_frames, self.last_duration, self.actual_sample_rate
         );
 
-        // Scratch WAV under ~/.codescribe/takes (or $CODESCRIBE_DATA_DIR/takes).
+        // Scratch WAV under ~/.x9bus/takes (or $CODESCRIBE_DATA_DIR/takes).
         let archive = takes_dir().map(|dir| {
             dir.join(format!(
                 "codescribe_recording_{}.wav",
@@ -1306,7 +1306,7 @@ fn streaming_buffer_cap_samples(sample_rate: u32) -> usize {
 
 /// Scratch directory for take WAVs: `Config::config_dir()/takes`.
 ///
-/// Honours `CODESCRIBE_DATA_DIR` (default `$HOME/.codescribe`). Created on
+/// Honours `CODESCRIBE_DATA_DIR` (default `$HOME/.x9bus`). Created on
 /// demand with `create_dir_all`; failure is a readable error, never a panic.
 /// Used by the streaming spill, the stop-time buffer dump, and the segment
 /// snapshot. Filenames stay `codescribe_recording_<ms>.wav` /

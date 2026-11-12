@@ -205,9 +205,9 @@ def decision(rows, count):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sessions", type=Path, default=Path.home() / ".codescribe/sessions")
+    parser.add_argument("--sessions", type=Path, default=Path.home() / ".x9bus/sessions")
     parser.add_argument("--corrections", type=Path,
-                        default=Path.home() / ".codescribe/quality/corrections.jsonl")
+                        default=Path.home() / ".x9bus/quality/corrections.jsonl")
     parser.add_argument("--bridge", type=Path, default=Path("target/release/codescribe-stt-bridge"))
     parser.add_argument("--vocabulary", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -218,10 +218,10 @@ def main():
     if args.count < 2:
         parser.error("count must be at least 2")
     # The runner may only write outside the private runtime directory.
-    private = (Path.home() / ".codescribe").resolve()
+    private = (Path.home() / ".x9bus").resolve()
     if (args.output.resolve().is_relative_to(private)
             or args.output.resolve().is_relative_to(args.sessions.resolve())):
-        parser.error("output must be outside ~/.codescribe and the audio archive")
+        parser.error("output must be outside ~/.x9bus and the audio archive")
     return run_experiment(args, args.vocabulary.read_bytes(), parser.error)
 
 
@@ -283,7 +283,7 @@ def run_experiment(args, snapshot_bytes, reject):
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     if getattr(args, "app_mode", False):
-        write_app_report(Path.home() / ".codescribe", args.output, report)
+        write_app_report(Path.home() / ".x9bus", args.output, report)
     print(json.dumps(report["summary"]))
     return 0 if report["summary"]["completed_pairs"] == args.count else 2
 
@@ -291,7 +291,7 @@ def run_experiment(args, snapshot_bytes, reject):
 def app_main():
     # Only the embedding app calls this entry. No URL controls filesystem paths.
     payload = json.load(sys.stdin)
-    private = Path.home() / ".codescribe"
+    private = Path.home() / ".x9bus"
     output = private / "lab/vocabulary-ab" / payload["result_name"]
     validate_app_output(private, output)
     args = argparse.Namespace(

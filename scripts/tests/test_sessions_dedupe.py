@@ -1,4 +1,4 @@
-"""Hermetic tests for scripts/sessions-dedupe.py; never touches ~/.codescribe."""
+"""Hermetic tests for scripts/sessions-dedupe.py; never touches ~/.x9bus."""
 
 import hashlib
 import json

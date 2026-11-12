@@ -2,7 +2,7 @@ import Foundation
 
 // Seam between the Settings screen and the REAL MCP config store through the
 // UniFFI bridge (CodescribeMcpAdmin). Unlike the read-only AgentStatusEngine,
-// this surface MUTATES ~/.codescribe/mcp.json (add / update / remove) and can
+// this surface MUTATES ~/.x9bus/mcp.json (add / update / remove) and can
 // spawn a server to test it. The live app injects `RealMCPAdminEngine`; #Preview
 // injects an in-memory mock so the panel renders (and its CRUD works) standalone.
 //

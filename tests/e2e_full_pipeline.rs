@@ -34,7 +34,7 @@ use codescribe_core::vad_api::{
 
 /// Private STT fixtures live OUTSIDE the repo (real operator speech —
 /// deprivatized twice). Resolution: `CODESCRIBE_DATA_ASSETS` →
-/// `~/.codescribe/data_assets` → the gitignored in-repo drop dir.
+/// `~/.x9bus/data_assets` → the gitignored in-repo drop dir.
 fn assets_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CODESCRIBE_DATA_ASSETS") {
         return PathBuf::from(dir);
@@ -48,7 +48,7 @@ fn assets_dir() -> PathBuf {
     .into_iter()
     .flatten()
     {
-        let local = candidate.join(".codescribe/data_assets");
+        let local = candidate.join(".x9bus/data_assets");
         if local.is_dir() {
             return local;
         }
@@ -100,7 +100,7 @@ fn load_real_env() {
     let home = std::env::var("HOME")
         .ok()
         .map(PathBuf::from)
-        .filter(|h| h.join(".codescribe").is_dir())
+        .filter(|h| h.join(".x9bus").is_dir())
         .or_else(|| {
             std::env::var("CARGO_HOME")
                 .ok()
@@ -108,12 +108,12 @@ fn load_real_env() {
         })
         .unwrap_or_else(|| PathBuf::from("."));
     if std::env::var_os("CODESCRIBE_MODELS_DIR").is_none() {
-        let models = home.join(".codescribe/models");
+        let models = home.join(".x9bus/models");
         if models.is_dir() {
             unsafe { std::env::set_var("CODESCRIBE_MODELS_DIR", models) };
         }
     }
-    let env_path = home.join(".codescribe/.env");
+    let env_path = home.join(".x9bus/.env");
     if !env_path.exists() {
         eprintln!("  ⚠ No .env at {}", env_path.display());
         return;

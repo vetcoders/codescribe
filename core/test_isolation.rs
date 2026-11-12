@@ -1,7 +1,7 @@
 //! Test-process fence for Codescribe-owned filesystem paths.
 //!
 //! Writes under the account's real home panic before mutation, and reads of the
-//! account's real Codescribe stores (`~/.codescribe`, Application Support
+//! account's real Codescribe stores (`~/.x9bus`, Application Support
 //! `Codescribe`) panic before their content is observed. Resolvers whose
 //! default root would be one of those stores resolve to a per-process temporary
 //! root in test builds instead, so a test process can neither read nor write
@@ -20,7 +20,7 @@ mod environment;
 #[cfg(any(test, feature = "test-isolation"))]
 pub use environment::{EnvGuard, ScopedEnv};
 
-/// Per-process temporary root replacing `$HOME/.codescribe` as the default
+/// Per-process temporary root replacing `$HOME/.x9bus` as the default
 /// config root in test builds. Created once; every test in the process shares
 /// it, and no test ever observes the account's real configuration through a
 /// resolver default.
@@ -71,7 +71,7 @@ fn sweep_dead_process_roots(temp: &Path) {
     }
 }
 
-/// Per-process temporary root replacing `~/Library/Application Support/Codescribe`
+/// Per-process temporary root replacing `~/Library/Application Support/X9Bus`
 /// as the default data root in test builds. Kept distinct from
 /// [`test_process_config_root`], mirroring the production layout.
 #[cfg(any(test, feature = "test-isolation"))]
@@ -86,7 +86,7 @@ pub fn test_process_data_root() -> PathBuf {
 }
 
 /// Panic before a test process reads the account's real Codescribe stores
-/// (`~/.codescribe` or `~/Library/Application Support/Codescribe`). Reads of
+/// (`~/.x9bus` or `~/Library/Application Support/X9Bus`). Reads of
 /// model caches and everywhere else remain legal. `HOME` is intentionally
 /// ignored when locating the real account home.
 #[track_caller]
@@ -101,8 +101,8 @@ pub fn assert_test_read_allowed(path: &Path) {
     let home = home.canonicalize().unwrap_or(home);
     let resolved = resolve_physical(path);
     for store in [
-        home.join(".codescribe"),
-        home.join("Library/Application Support/Codescribe"),
+        home.join(".x9bus"),
+        home.join("Library/Application Support/X9Bus"),
     ] {
         if resolved.starts_with(&store) {
             let test = std::thread::current()
@@ -222,7 +222,7 @@ mod tests {
     #[test]
     fn real_home_mutations_panic_but_reads_and_temp_writes_do_not() {
         let home = account_home().expect("account home");
-        let target = home.join(".codescribe/test-isolation-probe");
+        let target = home.join(".x9bus/test-isolation-probe");
         for operation in ["write", "create_dir_all"] {
             let outcome = std::panic::catch_unwind(|| {
                 assert_test_write_allowed(&target);
@@ -248,8 +248,8 @@ mod tests {
     fn real_codescribe_store_reads_panic_but_temp_reads_do_not() {
         let home = account_home().expect("account home");
         for target in [
-            home.join(".codescribe/.env"),
-            home.join("Library/Application Support/Codescribe/settings.json"),
+            home.join(".x9bus/.env"),
+            home.join("Library/Application Support/X9Bus/settings.json"),
         ] {
             let outcome = std::panic::catch_unwind(|| assert_test_read_allowed(&target));
             assert!(

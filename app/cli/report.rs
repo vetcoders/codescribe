@@ -21,7 +21,7 @@ pub struct ReportArgs {
     #[arg(long)]
     input: Option<PathBuf>,
 
-    /// Output directory (default: ~/.codescribe/reports/quality_<timestamp>)
+    /// Output directory (default: ~/.x9bus/reports/quality_<timestamp>)
     #[arg(long, visible_alias = "output")]
     out: Option<PathBuf>,
 

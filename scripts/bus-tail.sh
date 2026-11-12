@@ -16,7 +16,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 bus=$(python3 "$here/bus-demux.py" --print-bus-path)
-log=${CODESCRIBE_LOG_PATH:-${CODESCRIBE_DATA_DIR:-$HOME/.codescribe}/data.noindex/logs/codescribe.log}
+log=${CODESCRIBE_LOG_PATH:-${CODESCRIBE_DATA_DIR:-$HOME/.x9bus}/data.noindex/logs/codescribe.log}
 
 since="" until="" warn=0
 while [ $# -gt 0 ]; do

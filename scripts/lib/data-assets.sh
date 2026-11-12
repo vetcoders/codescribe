@@ -7,7 +7,7 @@
 # git):
 #
 #   1. $CODESCRIBE_DATA_ASSETS  — explicit fixtures directory
-#   2. ~/.codescribe/data_assets — the canonical local home
+#   2. ~/.x9bus/data_assets — the canonical local home
 #   3. <repo>/tests/assets/data_assets — gitignored in-repo drop dir
 #
 # The Rust e2e tests implement it (`data_assets_dir()` in
@@ -54,7 +54,7 @@ data_assets_candidates() {
     printf '%s\n' "$CODESCRIBE_DATA_ASSETS"
   fi
   if [ -n "${HOME:-}" ]; then
-    printf '%s\n' "$HOME/.codescribe/data_assets"
+    printf '%s\n' "$HOME/.x9bus/data_assets"
   fi
   printf '%s\n' "$(_data_assets_repo_root)/tests/assets/data_assets"
 }
@@ -106,7 +106,7 @@ resolve_data_asset() {
     printf '  %s\n' "${checked[@]}"
     printf 'These are private recordings and are never committed. Populate\n'
     printf '%s or point CODESCRIBE_DATA_ASSETS at the corpus.\n' \
-      "${HOME:-}/.codescribe/data_assets"
+      "${HOME:-}/.x9bus/data_assets"
   } >&2
   return 3
 }

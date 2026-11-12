@@ -511,7 +511,7 @@ const SILERO_VAD_REPO: &str = "snakers4/silero-vad";
 /// ONNX file name inside that repo, and the name used in the models directory.
 const SILERO_VAD_FILE: &str = "silero_vad.onnx";
 
-/// Get default model path (bundled/models dir -> HF cache -> ~/.codescribe/models/)
+/// Get default model path (bundled/models dir -> HF cache -> ~/.x9bus/models/)
 pub fn default_model_path() -> PathBuf {
     // 1) Bundled / models dir (app Resources/models or ./models)
     if let Ok(manager) = crate::config::models::ModelManager::new() {
@@ -535,7 +535,7 @@ pub fn default_model_path() -> PathBuf {
     directories::BaseDirs::new()
         .map(|d| d.home_dir().to_path_buf())
         .unwrap_or_else(|| PathBuf::from("."))
-        .join(".codescribe")
+        .join(".x9bus")
         .join("models")
         .join(SILERO_VAD_FILE)
 }
@@ -660,7 +660,7 @@ mod tests {
 
     /// P0-02 regression guard: embedded VAD must load without any disk file present.
     /// Production hot path is `AccumulatingVad::new(sample_rate)` — it MUST succeed
-    /// even when `~/.codescribe/models/silero_vad.onnx` does not exist on the system.
+    /// even when `~/.x9bus/models/silero_vad.onnx` does not exist on the system.
     #[test]
     fn embedded_vad_loads_without_disk_file() {
         // Verify embedded blob is non-trivial (Silero VAD ONNX is ~2.3MB).
