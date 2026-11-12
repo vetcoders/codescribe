@@ -24,7 +24,7 @@ final class RecordingMediaDucker {
   init(recoveryURL: URL? = nil) {
     let root = URL.applicationSupportDirectory
     volume = SpotifyVolumeController(
-      recoveryURL: recoveryURL ?? root.appendingPathComponent("X9Bus/runtime/spotify-volume.json"))
+      recoveryURL: recoveryURL ?? root.appendingPathComponent("x9bus/runtime/spotify-volume.json"))
   }
 
   func start(observing overlay: OverlayState) {

@@ -303,7 +303,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
     )
   }
 
-  /// `codescribe` skill folders belong to Codescribe.app. X9Bus installs,
+  /// `codescribe` skill folders belong to Codescribe.app. x9bus installs,
   /// updates, deselects, migrates and tears down only its own `x9bus` folders,
   /// even when a `codescribe` folder carries this installation's own marker.
   func testCodescribeSkillFoldersAreNeverCreatedChangedOrRemoved() throws {
@@ -346,7 +346,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
       return files
     }
     // Stage and backup names derive from the folder name, so a `codescribe`
-    // entry other than Codescribe.app's own folders means X9Bus wrote there.
+    // entry other than Codescribe.app's own folders means x9bus wrote there.
     func codescribeEntries() throws -> [String] {
       try [".agents/skills", ".claude/skills", ".codex/skills"].flatMap { parent -> [String] in
         let directory = home.appendingPathComponent(parent, isDirectory: true)
@@ -1608,7 +1608,7 @@ final class AgentBridgeInstallerTests: XCTestCase {
         atPath: home.appendingPathComponent(".x9bus/agent-bridge/runtime").path))
   }
 
-  /// Codescribe.app's `cs-*` helpers belong to another product: X9Bus neither
+  /// Codescribe.app's `cs-*` helpers belong to another product: x9bus neither
   /// refuses to install beside them nor rewrites or removes them.
   func testCodescribeCommandsOnTheSameMacAreLeftUntouched() throws {
     let home = scratch.appendingPathComponent("codescribe-commands-home")

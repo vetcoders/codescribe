@@ -24,7 +24,7 @@ enum DockMenuEntry: Int, CaseIterable {
     case .widget: String(localized: "Show widget")
     case .dictation: ""  // state-dependent; see `DockMenu.menu(for:handlers:)`
     case .settings:
-      String(localized: "X9Bus Settings…")
+      String(localized: "x9bus Settings…")
     }
   }
 }

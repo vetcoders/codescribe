@@ -186,7 +186,7 @@ final class OnboardingViewModel: ObservableObject {
   var windowTitle: String {
     return String(
       localized: LocalizedStringResource(
-        "X9Bus Setup", locale: interfaceLocale,
+        "x9bus Setup", locale: interfaceLocale,
         comment: "Setup wizard window title: the wizard itself, reopened from Settings (General)"
       ))
   }

@@ -4,7 +4,7 @@ import Foundation
 import OSLog
 
 /// Agent clients that can consume the installed `x9bus` foundation skill.
-/// The raw values are receipt/API tokens and must remain stable. X9Bus owns
+/// The raw values are receipt/API tokens and must remain stable. x9bus owns
 /// only the `x9bus` skill folder in each client; a `codescribe` folder beside
 /// it belongs to Codescribe.app and is never created, updated or removed here.
 enum AgentBridgeClient: String, CaseIterable, Codable, Hashable, Identifiable {
@@ -112,7 +112,7 @@ enum AgentBridgeInstallationError: LocalizedError {
       )
     case .payloadUnavailable:
       return String(
-        localized: "The app bundle does not contain the X9Bus agent bridge payload."
+        localized: "The app bundle does not contain the x9bus agent bridge payload."
       )
     case .invalidManifest(let reason):
       return String(
@@ -121,7 +121,7 @@ enum AgentBridgeInstallationError: LocalizedError {
       )
     case .conflict(let path, let reason):
       return String(
-        localized: "X9Bus will not overwrite \(path): \(reason)",
+        localized: "x9bus will not overwrite \(path): \(reason)",
         comment: "First placeholder is a file path, second a technical diagnostic"
       )
     case .transaction(let reason):
@@ -1277,7 +1277,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
       throw AgentBridgeInstallationError.conflict(
         path: destination.path,
         reason: String(
-          localized: "the X9Bus-managed marker is missing or does not match this client and bridge root")
+          localized: "the x9bus-managed marker is missing or does not match this client and bridge root")
       )
     }
   }
