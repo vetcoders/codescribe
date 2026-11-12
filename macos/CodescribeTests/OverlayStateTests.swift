@@ -5756,6 +5756,8 @@ final class OverlayStateTests: XCTestCase {
       state.selectDocumentVersion(0)
       await fulfillment(of: [requested], timeout: 1)
       XCTAssertNotNil(state.pendingNavigation, "ACK cannot finish a version move")
+      let refreshed = wrongEpoch ? nil : expectation(description: "direct cursor refreshed")
+      engine.onHistoryRead = { refreshed?.fulfill() }
       state.applyTranscriptProjection(
         transcriptProjection(
           sequence: 2, emittedAt: "2026-10-17T00:00:01Z",
@@ -5767,9 +5769,171 @@ final class OverlayStateTests: XCTestCase {
             sessionId: "direct-navigation", sourceRevision: 3, revision: 4,
             renderedText: "original", captureEpoch: wrongEpoch ? 8 : 7,
             captureReceiptId: "direct-publication-test")))
+      if let refreshed { await fulfillment(of: [refreshed], timeout: 1) }
       XCTAssertEqual(state.pendingNavigation != nil, wrongEpoch)
       XCTAssertEqual(state.activeText, "original")
+      if !wrongEpoch {
+        XCTAssertEqual(state.transcriptVersions.cursor, 0)
+      }
     }
+  }
+
+  func testSharedCaptureVersionRoundTripSettlesNavigationAndKeepsEditAndRailAlive() async {
+    let docSession = "8f264669-2026-4000-8000-000000000001"
+    let captureSession = "dictation-capture-\(docSession)"
+    let rawText = "Ja tylko 6 ciekawości."
+    let smartText = "Ja tylko z ciekawości."
+
+    let engine = OverlayStateTestEngine()
+    engine.historySourceRevision = 2
+    engine.historyCursor = 1
+    engine.historyEntries = [
+      CsDocumentHistoryEntry(
+        revision: 1, renderedText: rawText, provenance: "acoustic-ledger",
+        emittedAt: "2026-11-12T20:33:43Z"),
+      CsDocumentHistoryEntry(
+        revision: 2, renderedText: smartText, provenance: "formatter",
+        emittedAt: "2026-11-12T20:33:43Z"),
+    ]
+    let state = OverlayState()
+    state.engine = engine
+
+    func sharedProjection(
+      sequence: UInt64,
+      text: String,
+      deliveryText: String? = nil,
+      action: String,
+      revision: UInt64,
+      label: String = "terminal",
+      lifecycleTerminal: Bool = false,
+      receipt: CsManualDocumentRevisionReceipt? = nil
+    ) -> CsTranscriptProjectionEvent {
+      var event = transcriptProjection(
+        sequence: sequence, emittedAt: "2026-11-12T20:33:43Z",
+        sessionId: docSession, renderedText: text, phase: "formatted",
+        terminal: true, reducerAction: action, reducerRevision: revision,
+        captureEpoch: 1, label: label, deliveryText: deliveryText,
+        canCopy: true, canRetranscribe: true, canFormat: true,
+        lifecycleTerminal: lifecycleTerminal,
+        acousticReceipts: [
+          projectedAcousticReceipt(
+            serial: "acoustic-1", sessionId: captureSession, sampleStart: 0, sampleEnd: 16_000,
+            wordEvidence: ["word-1"], layerDecisions: ["layer-1"], captureEpoch: 1,
+            sealReceipt: "seal-1")
+        ],
+        documentRevisionReceipt: receipt)
+      event.occurrenceSessionId = captureSession
+      return event
+    }
+
+    let initialLoaded = expectation(description: "initial versions loaded")
+    engine.onHistoryRead = { initialLoaded.fulfill() }
+    state.applyTranscriptProjection(
+      sharedProjection(
+        sequence: 1, text: rawText, deliveryText: smartText, action: "derived_projection",
+        revision: 2, label: "formatter-derived-\(captureSession)-2-1", lifecycleTerminal: true))
+    await fulfillment(of: [initialLoaded], timeout: 1)
+    engine.onHistoryRead = nil
+    XCTAssertEqual(state.transcriptVersions.cursor, 1)
+    XCTAssertTrue(state.transcriptVersions.canUndo)
+
+    // Step back from Sformatowana to Surowa (step 0).
+    let undoSent = expectation(description: "undo version sent")
+    engine.onRestore = { undoSent.fulfill() }
+    state.undoDocumentVersion()
+    await fulfillment(of: [undoSent], timeout: 1)
+    XCTAssertNotNil(state.pendingNavigation)
+
+    // Falsifier: an untranslated capture-session receipt must never settle the document.
+    let falsifierRead = expectation(description: "falsifier history read")
+    engine.onHistoryRead = { falsifierRead.fulfill() }
+    state.applyTranscriptProjection(
+      sharedProjection(
+        sequence: 2, text: rawText, action: "apply_manual_edit", revision: 3,
+        receipt: CsManualDocumentRevisionReceipt(
+          receiptId: "navigation-\(captureSession)-3", provenance: .navigation,
+          sessionId: captureSession, sourceRevision: 2, revision: 3,
+          renderedText: rawText, captureEpoch: nil, captureReceiptId: nil)))
+    await fulfillment(of: [falsifierRead], timeout: 1)
+    engine.onHistoryRead = nil
+    XCTAssertNotNil(state.pendingNavigation)
+
+    // Projected document-session receipt settles step 0 and restores the action rail.
+    let rawLoaded = expectation(description: "raw step cursor loaded")
+    engine.onHistoryRead = { rawLoaded.fulfill() }
+    state.applyTranscriptProjection(
+      sharedProjection(
+        sequence: 3, text: rawText, action: "apply_manual_edit", revision: 3,
+        receipt: CsManualDocumentRevisionReceipt(
+          receiptId: "navigation-\(captureSession)-3", provenance: .navigation,
+          sessionId: docSession, sourceRevision: 2, revision: 3,
+          renderedText: rawText, captureEpoch: nil, captureReceiptId: nil)))
+    await fulfillment(of: [rawLoaded], timeout: 1)
+    engine.onHistoryRead = nil
+    XCTAssertNil(state.pendingNavigation)
+    XCTAssertFalse(state.documentOperationPending)
+    XCTAssertEqual(state.transcriptVersions.cursor, 0)
+    XCTAssertTrue(state.transcriptVersions.canRedo)
+    XCTAssertFalse(OverlayIntentRail.projectedIntents(for: state).isEmpty)
+
+    // Step forward back to Sformatowana (step 1: navigation receipt + derived_projection).
+    let redoSent = expectation(description: "redo version sent")
+    engine.onRestore = { redoSent.fulfill() }
+    state.redoDocumentVersion()
+    await fulfillment(of: [redoSent], timeout: 1)
+    XCTAssertEqual(state.pendingNavigation?.expectsPresentation, true)
+    let redoReceiptRead = expectation(description: "redo receipt history read")
+    engine.onHistoryRead = { redoReceiptRead.fulfill() }
+    state.applyTranscriptProjection(
+      sharedProjection(
+        sequence: 4, text: rawText, action: "apply_manual_edit", revision: 4,
+        receipt: CsManualDocumentRevisionReceipt(
+          receiptId: "navigation-\(captureSession)-4", provenance: .navigation,
+          sessionId: docSession, sourceRevision: 3, revision: 4,
+          renderedText: rawText, captureEpoch: nil, captureReceiptId: nil)))
+    await fulfillment(of: [redoReceiptRead], timeout: 1)
+    engine.onHistoryRead = nil
+    XCTAssertNotNil(state.pendingNavigation, "formatted target waits for derived presentation")
+
+    let smartLoaded = expectation(description: "formatted step cursor loaded")
+    engine.onHistoryRead = { smartLoaded.fulfill() }
+    state.applyTranscriptProjection(
+      sharedProjection(
+        sequence: 5, text: rawText, deliveryText: smartText, action: "derived_projection",
+        revision: 4, label: "formatter-derived-\(captureSession)-4-2"))
+    await fulfillment(of: [smartLoaded], timeout: 1)
+    engine.onHistoryRead = nil
+    XCTAssertNil(state.pendingNavigation)
+    XCTAssertFalse(state.documentOperationPending)
+    XCTAssertEqual(state.formattedText, smartText)
+    XCTAssertEqual(state.transcriptVersions.cursor, 1)
+
+    // Editing after version round-trip exposes commit/discard intents and commits on blur.
+    state.beginTranscriptEdit()
+    let editedText = "Ja tylko z czystej ciekawości."
+    state.updateRevisionDraft(editedText)
+    XCTAssertTrue(state.isRevisionDraftDirty)
+    XCTAssertEqual(
+      OverlayIntentRail.projectedIntents(for: state),
+      [.commitRevision, .discardRevision, .close])
+    let editSent = expectation(description: "manual edit sent on blur")
+    engine.onRevision = { editSent.fulfill() }
+    state.endTranscriptEdit()
+    await fulfillment(of: [editSent], timeout: 1)
+    let editHistoryRead = expectation(description: "edit history read")
+    engine.onHistoryRead = { editHistoryRead.fulfill() }
+    state.applyTranscriptProjection(
+      sharedProjection(
+        sequence: 6, text: editedText, action: "apply_manual_edit", revision: 5,
+        receipt: CsManualDocumentRevisionReceipt(
+          receiptId: "user-edit-\(captureSession)-5", provenance: .userEdit,
+          sessionId: docSession, sourceRevision: 4, revision: 5,
+          renderedText: editedText, captureEpoch: nil, captureReceiptId: nil)))
+    await fulfillment(of: [editHistoryRead], timeout: 1)
+    engine.onHistoryRead = nil
+    XCTAssertFalse(state.revisionCommitPending)
+    XCTAssertFalse(state.isRevisionDraftDirty)
+    XCTAssertEqual(state.activeText, editedText)
   }
 
   func testTerminalProjectionBurstReadsHistoryAtMostOnce() async {

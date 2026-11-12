@@ -7183,6 +7183,7 @@ final class OverlayState {
       // cursor (a format answers with a derived projection at the same
       // revision), so the read follows each one; only the newest lands.
       if projection.reducerAction == "apply_manual_edit"
+        || projection.reducerAction == "apply_direct_document_revision"
         || projection.reducerAction == "derived_projection" || isLifecycleTerminal
       {
         loadDocumentVersions()
