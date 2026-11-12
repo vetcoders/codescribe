@@ -390,7 +390,7 @@ bump-major:
 # class=operator denotes a platform/tool requirement; ci=yes means the workflow
 # supplies it. The localization gates need Xcode but run in the required job.
 #
-# gate: check class=static ci=no -- cargo fmt, prettier, clippy, semgrep, validate-envs, validate-gates, l10n-lint, l10n-bridge-census (with the L10N_BASE prose ratchet); executes ZERO tests
+# gate: check class=static ci=no -- cargo fmt, prettier, clippy, semgrep, validate-envs, validate-gates, l10n-lint, l10n-bridge-census (with the L10N_BASE prose ratchet), verify-naming; executes ZERO tests
 # gate: lint class=static ci=no -- cargo fmt --check + clippy on the workspace + verify-swift-format; no tests
 # gate: semgrep class=static ci=no -- semgrep scan --config auto --config .semgrep.yaml (semgrep.yml runs semgrep directly, not this target)
 # gate: verify class=hermetic ci=yes -- structural verifier, Bus-path/install guard, workspace tests and doctests under sandbox HOME with a Codescribe write leak check, separate ship-shaped artifact fence check, model-promotion regression, env registry, String Catalog lint tests, the build-app pipeline harness (scripts/tests/build-app-target-root-test.sh: production build-app.sh against stub cargo, Xcode, codesign and security in a disposable repo; no compiler, no keychain) and ledger harness; rust.yml runs it. The live throne rows (loct context/occurrences) require the Loctree CLI: where `loct` is not on PATH (GitHub-hosted runners) or CODESCRIBE_SKIP_LIVE_THRONE is set (the runner's PATH loct is a dev build without release semantics) they skip loudly and the pure AST/manifest rows keep their teeth; any host with a release loct on PATH runs the full surface.
@@ -400,6 +400,7 @@ bump-major:
 # gate: verify-swift-format class=static ci=no -- swift-format lint --strict over macos/Codescribe + macos/CodescribeTests; skips the generated UniFFI binding; no Swift tests (that is test-swift)
 # gate: verify-l10n-catalog class=static ci=yes -- scripts/l10n-lint.py over the String Catalogs: stale keys, argument number and type parity with the English source, plural completeness per language against the CLDR rules in scripts/data/cldr, full coverage of every language either catalog carries (--allow-partial downgrades that to a report while a language is being built up), a refusal of any translation that reads exactly as its English source unless the key is named in scripts/data/l10n-identical-allowed.txt or carries no letter at all (the one way an untranslated string used to pass coverage), the product spelling in every string, InfoPlist.xcstrings vs project.yml; reads the JSON only and says nothing about whether the catalog matches the Swift sources (that is verify-l10n-sync); rust.yml and l10n.yml invoke this target, the latter on every branch
 # gate: verify-l10n-bridge class=static ci=yes -- scripts/l10n-bridge-census.py: every String crossing the UniFFI bridge is classified data|prose; an unclassified or vanished field fails. L10N_BASE (default origin/main, caller-selected merge base for a stack) ratchets new prose seams; either unreadable base file refuses. The ref travels as literal environment data, never shell code; rust.yml and l10n.yml invoke this target, the latter on every branch.
+# gate: verify-naming class=static ci=yes -- scripts/verify-naming.py: product-name spellings forbidden by docs/NAMING.md in every tracked text file; no file may carry more of them than it carries at L10N_BASE (default origin/main), a file the base lacks may carry none, an unreadable base refuses; reads files and Git objects only; l10n.yml invokes this target on every branch
 # gate: verify-l10n-sync class=operator ci=yes -- scripts/l10n-sync.sh --check: Localizable.xcstrings vs compiler extraction from a current Debug build; missing/outdated data exits 2; rust.yml builds fresh Swift-only extraction and invokes this target in required Clippy + Tests
 # gate: test-l10n-sync class=operator ci=yes -- real Swift compiler and xcstringstool in a temporary source tree: synchronized catalog passes, new/changed Swift copy fails, missing/outdated extraction fails, checks never write the catalog; rust.yml runs this in required Clippy + Tests
 # gate: verify-install-bus class=operator ci=yes -- scripts/install-bus.sh --compile-only: real Swift 6 compiler, warnings as errors, over the three Swift files `make install-bus` builds its installer from; stages and installs nothing; needs the Swift toolchain
@@ -521,6 +522,13 @@ override L10N_BASE := $(value L10N_BASE)
 export L10N_BASE
 verify-l10n-bridge:
 	@python3 scripts/l10n-bridge-census.py --base-env
+
+# The product is spelled `x9bus` (docs/NAMING.md). Spellings that predate the
+# rule are not listed anywhere: the gate compares each file with the same file
+# at L10N_BASE and refuses any file that got worse, so the count only falls.
+.PHONY: verify-naming
+verify-naming:
+	@python3 scripts/verify-naming.py --base-env
 
 test-l10n-sync:
 	@python3 -m unittest scripts/tests/test_l10n_sync.py
@@ -1147,8 +1155,10 @@ check:
 	@python3 scripts/l10n-lint.py
 	@echo "=== Localization bridge census ==="
 	@python3 scripts/l10n-bridge-census.py --base-env
+	@echo "=== Product naming ==="
+	@python3 scripts/verify-naming.py --base-env
 	@echo ""
-	@echo "check: static gate passed — format, lint, security, env registry, gate ledger, localization catalogs, bridge census."
+	@echo "check: static gate passed — format, lint, security, env registry, gate ledger, localization catalogs, bridge census, product naming."
 	@echo "check: NO tests were executed. Run 'make verify' for the test gate."
 
 # The hermetic gate — and the one CI runs, by name (.github/workflows/rust.yml).
@@ -1425,6 +1435,7 @@ help:
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'hooks' 'Install pre-commit + pre-push + commit-msg hooks'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-l10n-catalog' 'String Catalog lint (part of check): stale keys, arguments, plurals, coverage, no translation left in English'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-l10n-bridge' 'Bridge census (part of check): every String crossing UniFFI is classified data|prose, and the prose list may not grow past L10N_BASE (default origin/main)'
+	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-naming' 'Product naming (part of check): no file may gain a spelling docs/NAMING.md forbids, measured against L10N_BASE'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-l10n-sync' 'String Catalog vs current Debug compiler extraction; required in CI'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-install-bus' 'Helper installer source compiles without the app target; required in CI'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-l10n-sync' 'Real-compiler positive/negative controls for the localization gate'
