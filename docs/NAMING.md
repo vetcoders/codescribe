@@ -15,21 +15,33 @@ must stay identical in meaning.
 | Wordmark, logo, website, media, social, hashtag               | `x9bus`, `#x9bus`, `@x9bus`                                            |
 | Short form                                                    | `x9`, only after the full name has appeared                            |
 | App in Finder, Dock, menu bar, About window                   | `x9bus`, bundle `x9bus.app`                                            |
-| Repository, URL, domain                                       | `vetcoders/x9bus`, `x9bus.…`                                           |
+| Repository                                                    | `vetcoders/x9bus`                                                      |
+| Domains                                                       | `x9bus.app` (canonical), `x9b.io` (redirect only); see section 2       |
 | Bundle ID                                                     | `app.vetcoders.x9bus` (and derived `app.vetcoders.x9bus.…`)            |
 | CLI commands                                                  | `x9bus`, `x9say`; any new command is `x9` + word, lowercase, no hyphen |
 | Builds, packages, artifacts                                   | `x9bus-0.18.0.dmg`, `x9bus-nightly-…`                                  |
 | Branches, commit scopes, labels                               | `x9bus`, e.g. `fix(x9bus): …`                                          |
 | Folders and files in notes                                    | `x9bus`                                                                |
 
-## 2. Polish text
+## 2. Domains
+
+- `x9bus.app` is the canonical domain: the product website, the DMG download
+  and the update feed address stored in the app.
+- `x9b.io` is only a short redirect and the address of the install script. It
+  is never written into a binary: nothing compiled or bundled into the app may
+  contain it.
+
+The canonical domain reads the same as the app bundle name (`x9bus.app`); the
+context says which one is meant.
+
+## 3. Polish text
 
 - The name is declined normally, without an apostrophe: "w x9busie", "do
   x9busa".
 - It stays lowercase at the start of a sentence. If that reads badly, rephrase
   the sentence; never change the spelling.
 
-## 3. Technical exceptions
+## 4. Technical exceptions
 
 These follow programming-language conventions, not branding. None of these
 spellings may appear in user-visible text.
@@ -38,13 +50,13 @@ spellings may appear in user-visible text.
   Never `X9Bus…`, in code or anywhere else.
 - Environment variables and constants start with `X9BUS_`.
 
-## 4. Forbidden spellings
+## 5. Forbidden spellings
 
 `X9Bus`, `X9bus` (outside type names in code), `X9BUS` (outside environment
 variables and constants), `x9Bus`, `x9-bus`, `x9 bus`, `x9 Bus`, `X9`, `Bus X9`
 — and any other casing of the name that is not `x9bus`.
 
-## 5. Enforcement
+## 6. Enforcement
 
 `make verify-naming` (`scripts/verify-naming.py`) reads every tracked text file
 and reports the forbidden spellings. It is part of `make check`, runs as a
@@ -63,6 +75,9 @@ file with the same file at the branch a cut merges into (`L10N_BASE`, default
 The count can therefore only go down. `python3 scripts/verify-naming.py --list`
 prints what is left; the burn-down is finished when
 `python3 scripts/verify-naming.py --strict` passes.
+
+The domain rule has no burn-down: the gate fails on any `x9b.io` in `app/`,
+`bridge/`, `core/`, `macos/`, `services/`, `build.rs` or `Cargo.toml`.
 
 This document, the changelog and `docs/releases/` are outside the scan: they
 state the rule or record history.

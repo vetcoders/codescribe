@@ -28,6 +28,10 @@ each file with the same file at a base ref (the branch a cut merges into):
 So the count can only go down, nobody maintains a list, and two cuts that
 each clean a file never conflict over one.
 
+One check has no base and no burn-down: the short redirect domain must not
+appear in anything compiled or bundled into the app (docs/NAMING.md, section
+"Domains"). The canonical domain is the only one a binary may carry.
+
 Usage:
   scripts/verify-naming.py --base origin/main   ratchet against a ref
   scripts/verify-naming.py --base-env           ratchet against $L10N_BASE
@@ -70,6 +74,11 @@ ANY_CASING = re.compile(rf"(?<![{IDENT}])[xX]9[bB][uU][sS](?P<tail>[{IDENT}]?)")
 SPLIT_FORM = re.compile(rf"(?<![{IDENT}])[xX]9[ -][bB][uU][sS](?![{IDENT}])")
 REVERSED_FORM = re.compile(rf"(?<![{IDENT}])Bus X9(?![{IDENT}])")
 CAPITAL_SHORT_FORM = re.compile(rf"(?<![{IDENT}])X9(?![{IDENT}])")
+
+# Sources that end up inside the shipped app or its helpers.
+BINARY_SOURCE_PREFIXES = ("app/", "bridge/", "core/", "macos/", "services/")
+BINARY_SOURCE_FILES = {"build.rs", "Cargo.toml"}
+REDIRECT_DOMAIN = re.compile(r"(?<![A-Za-z0-9.-])x9b\.io(?![A-Za-z0-9-])", re.IGNORECASE)
 
 
 def tracked_files(root: Path) -> list[str]:
@@ -158,6 +167,20 @@ def scan(root: Path) -> dict[str, list[tuple[int, int, str]]]:
     return hits
 
 
+def redirect_domain_hits(root: Path) -> list[tuple[str, int, int]]:
+    hits = []
+    for rel in tracked_files(root):
+        if not (rel.startswith(BINARY_SOURCE_PREFIXES) or rel in BINARY_SOURCE_FILES):
+            continue
+        text = read_text(root / rel)
+        if text is None:
+            continue
+        for number, line in enumerate(text.splitlines(), start=1):
+            for match in REDIRECT_DOMAIN.finditer(line):
+                hits.append((rel, number, match.start() + 1))
+    return hits
+
+
 def resolve_base(root: Path, ref: str) -> str:
     if not ref or ref.startswith("-"):
         print(f"verify-naming: refusing base ref {ref!r}", file=sys.stderr)
@@ -216,19 +239,24 @@ def main() -> int:
     )
     hits = scan(root)
     total = sum(len(rows) for rows in hits.values())
+    redirect = redirect_domain_hits(root)
+    for path, number, column in redirect:
+        print(f"{path}:{number}:{column}: redirect domain in a binary source")
 
     if args.list or args.strict:
         for path in sorted(hits):
             for number, column, spelling in hits[path]:
                 print(f"{path}:{number}:{column}: {spelling}")
         print(f"verify-naming: {total} in {len(hits)} files")
-        return 1 if args.strict and total else 0
+        if redirect:
+            print(f"verify-naming: FAILED - redirect domain in binary sources; see {RULE}")
+        return 1 if redirect or (args.strict and total) else 0
 
     ref = os.environ.get("L10N_BASE", "") if args.base_env else args.base
     base = resolve_base(root, ref)
     renamed = renames_since(root, base)
 
-    errors = 0
+    errors = len(redirect)
     for path in sorted(hits):
         allowed = count_at_base(root, base, renamed.get(path, path))
         if len(hits[path]) > allowed:
