@@ -95,6 +95,9 @@ jobs:
       - name: Verify every bridge String is classified and the prose list has not grown
         run: make verify-l10n-bridge
 
+      - name: Verify no file gained a product-name spelling docs/NAMING.md forbids
+        run: make verify-naming
+
       - name: Prepare compiler localization extraction
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
