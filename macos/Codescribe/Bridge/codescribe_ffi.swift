@@ -23062,7 +23062,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_codescribe_ffi_checksum_method_codescribeconfig_composer_model_cache_stamp() != 32005) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_codescribe_ffi_checksum_method_codescribeconfig_config_dir() != 34462) {
+    if (uniffi_codescribe_ffi_checksum_method_codescribeconfig_config_dir() != 23156) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_codescribe_ffi_checksum_method_codescribeconfig_default_assistive_prompt() != 61552) {
@@ -23467,7 +23467,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_codescribe_ffi_checksum_method_codescribethreads_delete_thread() != 59579) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_codescribe_ffi_checksum_method_codescribethreads_export_thread_markdown() != 8956) {
+    if (uniffi_codescribe_ffi_checksum_method_codescribethreads_export_thread_markdown() != 721) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_codescribe_ffi_checksum_method_codescribethreads_generate_thread_id() != 7905) {
