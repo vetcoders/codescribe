@@ -162,7 +162,7 @@ final class OverlayChannelMapPreferenceTests: XCTestCase {
   func testMiniBrandWidthIsTheMeasuredWordRowAndNeverNarrowerThanItsControls() {
     typealias W = DictationOverlayWindow
     let font = NSFont.systemFont(ofSize: W.miniWordSize, weight: .bold)
-    let wordmark = AppBranding.wordmark()
+    let wordmark = AppBranding.productName
     let word =
       ceil(
         (wordmark as NSString).size(withAttributes: [.font: font, .kern: W.miniWordTracking])

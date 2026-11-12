@@ -110,11 +110,8 @@ enum AgentWindowMetrics {
 /// for Mission Control, Exposé, and the Window menu. It is not painted, so the
 /// replacement top accessory is the detail header's only owner.
 enum AgentWindowChrome {
-  static func title(bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> String {
-    AppBranding.localized(
-      bundleIdentifier: bundleIdentifier,
-      x9bus: "X9Bus Agent",
-      codescribe: "Agent")
+  static func title() -> String {
+    String(localized: "X9Bus Agent")
   }
 
   /// The one Agent window, built the same way for the app and its tests.

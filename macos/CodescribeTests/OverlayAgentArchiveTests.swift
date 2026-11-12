@@ -156,7 +156,7 @@ final class OverlayAgentArchiveTests: XCTestCase {
       "agent archive refused: agent reader is alive; channel retained")
     XCTAssertEqual(
       OverlayState.archiveFailureReason(CocoaError(.fileNoSuchFile)),
-      "the x9bus helper is not installed")
+      "the X9Bus helper is not installed")
     XCTAssertEqual(
       OverlayState.archiveFailureReason(CocoaError(.fileReadCorruptFile)),
       "the agent's lease no longer matches this owner")

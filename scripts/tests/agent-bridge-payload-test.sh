@@ -146,11 +146,6 @@ with open(sys.argv[1], "w", encoding="utf-8") as handle:
 PY
 cat >"$WORKDIR/install.swift" <<'SWIFT'
 import Foundation
-// The installer formats one identity-aware error through the app's branding
-// seam. Keep this isolated harness independent of the full SwiftUI app target.
-enum AppBranding {
-  static func localized(x9bus: String, codescribe: String) -> String { x9bus }
-}
 @main
 struct Install {
   static func main() throws {

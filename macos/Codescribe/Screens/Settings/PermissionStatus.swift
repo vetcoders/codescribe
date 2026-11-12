@@ -98,7 +98,7 @@ enum PermissionKind: String, CaseIterable, Identifiable {
       localized: LocalizedStringResource(
         "No access", locale: locale,
         comment:
-          "Permission row status: the probe only shows that Codescribe has no effective access, not that the user refused"
+          "Permission row status: the probe only shows that X9Bus has no effective access, not that the user refused"
       ))
   }
 

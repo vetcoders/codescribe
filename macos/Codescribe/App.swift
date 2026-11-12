@@ -253,7 +253,7 @@ struct CodescribeApp: App {
 
   private var settingsWindow: some Scene {
     Window(
-      AppBranding.localized(x9bus: "X9Bus Settings", codescribe: "Settings"),
+      "X9Bus Settings",
       id: SettingsView.windowID
     ) {
       Group {
@@ -277,7 +277,7 @@ struct CodescribeApp: App {
     .windowToolbarStyle(.unified)
     .commands {
       CommandGroup(replacing: .appSettings) {
-        Button(AppBranding.localized(x9bus: "X9Bus Settings…", codescribe: "Settings…")) {
+        Button("X9Bus Settings…") {
           openWindow.presentSettings()
         }
         .keyboardShortcut(",", modifiers: .command)
@@ -868,15 +868,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
       credits.append(NSAttributedString(string: "\n", attributes: mono))
       credits.append(terms)
       var aboutOptions: [NSApplication.AboutPanelOptionKey: Any] = [
-        .applicationName: AppBranding.productName(),
+        .applicationName: AppBranding.productName,
         .credits: credits,
         .version: info["CSBuildNumber"] as? String ?? "unknown",
       ]
-      let aboutIcon =
-        AppBranding.isX9bus()
-        ? NSApp.applicationIconImage
-        : NSImage(named: "MenuBarIcon")
-      if let aboutIcon { aboutOptions[.applicationIcon] = aboutIcon }
+      if let aboutIcon = NSApp.applicationIconImage { aboutOptions[.applicationIcon] = aboutIcon }
       NSApp.orderFrontStandardAboutPanel(options: aboutOptions)
     }
     model.tray.onHelp = {
@@ -1282,18 +1278,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
   }
 
   private func statusItemImage() -> NSImage? {
-    let image: NSImage?
-    if AppBranding.isX9bus() {
-      // X9Bus uses the exact bundle icon in both visible locations; keep its
-      // colors when the activity dot is composited in the corner.
-      image = NSApp.applicationIconImage.copy() as? NSImage
-      image?.size = NSSize(width: 18, height: 18)
-      image?.isTemplate = false
-    } else {
-      // Preserve Codescribe's template glyph and native menu-bar tinting.
-      image = NSImage(named: "MenuBarIcon")
-      image?.isTemplate = true
-    }
+    // X9Bus uses the exact bundle icon in both visible locations; keep its
+    // colors when the activity dot is composited in the corner.
+    let image = NSApp.applicationIconImage.copy() as? NSImage
+    image?.size = NSSize(width: 18, height: 18)
+    image?.isTemplate = false
     return image
   }
 
