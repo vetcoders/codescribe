@@ -2838,7 +2838,7 @@
       }
     },
     "Agent" : {
-      "comment" : "Agent window title\nConversation header subtitle without a model\nPrompt file: Agent and Max base prompt\nSettings section",
+      "comment" : "Conversation header subtitle without a model\nPrompt file: Agent and Max base prompt\nSettings section",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -23133,7 +23133,7 @@
       }
     },
     "X9Bus Setup" : {
-      "comment" : "Setup wizard window title",
+      "comment" : "Setup wizard window title: the wizard itself, reopened from Settings (General)",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -27788,6 +27788,16 @@
         }
       }
     },
+    "the Codescribe-managed marker is missing or does not match this client and bridge root" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brakuje znacznika zarządzanego przez Codescribe lub nie pasuje do tej aplikacji agenta i lokalizacji Agent Bridge."
+          }
+        }
+      }
+    },
     "the X9Bus-managed marker is missing or does not match this client and bridge root" : {
       "localizations" : {
         "pl" : {
@@ -27809,17 +27819,6 @@
         }
       }
     },
-    "the cs-bus helper is not installed" : {
-      "comment" : "Archive refusal reason: managed helper missing",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "helper cs-bus nie jest zainstalowany"
-          }
-        }
-      }
-    },
     "the helper returned no valid receipt" : {
       "comment" : "Archive refusal reason: unknown failure",
       "localizations" : {
@@ -27827,6 +27826,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "helper nie zwrócił poprawnego pokwitowania"
+          }
+        }
+      }
+    },
+    "the x9bus helper is not installed" : {
+      "comment" : "Archive refusal reason: managed helper missing",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "helper x9bus nie jest zainstalowany"
           }
         }
       }
