@@ -283,13 +283,15 @@ fn horizon_open_owner_does_not_widen_the_next_window() {
             .acoustic_ledger
             .lock()
             .unwrap()
-            .is_qualified(&OccurrenceIdentity::new(SESSION, 1, 508_416, 743_424))
+            .is_qualified(&OccurrenceIdentity::new(SESSION, 1, 510_464, 743_424))
     );
     f.state.pump_capture_windows(&f.events);
     let next = f.requests.try_recv().unwrap();
     assert_eq!(next.provider_request.identity.range.sample_start, 288_000);
     assert_eq!(next.provider_request.identity.range.sample_end, 720_000);
-    let newer = OccurrenceIdentity::new(SESSION, 1, 508_416, 743_424);
+    // The closure's 508_416..510_464 pre-roll already belongs to the first
+    // owner; the new one is minted from where that owner ends.
+    let newer = OccurrenceIdentity::new(SESSION, 1, 510_464, 743_424);
     let mut members = next
         .member_occurrences
         .iter()
@@ -392,13 +394,13 @@ fn ef1fa_long_occurrence_admits_each_window_and_future_pad() {
             .acoustic_ledger
             .lock()
             .unwrap()
-            .is_qualified(&OccurrenceIdentity::new(SESSION, 1, 508_416, 743_424))
+            .is_qualified(&OccurrenceIdentity::new(SESSION, 1, 510_464, 743_424))
     );
     f.state.pump_capture_windows(&f.events);
     let third = f.requests.try_recv().unwrap();
     assert_eq!(third.provider_request.identity.range.sample_start, 288_000);
     assert_eq!(third.provider_request.identity.range.sample_end, 720_000);
-    let newer = OccurrenceIdentity::new(SESSION, 1, 508_416, 743_424);
+    let newer = OccurrenceIdentity::new(SESSION, 1, 510_464, 743_424);
     assert!(
         third
             .member_occurrences
@@ -724,9 +726,11 @@ fn sealed_owner_repartition_mints_no_second_identity() {
             ledger.frontier_of(&f.occurrence).unwrap().clone(),
         )
     };
-    let newer = OccurrenceIdentity::new(SESSION, 1, 508_416, 743_424);
+    // The physical closure reaches back into the sealed owner's last
+    // 2048 samples; the owner minted for it starts where the sealed one ends.
+    let newer = OccurrenceIdentity::new(SESSION, 1, 510_464, 743_424);
     f.physical
-        .open_or_extend(SESSION, 1, newer.sample_start, newer.sample_end);
+        .open_or_extend(SESSION, 1, 508_416, newer.sample_end);
     f.physical.close_open(newer.sample_end);
     assert!(reconcile_silero_ledger(
         &mut f.state,
@@ -875,7 +879,7 @@ fn horizon_open_owner_survives_partition_change_with_one_identity() {
     for (start, end) in [
         (2_140_000, 2_148_000),
         (2_153_000, 2_157_000),
-        (2_320_000, 2_324_000),
+        (2_330_000, 2_334_000),
     ] {
         later[start - 719_000..end - 719_000].fill(0.2);
     }
@@ -942,16 +946,17 @@ fn horizon_open_owner_survives_partition_change_with_one_identity() {
         2
     );
 
-    // The neighbouring closure owns its full exclusive span at mint time,
-    // including the physical overlap with the earlier fixed identity.
-    let next_owner = OccurrenceIdentity::new(SESSION, 1, 2_317_824, 2_378_240);
-    reclosed.open_or_extend(SESSION, 1, next_owner.sample_start, next_owner.sample_end);
+    // The neighbouring closure physically reaches back to 2_317_824, into
+    // the earlier fixed identity. Its owner is minted from where that
+    // identity ends: two owners never hold the same PCM.
+    let next_owner = OccurrenceIdentity::new(SESSION, 1, 2_325_504, 2_378_240);
+    reclosed.open_or_extend(SESSION, 1, 2_317_824, next_owner.sample_end);
     reclosed.close_open(next_owner.sample_end);
     assert!(reconcile_silero_ledger(
         &mut f.state,
         &f.events,
         &reclosed,
-        &[apple_word("late", 2_320_000, 2_324_000)],
+        &[apple_word("late", 2_330_000, 2_334_000)],
     ));
     capture_more(&mut f, &vec![0.2; 17_000]);
     f.state.pump_capture_windows(&f.events);
@@ -984,7 +989,7 @@ fn horizon_open_owner_survives_partition_change_with_one_identity() {
             })
         })
         .collect::<Vec<_>>();
-    assert_eq!(overlaps, vec![(2_317_824, 2_325_504)]);
+    assert_eq!(overlaps, Vec::<(u64, u64)>::new());
     assert_eq!(ledger.text_of(&owner), Some("anchor contained"));
     assert_eq!(ledger.text_of(&next_owner), Some("late"));
     assert!(
