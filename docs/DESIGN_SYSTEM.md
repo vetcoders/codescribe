@@ -319,8 +319,30 @@ is the number of channels.
 - The brand yields to content: the mark appears on the app icon, the menu bar,
   the website and documents, not inside windows.
 
-The production files are not in the tree yet; see
-[Open decisions](#open-decisions).
+### Mark files
+
+Vector sources live in `assets/brand/`; every raster below is rendered from
+them. Change the source first, then re-render.
+
+| File                                                       | What it is                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `assets/brand/x9bus-mark.svg`                              | the mark alone, `currentColor`                                                 |
+| `assets/brand/x9bus-lockup.svg`                            | mark and word side by side, `currentColor`; the word is outlined Space Grotesk |
+| `assets/brand/x9bus-app-icon-dark.svg`, `…-light.svg`      | the default icon on the dark and the light plate                               |
+| `assets/brand/x9bus-app-icon-*-indigo.svg`                 | the kept indigo variant on either plate                                        |
+| `assets/brand/x9bus-menubar-template.svg`                  | the menu-bar template on an 18 pt canvas                                       |
+| `macos/Codescribe/Assets.xcassets/X9busAppIcon.appiconset` | the app icon, dark plate, ten sizes                                            |
+| `macos/Codescribe/Assets.xcassets/MenuBarIcon.imageset`    | the menu-bar template at 18, 36 and 54 px                                      |
+| `assets/icon.png`, `assets/AppIcon.icns`                   | the app icon at 1024 px and as an icon file                                    |
+| `assets/logo.png`, `assets/logo-on-light.png`              | the mark alone: light ink for dark grounds, dark ink for light grounds         |
+| `site/public/icon.png`, `site/public/og.png`               | the website favicon and its link preview                                       |
+
+- **Plates and inks:** dark plate `#171717` with ink `#f4f2ec`; the light
+  plate swaps the two. Indigo is the system indigo for that appearance.
+- **Small sizes are drawn larger.** At 16 and 32 px the mark is enlarged on the
+  plate and its strokes thickened; at 16 px the bubble's tail no longer
+  resolves and the mark reads as x beside a dot.
+- **Clear space** around the mark or the lockup: the height of the mark's x.
 
 ## Imagery
 
@@ -602,11 +624,12 @@ decided, keep the code as it is and do not cite the current value as canon.
 
 ### Mark and assets
 
-33. **The mark's production files:** vector sources, the app icon set, the
-    menu-bar template, `assets/logo.png` in both inks, the favicon, the social
-    preview images. The tree still carries an interim icon.
-34. **The mark's light/dark app icon:** how the two plates ship on macOS (one
-    icon with appearance variants, or one default).
+33. **The retired icon set** `AppIcon.appiconset` (the pen mark) is still in
+    the asset catalog, unused; removing it is a separate cut. The repository's
+    social preview on GitHub is uploaded by hand in the repository settings.
+34. **The mark's light/dark app icon:** the asset catalog carries one default,
+    the dark plate. Shipping both plates as appearance variants needs an Icon
+    Composer `.icon` file (macOS 26); not done.
 35. **The wordmark's face beside the mark** outside the app (documents,
     website): today the system face, bold.
 36. **Website screenshots** (`site/public/shots/`): re-shoot before reuse.
