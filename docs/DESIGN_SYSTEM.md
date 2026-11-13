@@ -74,14 +74,18 @@ truth layer, `CSColor` its SwiftUI projection).
    replacement. The app ships no `AccentColor` asset; with Multicolor, macOS
    gives blue.
 7. **The brand yields to content.** No logos or brand marks in every window.
-8. **Legible in every appearance.** Text has a contrast of at least 4.5:1
-   against its background; 3:1 is enough for text of 18 pt and larger (14 pt
-   when bold) and for glyphs and state marks that carry meaning. This holds in
-   Light and in Dark, on glass and material over any wallpaper, and with
-   Increase Contrast, where no pair may lose contrast and edges and separators
-   become clearly visible. System colours bring their own variants; every
-   custom value — terracotta, the sheet shades, the overlay veils — is checked
-   by hand in each of these conditions.
+8. **Legible in every appearance.** Regular text has a contrast of at least
+   4.5:1 against its background; large text (18 pt and up) and bold text 3:1;
+   a glyph or indicator that carries meaning 3:1; decoration has no threshold.
+   This holds in Light and in Dark and with Increase Contrast, on every
+   surface text really meets — sheets, cards, chips and glass.
+   - Secondary text uses the system `secondaryLabelColor`. This is the one
+     accepted exception: on light surfaces it sits below 4.5:1, and it stays
+     because it is the system's own secondary rung.
+   - A state colour is not the ink of text. The words stand in primary or
+     secondary ink; the colour sits on the glyph, the dot or the underline.
+     The exception is a deepened rung that itself meets 4.5:1, as
+     `terracottaLight` does.
 
 In the app always use the token, never a hex value.
 
@@ -155,7 +159,8 @@ level; they do not invent an alpha.
 
 Links in prose use the system link colour through `csLink()`, underlined, with
 the pointing hand. A word corrected by the dictionary is underlined, without
-colour. An uncertain word in a transcript is orange.
+colour. An uncertain word in a transcript is underlined in orange; the word
+itself stays in primary ink.
 
 ## Sheet, materials, glass
 
