@@ -430,7 +430,8 @@ problem: the agent is connected, without the moon, and a message that waits
 for it stays unacknowledged. Disconnected is neither: the listener is gone,
 the row is dimmed and shows the empty ring.
 **"zzz" appears only with the moon on**, never for a stall — everywhere: dot,
-card, status glyph.
+card, status glyph. Do not disturb takes visual precedence over a stall: with
+the moon on, the dot shows "zzz" even while a message waits.
 
 Resolution order: status unavailable → "?"; disconnected → ring; microphone
 open → indigo (even without presence data); no data → "?"; moon → "zzz";
@@ -494,94 +495,34 @@ message's fate. VoiceOver reads the same facts.
 
 ## Interface language
 
-[`LOCALIZATION.md`](LOCALIZATION.md) owns the mechanics; this section owns the
-voice.
+This section owns the voice. [`LOCALIZATION.md`](LOCALIZATION.md) owns
+translation: its mechanics, the English/Polish glossary, the names of setting
+values and what is never translated.
 
 **Tone: literal, short, calm.** The interface says what is true now and what
-you can do about it. It does not sell, joke, or explain the implementation.
-English is the source key; Polish ships in the same cut.
+you can do about it, without a technical explanation. It does not sell, joke,
+or explain the implementation.
 
 - Keep only copy that helps someone act, understand a state or decide. Keep
   limits, consequences, actionable errors and accessibility text; drop repeated
   explanations, implementation details and future plans.
 - Sentence case everywhere (buttons, menus, rows, titles). Uppercase only from
   a style (the eyebrow).
-- One question per wizard step, at most one sentence of explanation;
-  diagnostics live in Settings › Agent.
+- One question per wizard step, at most one sentence of explanation.
+- A label says what the control does and reads on its own. One term for one
+  thing, spelled the same everywhere; the glossary is the source.
 - `·` joins meta ("worked · 2.1s", "Show earlier · 12 turns"); `›` writes a
   path ("Settings › Agent › AI models").
 - Every colour in tooltips and VoiceOver has a name ("Yellow — Silence. Capture
   is live, but nothing has reached speaking level for over a second.").
 - No emoji. Glyphs are SF Symbols; any other character needs consent (see
   [Iconography](#iconography)).
-- Never translate: the wordmark, symbols, keys (⌘, Fn), paths, URLs, model and
-  provider identifiers, proper names (x9bus, Whisper, Claude Code, Codex).
-- Every string is localized where it is written. Logs, diagnostics, machine
-  contracts, prompts sent to models, user and model content, and CLI output are
-  never localized.
-- The x9bus Agent takes a capital A; generic "agent", "AI agent" stay
-  lowercase. An account the Agent uses is an **Agent account** / **Konto
-  Agenta**.
-
-### Reasoning level
-
-Translate it like any setting: a level is a setting, not an identifier, so the
-interface shows it in the app's language. Only model names stay verbatim.
-
-- Setting name: "Reasoning level" / "Poziom rozumowania". Values: None / Brak
-  (`none`), Minimal / Minimalny (`minimal`), Low / Niski (`low`), Medium /
-  Średni (`medium`), High / Wysoki (`high`), Very high / Bardzo wysoki
-  (`xhigh`). A new provider level gets its Polish name in the same cut (`max` →
-  Maksymalny). "Model default" is unchanged.
-- One sentence above the list on cost: a higher level is more thorough, but
-  slower and more expensive.
-- The API value (`high`) appears only where it is typed: the `/effort` chat
-  command; its hints show the translated name with the value to type as a
-  caption.
-
-### Glossary
-
-| Meaning                        | English                      | Polish                                   |
-| ------------------------------ | ---------------------------- | ---------------------------------------- |
-| basic operating mode           | Basic mode                   | Tryb podstawowy                          |
-| Agent operating mode           | Agent mode                   | Tryb agentowy                            |
-| Mode row value (License)       | Basic / Agent                | Podstawowy / Agentowy                    |
-| lifetime agent offer           | Agent · one-time purchase    | Agent · zakup jednorazowy                |
-| converting audio to text       | transcription                | transkrypcja                             |
-| the resulting text             | transcript                   | transkrypt                               |
-| the command                    | Transcribe                   | Transkrybuj                              |
-| the Agent window's stored chat | conversation                 | rozmowa (feminine: "Usunąć tę rozmowę?") |
-| account used by the Agent      | Agent account                | Konto Agenta                             |
-| conversation width             | Standard / Wide / Full width | Standardowa / Szeroka / Pełna szerokość  |
-| channel 0 (default name)       | Shared                       | Wspólny (short "Wsp.")                   |
-
-- Never "Unlicensed" / "Bez licencji" for Basic mode, never "Agentic" for
-  Agent mode. In Polish the mode is never "Agent" — that word names the offer.
-- "recording", "dictation", "speech" are not umbrella names for transcription.
-  An audio file is a recording ("nagranie"), never a transcript. "chat" stays
-  the name of the mode ("Voice chat"); "session" stays reserved for dictation,
-  the app session and bus agent sessions.
-- Code identifiers (`threadID`, `ThreadRail`) are not renamed by display
-  decisions.
 
 ## Website
 
-The canonical domain is `x9bus.app` ([`NAMING.md`](NAMING.md)). The site is
-**dark only** and has its own tokens (`site/src/styles/tokens.css`, shared with
-Voice Lab). Marketing may carry the brand more strongly than the app; nothing
-here transfers to the app.
-
-- **Type:** Space Grotesk for everything; JetBrains Mono for eyebrows, meta and
-  console labels. Self-hosted with latin-ext (Polish diacritics). Every style
-  sets an explicit line height, so the font swap never shifts layout.
-- **Buttons:** the primary button's label is dark on its fill, never white.
-  Site buttons are never used in the app.
-- **Accessibility:** a visible focus outline with an offset; a skip link
-  appears on focus; `prefers-reduced-motion` stops every loop and reveals
-  elements at once.
-- **Copy:** describes user actions and setup requirements. It never turns a
-  source invariant, a single demo or a delivery acknowledgement into an
-  accuracy, latency, privacy or completion guarantee.
+The website and the app are separate design surfaces. Neither inherits the
+other's colours, typography or components automatically. The site's design
+lives with its own code, not in this document.
 
 ## Using this system
 
