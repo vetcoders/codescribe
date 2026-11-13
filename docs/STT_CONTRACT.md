@@ -857,6 +857,17 @@ selected settings generation, in this order, and stops at the first blocker:
 | 4     | `admission_seal_lane_disarmed`                                             | `audio.seal_lane_armed=false`, or the `CODESCRIBE_SILERO_FUSION=0` power-user override → no occurrence can qualify or commit        | enable **Seal lane** in Settings › Audio; if overridden, remove the override or set it to `1` |
 | 5     | `admission_seal_vad_unavailable`                                           | Silero ORT session refused to load                                                                                                  | reinstall / check the embedded VAD asset                                                      |
 
+A voice message to an agent channel (`dispatch_agent_channel`, a live chord)
+evaluates the same admission before it touches the recorder, and every blocker
+refuses it: its only product is a committed message, so a take that cannot
+qualify one must not open the microphone. The refused chord also earns the
+refusal sound and a pointer label. Ordinary dictation (hold and toggle) is
+refused only by blockers 1 and 2; with blockers 3 to 5 its audio capture and
+direct transcription continue and the controller emits the engine warning
+`capture_transcription_unavailable`. That warning has no interface consumer
+yet (open gap, 2026-11-13): the overlay and the tray do not show that the take
+will reach neither the overlay document nor the bus.
+
 A refusal writes nothing to the Transcript Bus, opens no stream, resets the
 session to Idle and reaches the overlay as a typed, passive
 `PresentationStatusProjection` with kind `admission_refused`, the blocker code,
