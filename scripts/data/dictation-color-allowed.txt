@@ -11,7 +11,7 @@
 1	macos/Codescribe/Screens/Overlay/WaveformView.swift	in place before the rule, 2026-11-13	Waveform bars while a dictation is measured.
 2	macos/Codescribe/Screens/Overlay/OverlayCaret.swift	in place before the rule, 2026-11-13	Activity dash at the end of dictated text, fill and glow.
 1	macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift	in place before the rule, 2026-11-13	Overlay palette alias listeningStatus (label-strength variant).
-1	macos/Codescribe/Screens/Overlay/OverlayChannelStatusView.swift	in place before the rule, 2026-11-13	Mark on an open agent channel. This is speech to an agent, so it contradicts the rule; it is to move to the agent indigo.
+1	macos/Codescribe/Screens/Overlay/OverlayChannelStatusView.swift	in place before the rule, 2026-11-13	Mark on an open agent channel while the user speaks: the recording colour. Indigo is the agent's and shows when the agent speaks (Founder, 2026-11-13).
 2	macos/Codescribe/Screens/Tray/TrayMenuView.swift	in place before the rule, 2026-11-13	Tray menu record action while a dictation starts or runs.
 1	macos/Codescribe/Screens/Tray/TrayStatusStore.swift	in place before the rule, 2026-11-13	Tray menu status word while a dictation runs.
 3	macos/Codescribe/Screens/AgentChat/ChatComponents.swift	in place before the rule, 2026-11-13	Agent composer microphone while it records: fill, glyph and ring.

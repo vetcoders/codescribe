@@ -4,9 +4,7 @@
 else. It appears only while the microphone is taking a dictation, and only in
 the places on the list below.
 
-Founder decision, 2026-11-13 (it confirms D6 of 2026-11-06: a recording wears
-the colour of its mode — terracotta for dictation, the system indigo for
-speech to an agent).
+Founder decision, 2026-11-13.
 
 ## What follows from it
 
@@ -14,8 +12,9 @@ speech to an agent).
   the wordmark, actions, selection, progress, links or decoration.
 - At rest nothing is terracotta. The colour means "the microphone is
   listening to a dictation"; a surface that is not recording does not wear it.
-- Speech to an agent paints the same places in the system indigo
-  (`CSColor.assistive`), never in terracotta.
+- The system indigo (`CSColor.assistive`) is the agent's: it shows when an
+  agent speaks. The mark on an open agent channel wears the recording colour
+  while the user speaks, because the voice is the user's.
 - A new place for the colour needs the consent of Monika or Maciej. Without
   it the answer is no.
 
