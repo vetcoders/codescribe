@@ -7,9 +7,9 @@ extension CsWhisperModelStatus {
     available: false,
     embedded: false,
     path: nil,
-    modelsDir: "~/.x9bus/models",
+    modelsDir: "~/.cache/huggingface/hub",
     modelId: "whisper-large-v3-turbo",
-    repo: "mlx-community/whisper-large-v3-turbo",
+    repo: "openai/whisper-large-v3-turbo",
     sizeHint: "~1.6 GB"
   )
 }
@@ -68,7 +68,7 @@ final class WhisperDownloadProgressSink: CsWhisperDownloadListener, Sendable {
 
   func isCancelled() -> Bool { cancellation.isCancelled }
 
-  /// Ask the running transfer to stop. Rust clears the partial file and fails
+  /// Ask the running transfer to stop. Rust clears its unfinished file and fails
   /// the call; the store turns that failure into the cancelled state.
   func requestCancel() { cancellation.cancel() }
 

@@ -41,9 +41,10 @@ span work fails closed. See the engine contract for the full rule.
 
 Codescribe’s Whisper layer power-ups:
 
-1. **FP16-only Whisper model** (`whisper-large-v3-turbo`, mlx-community weights; q8 is rejected before load)
-   - readiness requires a parsed config and tokenizer, pinned mel SHA-256, and a
-     structurally complete safetensors file containing only supported runtime dtypes
+1. **FP16-only Whisper model** (`whisper-large-v3-turbo`, read as `openai/whisper-large-v3-turbo` publishes it; q8 is rejected before load)
+   - readiness requires a parsed config and tokenizer and a structurally complete
+     safetensors file containing only supported runtime dtypes; an MLX bundle must
+     also carry the pinned mel filterbank, which a Transformers bundle takes from the binary
    - build policy embeds Whisper whenever the model is available at build time
    - runtime lookup from `CODESCRIBE_MODEL_PATH`, configured model dirs, bundled app resources, or the Hugging Face cache is a fallback path for `CODESCRIBE_NO_EMBED=1` builds or recovery
 2. **Bounded live Layer 1 observation** while the user is recording
@@ -165,7 +166,7 @@ Checklist:
 
 - set `CODESCRIBE_MODEL_PATH` to a valid Whisper directory, or
 - warm the HF cache with `make install` / `make download-model`
-- verify the resolved path has `config.json`, `tokenizer.json`, `mel_filters.npz`, and safetensors weights
+- verify the resolved path has `config.json`, `tokenizer.json` and safetensors weights (plus `mel_filters.npz` for an MLX bundle); `scripts/validate-whisper-model.sh --resolve` prints the path the runtime picks
 
 ### “How do I know which provisioning path I’m on?”
 

@@ -10,7 +10,7 @@
 //!   cargo run --release --example demo_full_pipeline -- --assistive <audio_file>
 //!
 //! Requires:
-//!   - Model at ~/.x9bus/models/whisper-large-v3-turbo (or set --model)
+//!   - The default Whisper model (`make download-model`), or `--model PATH`
 //!   - LLM_ENDPOINT + LLM_MODEL (or LLM_FORMATTING_* overrides) for formatting
 
 use anyhow::Result;
@@ -34,9 +34,7 @@ async fn main() -> Result<()> {
         println!("Usage: cargo run --release --example demo_full_pipeline -- [OPTIONS] <audio>");
         println!();
         println!("Options:");
-        println!(
-            "  --model PATH     Model directory (default: ~/.x9bus/models/whisper-large-v3-turbo)"
-        );
+        println!("  --model PATH     Model directory (default: the model the app resolves)");
         println!("  --assistive      Use assistive mode (kurier/enhancer) instead of formatting");
         println!("  --raw            Skip AI formatting, show raw transcription only");
         println!();
@@ -48,9 +46,7 @@ async fn main() -> Result<()> {
     }
 
     // Parse args
-    // Model path: ~/.x9bus/models/ (unified standard)
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let mut model = PathBuf::from(&home).join(".x9bus/models/whisper-large-v3-turbo");
+    let mut model: Option<PathBuf> = None;
     let mut assistive = false;
     let mut raw_only = false;
     let mut audio_file: Option<PathBuf> = None;
@@ -60,7 +56,7 @@ async fn main() -> Result<()> {
         match args[i].as_str() {
             "--model" => {
                 i += 1;
-                model = PathBuf::from(&args[i]);
+                model = Some(PathBuf::from(&args[i]));
             }
             "--assistive" => assistive = true,
             "--raw" => raw_only = true,
@@ -70,6 +66,12 @@ async fn main() -> Result<()> {
     }
 
     let audio_file = audio_file.ok_or_else(|| anyhow::anyhow!("No audio file specified"))?;
+    // Without --model: the model the app itself would load (CODESCRIBE_MODEL_PATH,
+    // the default model in the Hugging Face cache, then ~/.x9bus/models).
+    let model = match model {
+        Some(model) => model,
+        None => codescribe_core::config::models::resolve_runtime_whisper_model_path(None)?,
+    };
 
     println!("═══════════════════════════════════════════════════════════");
     println!("  Codescribe Full Pipeline Demo");

@@ -786,12 +786,22 @@ and development); Whisper resolves from the paths below. Explicit fat builds
 may still opt into binary embedding:
 
 1. `CODESCRIBE_MODEL_PATH` environment variable
-2. `~/.x9bus/models/whisper-large-v3-turbo/` (fp16 default)
-3. A complete explicitly configured Hugging Face snapshot
+2. An explicitly configured model: a local path or models-directory alias, or a
+   Hugging Face repository id found in the cache
+3. The default model, `openai/whisper-large-v3-turbo`, in the Hugging Face
+   cache. This is where the Settings download and `make download-model` put
+   it, in the hub's own layout, so `hf cache ls` lists it. The cache is
+   `CODESCRIBE_HF_CACHE`, `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE`, `HF_HOME/hub`,
+   otherwise `~/.cache/huggingface/hub`
+4. `~/.x9bus/models/whisper-large-v3-turbo/`, the additional place: a bundle
+   put there by hand or by an earlier build keeps working
 
-Every candidate must contain config, tokenizer, mel filters and safetensors
-weights, and must pass config plus safetensors-header checks proving that it is
-not quantized. Q8 has no runtime fallback path.
+Two bundle layouts are read as they are published. A Transformers bundle
+(`openai/whisper-*` and fine-tunes) holds config, tokenizer and safetensors
+weights; the mel filterbank is the pinned one in the binary. An MLX bundle
+holds the same plus `mel_filters.npz`. Every candidate must pass config plus
+safetensors-header checks proving that it is not quantized. Q8 has no runtime
+fallback path.
 
 MiniLM resolution: `CODESCRIBE_EMBEDDER_PATH`, then
 `x9bus.app/Contents/Resources/models/embedder`, then the configured/default

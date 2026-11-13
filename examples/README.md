@@ -45,7 +45,7 @@ cargo run --release --example demo_full_pipeline -- <audio_file>
 cargo run --release --example demo_full_pipeline -- --assistive <audio_file>
 ```
 
-Requires the complete fp16 Whisper model at `~/.x9bus/models/whisper-large-v3-turbo` (override with `--model`) and `LLM_ENDPOINT`/`LLM_MODEL` (or `LLM_FORMATTING_*` overrides) for the formatting step. Quantized Whisper payloads are refused.
+Requires the default fp16 Whisper model (`make download-model` puts it in the Hugging Face cache; a bundle in `~/.x9bus/models/whisper-large-v3-turbo` works too; override with `--model`) and `LLM_ENDPOINT`/`LLM_MODEL` (or `LLM_FORMATTING_*` overrides) for the formatting step. Quantized Whisper payloads are refused.
 
 ### `e2e_stt.rs`
 

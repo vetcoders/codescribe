@@ -12,17 +12,18 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    // Model path: ~/.x9bus/models/ (unified standard)
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let default_model = PathBuf::from(&home).join(".x9bus/models/whisper-large-v3-turbo");
-
     let (model, files): (PathBuf, Vec<PathBuf>) = if args[0] == "--model" {
         (
             PathBuf::from(&args[1]),
             args[2..].iter().map(PathBuf::from).collect(),
         )
     } else {
-        (default_model, args.iter().map(PathBuf::from).collect())
+        // The model the app itself would load: CODESCRIBE_MODEL_PATH, then the
+        // default model in the Hugging Face cache, then ~/.x9bus/models.
+        (
+            codescribe_core::config::models::resolve_runtime_whisper_model_path(None)?,
+            args.iter().map(PathBuf::from).collect(),
+        )
     };
 
     println!("Loading model: {:?}", model);
