@@ -159,6 +159,11 @@ pub struct SessionConfig {
     /// persistence belong to the settings owner. The decision distinguishes
     /// Apple-only, local exact-span Whisper, and an injected provider.
     pub layer1: Layer1Decision,
+    /// `reason` token of the recording-start receipt that produced `layer1`
+    /// (`asr_session::Layer1DecisionReceipt`). The session only reads it to
+    /// name why a take ran with no recognizer armed; it never re-derives the
+    /// decision from settings.
+    pub layer1_reason: &'static str,
     /// Per-recording host lifecycle boundaries. Present only for a live
     /// recorder; buffered/offline helpers have no system observer owner.
     pub lifecycle_events: Option<RecorderLifecycleEvents>,
@@ -657,6 +662,7 @@ pub async fn collect_buffered_engine_events(
             // Offline replay harness: Layer 1 arming is a live-recording
             // decision owned elsewhere.
             layer1: Layer1Decision::Disarmed,
+            layer1_reason: "offline_harness",
             lifecycle_events: None,
             terminal_audio: None,
             last_window_closed: None,

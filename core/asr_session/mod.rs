@@ -104,6 +104,20 @@ pub struct Layer1DecisionReceipt {
     pub consent: &'static str,
 }
 
+/// Namespace of the `EngineEvent::NoSpeech` reason for a take that no
+/// recognizer listened to. The suffix is the recording-start receipt's
+/// `reason` token (`live_key_missing`, `live_endpoint_missing`, …), so the
+/// interface can say what is missing instead of claiming silence.
+pub const NO_RECOGNIZER_REASON_PREFIX: &str = "no_recognizer:";
+
+/// Machine reason for a take that ran with no recognizer armed.
+///
+/// `layer1_reason` is [`Layer1DecisionReceipt::reason`] of the decision the
+/// take was opened with; it is a code, never a sentence.
+pub fn no_recognizer_reason(layer1_reason: &str) -> String {
+    format!("{NO_RECOGNIZER_REASON_PREFIX}{layer1_reason}")
+}
+
 /// Resolve and log Layer 1 exactly once before the recording lane opens.
 /// Both microphone capture and production replay consume this entrypoint.
 pub fn layer1_decision(
