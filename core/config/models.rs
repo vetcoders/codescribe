@@ -512,17 +512,23 @@ impl ModelManager {
 /// 4. Default models-dir alias (`whisper-large-v3-turbo`)
 /// 5. Default Hugging Face snapshot (`mlx-community/whisper-large-v3-turbo`)
 pub fn resolve_runtime_whisper_model_path(configured_model: Option<&str>) -> Result<PathBuf> {
-    let mut path_failure = None;
     if let Ok(path) = std::env::var("CODESCRIBE_MODEL_PATH")
         && !path.trim().is_empty()
     {
+        // An explicit path is the operator's choice of model. A bundle that
+        // does not validate is refused here: resolving another model instead
+        // would report a transcription of a model nobody asked for.
         let candidate = expand_home_path(path.trim());
-        match validate_whisper_model_bundle(&candidate) {
-            Ok(()) => return Ok(canonicalize_or_self(candidate)),
-            Err(error) => path_failure = Some(error),
-        }
+        validate_whisper_model_bundle(&candidate).with_context(|| {
+            format!(
+                "CODESCRIBE_MODEL_PATH names {}, which is not a usable Whisper model",
+                candidate.display()
+            )
+        })?;
+        return Ok(canonicalize_or_self(candidate));
     }
 
+    let mut path_failure = None;
     let manager = ModelManager::new()?;
     let configured_model = configured_model
         .map(str::trim)
@@ -2479,26 +2485,29 @@ mod tests {
         ]
     }
 
-    /// Incomplete env override does not stick; empty tiers error instead.
+    /// An unusable env override is refused even when another tier would
+    /// resolve: the operator named a model, and no other one may answer.
     #[test]
     #[serial]
-    fn resolve_runtime_whisper_model_path_skips_incomplete_env_override() {
+    fn resolve_runtime_whisper_model_path_refuses_unusable_env_override() {
         let temp_dir = TempDir::new().unwrap();
         let incomplete_env = temp_dir.path().join("env-incomplete");
         std::fs::create_dir_all(&incomplete_env).unwrap();
         std::fs::write(incomplete_env.join("tokenizer.json"), "{}").unwrap();
 
-        let empty_models_dir = temp_dir.path().join("empty-models");
-        std::fs::create_dir_all(&empty_models_dir).unwrap();
+        let models_dir = temp_dir.path().join("models");
+        create_complete_whisper_model(&models_dir.join(DEFAULT_MODEL));
 
         let _hf_isolation = isolate_from_real_hf_cache(temp_dir.path());
         let _env_override = EnvGuard::set("CODESCRIBE_MODEL_PATH", &incomplete_env);
-        let _models_dir = EnvGuard::set("CODESCRIBE_MODELS_DIR", &empty_models_dir);
+        let _models_dir = EnvGuard::set("CODESCRIBE_MODELS_DIR", &models_dir);
 
-        let result = resolve_runtime_whisper_model_path(Some(DEFAULT_MODEL));
+        let error = resolve_runtime_whisper_model_path(Some(DEFAULT_MODEL))
+            .expect_err("a usable default must not answer for an unusable explicit path");
+        let message = format!("{error:#}");
         assert!(
-            result.is_err(),
-            "incomplete env override plus empty downstream tiers must fail loudly, got {result:?}"
+            message.contains("CODESCRIBE_MODEL_PATH") && message.contains("env-incomplete"),
+            "the refusal names the variable and the path, got: {message}"
         );
     }
 
