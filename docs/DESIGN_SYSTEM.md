@@ -161,9 +161,7 @@ colour. An uncertain word in a transcript is orange.
 
 The sheet is the content background of every window outside its sidebar, so
 Settings, Agent, the wizard, the tray menu and the overlay read as one surface.
-The user picks a shade per appearance ("Panel shade"). The final light/dark
-pair is open: never remove the shade rows, never promote a candidate to
-default.
+The user picks a shade per appearance ("Panel shade").
 
 Glass and material follow the glass contract,
 [`ADR/2026-11-08-WINDOW_GLASS_OWNERSHIP.md`](ADR/2026-11-08-WINDOW_GLASS_OWNERSHIP.md).
@@ -203,8 +201,14 @@ rows under it; titles sit above cards, setting names inside them.
 
 Text scale (`TextScale.swift`): ⌘+ / ⌘− / ⌘0 separately for the overlay (read
 from a distance) and Agent chat (read up close). It scales text and what sits
-on its line (lamp, receipt checks, roster dots, overlay header pills); chrome,
-padding and controls never scale. Scaled text goes through `csFont` / `csMono`.
+on its line (lamp, receipt checks, roster dots, overlay header pills). Scaled
+text goes through `csFont` / `csMono`.
+
+**Larger text comes first.** Legibility has priority over fixed dimensions:
+chrome, padding and controls keep their size only while the larger text still
+fits. Where it would be clipped or crowded, the layout adapts — the control
+grows, the text wraps, the row gets taller. Enlarged text is never cut off to
+preserve a dimension.
 
 Long text: Polish runs longer than English — let text wrap or truncate (paths
 and repository names in the middle); never fix widths. Capsules never wrap; the
@@ -233,7 +237,10 @@ Radii (`CSRadius`): `chip` 8 (chips, actions, default focus) · `input` 8
 (fields, code, callouts, tables) · `card` 12 · `composer` 12 · `window` 22
 (overlay, tray menu). Pills and status badges are capsules.
 
-Lines are 1 px; the focus outline and the action edge are one physical pixel.
+Lines are thin: 1 px for separators and edges, down to one physical pixel
+for the focus outline and the action edge. That is the default weight, not a
+limit. An edge that carries meaning — focus above all — must be clearly
+visible, and gets heavier where it is not, always with Increase Contrast.
 The whole chip is the hit target, not just its label.
 
 ## Motion
@@ -276,9 +283,10 @@ Source: `macos/Codescribe/DesignSystem/Components.swift`.
   Multi-select lists: native checkbox.
 - **Progress:** `CSProgressBar` for known progress; the native spinner for
   unknown progress.
-- **Focus:** `csFocusOutline()` — one physical pixel in the accent, following
+- **Focus:** `csFocusOutline()` — a thin outline in the accent, following
   the control's shape, only for keyboard navigation in the active window
-  (`CSFocusPolicy`). A click releases focus; text fields keep it. Never just
+  (`CSFocusPolicy`). It must be clearly visible; see
+  [Spacing and shape](#spacing-and-shape) for its weight. A click releases focus; text fields keep it. Never just
   disable the focus effect.
 - **Hover on message actions** changes only the text colour (secondary →
   primary), no fill, no tooltip.
