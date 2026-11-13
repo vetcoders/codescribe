@@ -512,7 +512,8 @@ English is the source key; Polish ships in the same cut.
   path ("Settings › Agent › AI models").
 - Every colour in tooltips and VoiceOver has a name ("Yellow — Silence. Capture
   is live, but nothing has reached speaking level for over a second.").
-- No emoji. Glyphs are SF Symbols, except the overlay header signs.
+- No emoji. Glyphs are SF Symbols; any other character needs consent (see
+  [Iconography](#iconography)).
 - Never translate: the wordmark, symbols, keys (⌘, Fn), paths, URLs, model and
   provider identifiers, proper names (x9bus, Whisper, Claude Code, Codex).
 - Every string is localized where it is written. Logs, diagnostics, machine
