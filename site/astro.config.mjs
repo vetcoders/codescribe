@@ -5,9 +5,9 @@ import process from "node:process";
 const isPagesDeployment = process.env.PAGES_DEPLOYMENT === "true";
 
 // Caddy serves the canonical site at /. Pages serves its copy at /codescribe/.
-// Canonical site URL is always https://codescribe.vetcoders.io for sitemaps and indexing.
+// Canonical site URL is always https://x9bus.app for sitemaps and indexing.
 export default defineConfig({
-  site: "https://codescribe.vetcoders.io",
+  site: "https://x9bus.app",
   base: isPagesDeployment ? "/codescribe" : "/",
   trailingSlash: "ignore",
   build: {
