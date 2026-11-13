@@ -3332,7 +3332,7 @@ class CurrentChainMutantTests(unittest.TestCase):
             hop["required_ending"] = value
             return contracts
 
-        for value in ("", "// only a comment", 7, ["}"]):
+        for value in ("", "// only a comment", 7, ["}"], None):
             with self.subTest(required_ending=value):
                 with self.assertRaises(RuntimeError):
                     VERIFIER.verify_code_corridors(

@@ -1795,7 +1795,9 @@ def verify_code_corridors(
                     for item in forbidden_code
                 )
                 or (
-                    required_ending is not None
+                    # Present means declared: an explicit null would keep the
+                    # key in the manifest while switching the rule off.
+                    "required_ending" in hop
                     and (
                         not isinstance(required_ending, str)
                         or not code_without_comments_or_strings(required_ending)
