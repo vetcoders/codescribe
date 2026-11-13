@@ -783,6 +783,53 @@ Below the UI, `RecordingController` owns the microphone,
 `app/presentation/transcript_bus.rs` observes committed events. A design change
 does not need changes to these owners.
 
+### Transcription readiness notice
+
+`TranscriptionReadinessStore` (`macos/Codescribe/Core/`) is the one Swift
+owner of whether a take can be transcribed. It holds `ready` or `blocked` with
+the controller's admission code. `OverlayState.applyPresentationStatus` feeds
+it: `transcription_unavailable`, `channel_admission_refused` and an
+`admission_refused` carrying a calibration or seal code block it,
+`calibration_succeeded` clears a calibration blocker only (a seal or device
+blocker stays until the controller's verdict changes), and both calibration
+outcomes re-read `admissionReadiness()`. A retired take's delayed status is
+old evidence and never reaches the store. It is also read at app start, when the tray panel
+opens and at the start of a take while it is blocked; it never polls, opens
+Settings or takes focus. Its surfaces read it with short copy derived from
+the code, never the Rust message. The copy names the action, not a cause the
+code does not prove: a refused or unusable stored calibration reads
+"Microphone needs recalibration", whatever made it unusable.
+
+- the overlay footer chip (`OverlayWarningCopy.transcriptionUnavailable`,
+  microphone owner, so its detail carries the calibration button) for as long
+  as a take is live, since take start clears the toast and status card;
+- an overlay toast with the blocker headline when the status arrives and at
+  every take start while blocked;
+- one tray row under the header that names the precise cause (the blocker
+  headline, for example "Microphone calibration required") and is itself the
+  action: it opens Settings › Audio at the readiness section, the same
+  destination as the chip's button. Its text reads like every other row; only
+  the warning icon is coloured. While it shows, the header's status pill and
+  the generic status row are not drawn, so the menu says it once;
+- the status-bar item: one monochrome system warning symbol beside the mark,
+  and the same headline as tooltip and accessibility label. It shows also
+  while a take records, because that take is the one at risk. It is read by
+  its shape and takes the menu bar's own text colour, light or dark; it is
+  never yellow, which means silence during a recording, and never terracotta.
+  The mark and its activity dot are not covered, cut or resized: the warning
+  uses extra width to the right, and the dot keeps its colours and its pulse.
+  `MenuBarWarningIndicator` draws the warning and `TrayStatusDotIcon` the mark
+  with its dot; neither knows the other's shape, so a new mark needs no change
+  to the warning or to the status logic. The tray row keeps the system orange
+  on its icon.
+
+Both kinds are passive in the overlay. `transcription_unavailable` never
+aborts, resets or finalizes the take that keeps recording.
+`channel_admission_refused` names a refused attempt, not a capture: a live
+take or a document on the canvas keeps its text, mode, draft, microphone phase
+and countdown, and gets a "Message not sent" toast; an empty canvas shows a
+short status card that hides itself.
+
 ## Requirements that survive a new skin
 
 - On the Agents surface, the compact agent rail and its reveal button are

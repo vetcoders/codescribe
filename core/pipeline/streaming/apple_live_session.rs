@@ -1103,10 +1103,7 @@ impl AppleTailPatchLane {
         tx: &std_mpsc::Sender<TailPatchCompletion>,
         completion: TailPatchCompletion,
     ) -> bool {
-        if tx.send(completion).is_err() {
-            return false;
-        }
-        true
+        tx.send(completion).is_ok()
     }
 }
 
@@ -7336,10 +7333,7 @@ fn qualify_owned_occurrence(state: &AppleSealState, occurrence: &OccurrenceIdent
         vad_close_sample: Some(occurrence.sample_end),
         evidence_calibration_version: calibration.version.clone(),
     };
-    if !ledger.qualify(&evidence, calibration).is_qualified() {
-        return false;
-    }
-    true
+    ledger.qualify(&evidence, calibration).is_qualified()
 }
 
 fn admit_ledger_label<'a>(

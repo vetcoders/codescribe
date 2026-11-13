@@ -920,6 +920,10 @@ final class OverlayState {
   /// and waveform presentation come from the projection's `phase` field.
   var transcribing: Bool = false
   var toast: String?  // transient error notice
+  /// Shared with the tray. The footer chip reads it, so the notice stays up
+  /// for the whole live take even though take start clears `toast` and
+  /// `presentationStatus`.
+  let readiness: TranscriptionReadinessStore
   var errorMessage: String?
   /// Engine failure text is secondary detail, never the primary footer copy.
   private(set) var errorDiagnosticDetail: String?
@@ -1414,15 +1418,23 @@ final class OverlayState {
     }
   }
 
-  /// The footer reports seal coverage or measured quiet microphone input.
-  /// Nil when neither applies.
+  /// The footer reports seal coverage, a live take that cannot be transcribed,
+  /// or measured quiet microphone input. Nil when none applies.
   var footerWarning: OverlayWarningCopy? {
     if mode == .coverageRefused {
       let coverage = latestTranscriptProjection?.sealCoverage
       return .sealRefused(coverage, sampleRateHz: coverage?.sampleRateHz)
     }
+    if liveTakeCannotBeTranscribed, let code = readiness.blockedCode {
+      return .transcriptionUnavailable(code: code)
+    }
     if mode == .listening && levelMeter.hasLowInputSignal { return .quietInput }
     return nil
+  }
+
+  /// A take is live while the readiness owner says nothing can be committed.
+  var liveTakeCannotBeTranscribed: Bool {
+    mode == .listening && (recording || warmingUp || transcribing) && readiness.isBlocked
   }
 
   /// Admission metadata only; no transcript or acoustic adjudication is stored.
@@ -1556,11 +1568,13 @@ final class OverlayState {
     },
     micAccessProvider: @escaping () -> Bool = { micPermissionGranted() || requestMicPermission() },
     autoCollapseScheduler: @escaping OverlayAutoCollapse.Scheduler = OverlayAutoCollapse
-      .liveScheduler
+      .liveScheduler,
+    readiness: TranscriptionReadinessStore? = nil
   ) {
     let channel = AsyncStream<OverlayListenerEvent>.makeStream()
     eventStream = channel.stream
     listener = DictationListener(continuation: channel.continuation)
+    self.readiness = readiness ?? TranscriptionReadinessStore()
     self.nowProvider = nowProvider
     self.autoSendEnabled = autoSendEnabled
     self.autoSendDelay = autoSendDelay
@@ -6190,6 +6204,7 @@ final class OverlayState {
         clearCaptureClock()
       }
       applyTakeStartPresentation()
+      announceTranscriptionReadiness()
     }
     recording = true
     refreshOverlayPolicyTruth()
@@ -6211,6 +6226,7 @@ final class OverlayState {
       resetTranscript()
       errorMessage = nil
       applyTakeStartPresentation()
+      announceTranscriptionReadiness()
     }
     recording = true
     if !captureDidStart {
@@ -6758,6 +6774,25 @@ final class OverlayState {
   /// receipts, or product actions in Swift — and it may only close the capture
   /// its own identity addresses.
   func applyPresentationStatus(_ event: CsPresentationStatusEvent) {
+    // A retired take's delayed status is old evidence: it may not block the
+    // shared readiness verdict after a repair, any more than it may repaint.
+    // A refused channel attempt carries a fresh id and is never retired.
+    if let sessionID = event.sessionId, !sessionID.isEmpty,
+      retiredProjectionSessions.contains(sessionID),
+      event.kind == "transcription_unavailable" || event.kind == "admission_refused"
+    {
+      if event.kind == "transcription_unavailable" { return }
+    } else {
+      readiness.apply(event)
+    }
+    if event.kind == "transcription_unavailable" {
+      applyTranscriptionUnavailable(event)
+      return
+    }
+    if event.kind == "channel_admission_refused" {
+      applyChannelAdmissionRefused(event)
+      return
+    }
     if event.kind == "formatting_degraded" {
       guard !event.terminal, let sessionID = event.sessionId,
         sessionID == latestTranscriptProjection?.sessionId,
@@ -6862,6 +6897,62 @@ final class OverlayState {
     onPresentationStatus?()
     showToast(presentedHeadline)
     if event.terminal { restartAutoHideCountdown() }
+  }
+
+  /// The take keeps recording while nothing it says can be committed. Passive
+  /// by contract: no abort, no transcript reset, no mode, terminal or
+  /// finalized change. The footer chip follows the readiness owner for the
+  /// whole live take; this toast names the blocker once. The status may land
+  /// before the take's start callback, whose reset clears the toast, so the
+  /// take start repeats it (`announceTranscriptionReadiness`).
+  private func applyTranscriptionUnavailable(_ event: CsPresentationStatusEvent) {
+    showToast(AdmissionRefusalCopy.unavailableHeadline(code: event.code))
+  }
+
+  /// A voice message to an agent channel was refused before its microphone
+  /// opened. Its session id names that refused attempt and no capture, so a
+  /// take that is live or still on the canvas keeps its text, mode, draft,
+  /// microphone phase and countdown untouched: it gets a toast and nothing
+  /// else. With nothing on the canvas the refusal shows as a status card that
+  /// hides itself. The Rust message is diagnostic and is never shown.
+  private func applyChannelAdmissionRefused(_ event: CsPresentationStatusEvent) {
+    let headline = AdmissionRefusalCopy.messageNotSent()
+    let captureLive = recording || warmingUp || transcribing
+    if captureLive || latestTranscriptProjection != nil || archivedTranscript != nil {
+      showToast(headline)
+      if !captureLive { onPresentationStatus?() }
+      return
+    }
+    presentationStatus = OverlayPresentationStatus(
+      schema: event.schema,
+      emittedAt: event.emittedAt,
+      sessionId: event.sessionId,
+      kind: event.kind,
+      code: event.code,
+      statusLabel: String(
+        localized: "message not sent",
+        comment: "Overlay status pill: a voice message to an agent was refused"),
+      headline: headline,
+      message: AdmissionRefusalCopy.unavailableHeadline(code: event.code),
+      isError: true,
+      terminal: true,
+      calibrationVersion: nil
+    )
+    mode = .error
+    terminal = true
+    finalized = true
+    onPresentationStatus?()
+    showToast(headline)
+    restartAutoHideCountdown()
+  }
+
+  /// Take start clears the toast. While the readiness owner is blocked the new
+  /// take names its blocker again, so no take records in silence, and the
+  /// verdict is re-read once in case it was repaired outside a calibration.
+  private func announceTranscriptionReadiness() {
+    guard let code = readiness.blockedCode else { return }
+    showToast(AdmissionRefusalCopy.unavailableHeadline(code: code))
+    readiness.refresh()
   }
 
   /// Paint the engine document directly. An unfamiliar chrome phase must not

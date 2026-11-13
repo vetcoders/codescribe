@@ -25,12 +25,14 @@ struct OverlayBottomChromeSlots: Equatable {
 
   init(
     mode: OverlayMode, hasPresentationStatus: Bool, isCollapsed: Bool,
-    hasLowInputSignal: Bool = false
+    hasLowInputSignal: Bool = false, transcriptionUnavailable: Bool = false
   ) {
-    // Only measured quiet-mic advice shares the bar. Ledger coverage (seconds
-    // to verify, ranges) lives in Voice Lab, not here (Maciej, 2026-10-19:
+    // Only microphone advice shares the bar: measured quiet input, or a live
+    // take that cannot be transcribed. Ledger coverage (seconds to verify,
+    // ranges) lives in Voice Lab, not here (Maciej, 2026-10-19:
     // "jak ja sobie moge odpalić voice lab i mieć czytelniejsze i lepsze").
-    let lowInputAdvisory = mode == .listening && hasLowInputSignal
+    let lowInputAdvisory =
+      mode == .listening && (hasLowInputSignal || transcriptionUnavailable)
     if isCollapsed {
       ordered = []
     } else if !hasPresentationStatus && lowInputAdvisory {
@@ -714,7 +716,8 @@ struct DictationOverlayView: View {
   private var bottomChromeSlots: OverlayBottomChromeSlots {
     OverlayBottomChromeSlots(
       mode: state.mode, hasPresentationStatus: state.presentationStatus != nil,
-      isCollapsed: state.isCollapsed, hasLowInputSignal: state.levelMeter.hasLowInputSignal)
+      isCollapsed: state.isCollapsed, hasLowInputSignal: state.levelMeter.hasLowInputSignal,
+      transcriptionUnavailable: state.liveTakeCannotBeTranscribed)
   }
   private var projectedIntents: [OverlayIntent] {
     OverlayIntentRail.projectedIntents(for: state)

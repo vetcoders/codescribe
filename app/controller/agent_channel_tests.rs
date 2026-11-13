@@ -538,6 +538,80 @@ async fn refused_ordinary_admission_keeps_the_open_channel_and_mints_no_receipt(
     );
 }
 
+/// Incident 2026-11-13: voice messages on channel 0 were recorded, recognised
+/// and dropped without a word after the microphone calibration expired. A
+/// chord whose message cannot be committed is refused before the recorder:
+/// the interface receives one typed status naming only the refused attempt,
+/// with the blocker's code and action, and nothing reaches any bus.
+#[tokio::test]
+#[serial]
+async fn a_channel_message_that_cannot_qualify_is_refused_aloud_before_the_microphone() {
+    use super::super::IpcEventPayload;
+    use super::super::admission::AdmissionBlocker;
+    use crate::presentation::status_projection::{
+        PresentationStatusKind, PresentationStatusProjection,
+    };
+
+    let controller = Arc::new(RecordingController::new_without_keychain());
+    let dir = tempfile::tempdir().expect("temp");
+    let (binding, channel_bus) = write_dedicated_binding(dir.path());
+    let shared_bus = dir.path().join("shared.jsonl");
+    let blocker = AdmissionBlocker::CalibrationUnusable {
+        device_name: "Fixture Microphone".into(),
+        reason: "calibration expired".into(),
+    };
+    controller.install_test_start_admission(Err(blocker.clone()));
+    let mut events = controller.event_broadcast.subscribe();
+    let result = controller
+        .dispatch_agent_channel(3, &binding, &shared_bus, ChannelOpenMode::Live)
+        .await;
+    controller.clear_test_start_admission();
+
+    let error = result.expect_err("a message that cannot be committed does not open");
+    assert_eq!(
+        error.downcast_ref::<AdmissionBlocker>(),
+        Some(&blocker),
+        "the refusal is the admission blocker itself, not a recorder failure: {error:#}"
+    );
+    assert!(
+        controller.agent_channel_snapshot(3).await.is_none(),
+        "no channel session opens"
+    );
+    let mut statuses = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        if let IpcEventPayload::PresentationStatus { json } = event.payload {
+            statuses.push(
+                serde_json::from_str::<PresentationStatusProjection>(&json)
+                    .expect("valid typed refusal projection"),
+            );
+        }
+    }
+    assert_eq!(statuses.len(), 1, "one explanation for one refused chord");
+    let status = &statuses[0];
+    assert_eq!(status.kind, PresentationStatusKind::ChannelAdmissionRefused);
+    assert!(
+        status
+            .session_id
+            .as_deref()
+            .is_some_and(|id| id.starts_with("agent-channel-3-refused-")),
+        "the status names the refused attempt, never a capture"
+    );
+    assert_eq!(
+        status.message,
+        blocker.action(),
+        "action only, no diagnostics"
+    );
+    assert_eq!(status.code, "admission_calibration_unusable");
+    assert!(status.message.contains(&blocker.action()));
+    assert!(status.is_error);
+    assert!(!channel_bus.exists(), "nothing reaches the agent's bus");
+    assert!(!shared_bus.exists(), "nothing reaches the shared bus");
+
+    let feedback = channel_refusal_feedback(3, &error, ChannelOpenMode::Live, true);
+    assert_eq!(feedback.cue, Some("Basso"), "a refused chord is audible");
+    assert_eq!(feedback.cursor_label, None, "the interface owns the words");
+}
+
 /// The agent's own close policy keeps running while dictation shares the
 /// stream: an ordinary start never seals the channel, and a later silence
 /// poll still seals it for silence, under the serial transition order.

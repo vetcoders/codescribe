@@ -3524,22 +3524,21 @@ impl RecordingController {
             .unwrap_or_else(|error| error.into_inner()) = None;
     }
 
-    fn broadcast_capture_transcription_warning(
+    /// Capture continues under a blocker that keeps the take from qualifying
+    /// any occurrence. The user is told so through the typed status, with the
+    /// blocker's code and its one action; the recording itself is not refused.
+    fn broadcast_transcription_unavailable(
         event_broadcast: &broadcast::Sender<IpcEvent>,
+        session_id: Option<String>,
         blocker: &admission::AdmissionBlocker,
     ) {
         warn!(%blocker, "transcription readiness unavailable; audio admission continues");
-        let _ = event_broadcast.send(IpcEvent {
-            timestamp: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-            payload: IpcEventPayload::Engine(EngineEventWire::Warning {
-                code: "capture_transcription_unavailable".into(),
-                message: format!(
-                    "Audio recording remains available; transcription cannot qualify: {} {}",
-                    blocker.explanation(),
-                    blocker.action(),
-                ),
-            }),
-        });
+        let status = PresentationStatusProjection::transcription_unavailable(
+            session_id,
+            blocker.code(),
+            blocker.action(),
+        );
+        Self::broadcast_presentation_status(event_broadcast, &status);
     }
 
     /// Publish one non-transcript status over the same controller IPC stream as
@@ -6536,7 +6535,11 @@ impl RecordingController {
                                 | admission::AdmissionBlocker::CaptureDeviceUnavailable { .. }
                         ) =>
                     {
-                        Self::broadcast_capture_transcription_warning(&event_broadcast, &blocker);
+                        Self::broadcast_transcription_unavailable(
+                            &event_broadcast,
+                            Some(new_session_id.clone()),
+                            &blocker,
+                        );
                     }
                     Err(blocker) => {
                         error!("Hold-start refused (acoustic admission): {blocker}");
@@ -6878,7 +6881,11 @@ impl RecordingController {
                             | admission::AdmissionBlocker::CaptureDeviceUnavailable { .. }
                     ) =>
                 {
-                    Self::broadcast_capture_transcription_warning(&self.event_broadcast, &blocker);
+                    Self::broadcast_transcription_unavailable(
+                        &self.event_broadcast,
+                        Some(new_session_id.clone()),
+                        &blocker,
+                    );
                 }
                 Err(blocker) => {
                     error!("Toggle-start refused (acoustic admission): {blocker}");
