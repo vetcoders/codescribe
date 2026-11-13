@@ -5,7 +5,8 @@ import SwiftUI
 /// VoiceOver label and opened details expose the complete evidence sentence.
 ///
 /// Seal coverage reports an observation, without assigning a cause or claiming
-/// delivery. Microphone and live-transcription advisories remain separate.
+/// delivery. Microphone, transcription-readiness and live-transcription
+/// advisories remain separate.
 struct OverlayWarningCopy: Equatable, Sendable {
   enum Owner: Equatable, Sendable {
     /// The input is the cause: the user can act at the microphone.
@@ -29,6 +30,19 @@ struct OverlayWarningCopy: Equatable, Sendable {
         "Your speech is reaching the microphone very quietly, so words may be missed; move closer or run mic calibration."
     )
   )
+
+  /// Acoustic admission cannot qualify this take: capture continues, nothing
+  /// it says can be committed. The microphone owner carries the calibration
+  /// action into the chip's detail.
+  static func transcriptionUnavailable(code: String) -> OverlayWarningCopy {
+    OverlayWarningCopy(
+      owner: .microphone,
+      chip: AdmissionRefusalCopy.unavailableHeadline(code: code),
+      sentence: String(
+        localized: "Recording continues, but transcription is unavailable.",
+        comment: "Overlay notice while a take records that cannot be transcribed")
+    )
+  }
 
   /// The compact projection's `degraded`: the speech-integrity phase is
   /// stalled, recovering or unresolved.

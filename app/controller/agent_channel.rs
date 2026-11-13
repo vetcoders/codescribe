@@ -887,7 +887,21 @@ pub(crate) fn channel_refusal_feedback(
         error.downcast_ref::<ChannelOpenRefusal>(),
         Some(ChannelOpenRefusal::DigitUnbound { .. } | ChannelOpenRefusal::BindingMissing { .. })
     );
-    if !vacant || !matches!(mode, ChannelOpenMode::Live) {
+    if !matches!(mode, ChannelOpenMode::Live) {
+        return ChannelRefusalFeedback::NONE;
+    }
+    // A chord refused by acoustic admission is a refused user action too: it
+    // is audible. The interface owns its words; no label is minted here.
+    if error
+        .downcast_ref::<super::admission::AdmissionBlocker>()
+        .is_some()
+    {
+        return ChannelRefusalFeedback {
+            cue: Some(CHANNEL_REFUSAL_SOUND),
+            cursor_label: None,
+        };
+    }
+    if !vacant {
         return ChannelRefusalFeedback::NONE;
     }
     ChannelRefusalFeedback {
@@ -1471,6 +1485,30 @@ impl RecordingController {
         }
 
         let bound = resolve_digit(digit, binding_file).map_err(refusal)?;
+        // A channel take's only product is a committed message. When acoustic
+        // admission cannot qualify one, the chord is refused here, before the
+        // recorder. The status names this refused attempt only: it carries no
+        // capture identity, so a take that is live elsewhere keeps its
+        // presentation.
+        if matches!(mode, ChannelOpenMode::Live) {
+            let verdict = match self.installed_start_admission() {
+                Some(verdict) => Some(verdict),
+                None if cfg!(test) => None,
+                None => Some(self.admission_readiness().await.map(|_| ())),
+            };
+            if let Some(Err(blocker)) = verdict {
+                tracing::error!("channel {digit} open refused (acoustic admission): {blocker}");
+                Self::broadcast_presentation_status(
+                    &self.event_broadcast,
+                    &crate::presentation::status_projection::PresentationStatusProjection::channel_admission_refused(
+                        format!("agent-channel-{digit}-refused-{}", uuid::Uuid::new_v4()),
+                        blocker.code(),
+                        blocker.action(),
+                    ),
+                );
+                return Err(anyhow::Error::new(blocker));
+            }
+        }
         let mut recipients = frozen_channel_recipients(digit, binding_file, shared_bus);
         if digit != 0 {
             recipients.retain(|recipient| {

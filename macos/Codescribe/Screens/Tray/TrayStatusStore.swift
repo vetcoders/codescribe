@@ -63,10 +63,74 @@ enum TrayStatusDotIcon {
   }
 }
 
+/// The readiness warning beside the menu bar mark.
+///
+/// It owns its symbol, size and tint and treats the mark as a finished
+/// picture: the mark is drawn untouched at its own size and the warning takes
+/// extra width to its right. Replacing the application's mark therefore needs
+/// no change here, and no status logic knows what the mark looks like.
+///
+/// The warning is one system symbol in the menu bar's own text colour, light
+/// or dark. It is read by its shape: colour in the bar stays with the activity
+/// dot, where yellow means silence during a recording.
+enum MenuBarWarningIndicator {
+  static let symbolName = "exclamationmark.triangle.fill"
+  /// Symbol box as a fraction of the mark's height.
+  static let heightFraction: CGFloat = 0.72
+  /// Clear space between the mark and the warning, in points.
+  static let gap: CGFloat = 2
+
+  static func appended(to mark: NSImage) -> NSImage {
+    let side = (mark.size.height * heightFraction).rounded()
+    let configuration = NSImage.SymbolConfiguration(pointSize: side, weight: .semibold)
+    guard
+      side > 0,
+      let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
+        .withSymbolConfiguration(configuration),
+      symbol.size.width > 0, symbol.size.height > 0
+    else { return mark }
+    let scale = min(side / symbol.size.width, side / symbol.size.height)
+    let drawn = CGSize(
+      width: (symbol.size.width * scale).rounded(.up),
+      height: (symbol.size.height * scale).rounded(.up))
+    let markSize = mark.size
+    let template = mark.isTemplate
+    let size = NSSize(width: markSize.width + gap + drawn.width, height: markSize.height)
+    let image = NSImage(size: size, flipped: false) { rect in
+      mark.draw(in: CGRect(origin: .zero, size: markSize))
+      let frame = CGRect(
+        x: markSize.width + gap, y: (rect.height - drawn.height) / 2,
+        width: drawn.width, height: drawn.height)
+      symbol.draw(in: frame)
+      // A template result is tinted by the menu bar. Beside a coloured mark
+      // the symbol takes the label colour at draw time, which resolves against
+      // the bar's appearance. `.sourceIn` keeps only the symbol's coverage and
+      // replaces its colour whole, so the label colour's own transparency is
+      // all that shows through, as on the system icons beside it.
+      if !template {
+        NSColor.labelColor.set()
+        frame.fill(using: .sourceIn)
+      }
+      return true
+    }
+    image.isTemplate = template
+    return image
+  }
+}
+
 /// Menu-bar image for one tray status. The template mark adapts to appearance;
 /// a non-template base keeps its original color while activity dots update.
 enum MenuBarStatusImage {
-  static func make(base: NSImage, dot: NSColor?, rim: NSColor? = nil) -> NSImage {
+  /// The mark with its activity dot, and the readiness warning beside it when
+  /// `warning` is set. The two are drawn by separate owners.
+  static func make(
+    base: NSImage, dot: NSColor?, rim: NSColor? = nil, warning: Bool = false
+  ) -> NSImage {
+    let mark = mark(base: base, dot: dot, rim: rim)
+    return warning ? MenuBarWarningIndicator.appended(to: mark) : mark
+  }
+
+  private static func mark(base: NSImage, dot: NSColor?, rim: NSColor?) -> NSImage {
     guard base.isTemplate else {
       guard let dot else { return base }
       return TrayStatusDotIcon.composite(base: base, dot: dot, rim: rim)
@@ -165,11 +229,43 @@ final class TrayStatusStore: ObservableObject {
   }
 
   /// Menu bar tooltip.
-  var tooltip: String {
+  var tooltip: String { Self.tooltip(phrase: tooltipPhrase) }
+
+  /// The one place the menu bar tooltip is worded.
+  private static func tooltip(phrase: String) -> String {
     String(
-      localized: "x9bus - \(tooltipPhrase)",
+      localized: "x9bus - \(phrase)",
       comment: "Menu bar tooltip; x9bus is the product name, %@ is a status phrase"
     )
+  }
+
+  /// The menu bar tooltip with the transcription-readiness phrase as an input.
+  ///
+  /// Readiness composes with the tray status instead of replacing it. A
+  /// resting phrase ("Ready", "Done!") is withdrawn while takes cannot be
+  /// transcribed, because it would read as ready, so the blocker stands
+  /// alone, as in the header where the resting pill steps aside. Every other
+  /// status is a separate cause (a hotkey conflict, the backend, thermal
+  /// throttling, a live take) and keeps its own phrase on the line above the
+  /// blocker.
+  func menuBarTooltip(transcriptionBlocker: String?) -> String {
+    guard let transcriptionBlocker else { return tooltip }
+    if isRestingKind { return Self.tooltip(phrase: transcriptionBlocker) }
+    return Self.tooltip(phrase: "\(tooltipPhrase)\n\(transcriptionBlocker)")
+  }
+
+  /// Whether the header pill shows beside the wordmark. While takes cannot be
+  /// transcribed a resting pill ("Idle", "Done!") would read as ready, so it
+  /// steps aside for the readiness row. A live pill and the warning kinds
+  /// (with their own detail row) name a different cause and keep showing.
+  func showsHeaderPill(transcriptionBlocked: Bool) -> Bool {
+    !(isRestingKind && transcriptionBlocked)
+  }
+
+  /// Idle and success: neither a live pill nor a warning with its own detail
+  /// row. The one rule the pill and the tooltip both follow while blocked.
+  private var isRestingKind: Bool {
+    !(shouldRipple || showsDetailStatusRow)
   }
 
   /// The tooltip reads differently from the pill for two kinds: it says what the

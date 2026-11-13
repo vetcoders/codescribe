@@ -102,6 +102,33 @@ final class DictationReadinessTests: XCTestCase {
     XCTAssertFalse(setup.dictationReadiness.isReady)
   }
 
+  /// A grant can move acoustic admission, so each permission re-probe tells the
+  /// host, which re-reads the shared readiness verdict.
+  func testSettingsPermissionReprobeNotifiesTheHost() {
+    let settings = SettingsViewModel(
+      engine: MockSettingsEngine(), permissionProbe: MockPermissionProbe(.allGranted),
+      whisperDownloadStore: WhisperDownloadStore(statusProvider: { .sampleUnavailable }))
+    var reprobes = 0
+    settings.onPermissionsReprobed = { reprobes += 1 }
+
+    settings.refreshPermissions()
+    XCTAssertEqual(reprobes, 1)
+    settings.refreshPermissions()
+    XCTAssertEqual(reprobes, 2)
+  }
+
+  func testSetupPermissionReprobeNotifiesTheHost() async {
+    let engine = MockOnboardingEngine(progress: 8)
+    let setup = makeSetup(engine, WhisperDownloadStore(statusProvider: { .sampleUnavailable }))
+    var reprobes = 0
+    setup.onPermissionsReprobed = { reprobes += 1 }
+
+    setup.refreshDictationReadiness()
+    await settle { setup.canFinish }
+
+    XCTAssertEqual(reprobes, 1, "one re-probe per readiness refresh")
+  }
+
   private func makeSetup(_ engine: MockOnboardingEngine, _ store: WhisperDownloadStore)
     -> OnboardingViewModel
   {

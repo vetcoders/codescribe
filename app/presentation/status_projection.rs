@@ -16,6 +16,12 @@ pub const PRESENTATION_STATUS_SCHEMA: &str = "codescribe.presentation-status.v1"
 #[serde(rename_all = "snake_case")]
 pub enum PresentationStatusKind {
     AdmissionRefused,
+    /// The take is being recorded, but nothing it says can be committed to the
+    /// overlay document or the Transcript Bus. Never terminal: capture goes on.
+    TranscriptionUnavailable,
+    /// A voice message to an agent channel was refused before the microphone
+    /// opened. It names no capture: a take that is live elsewhere is untouched.
+    ChannelAdmissionRefused,
     CalibrationSucceeded,
     CalibrationFailed,
     FormattingDegraded,
@@ -72,6 +78,51 @@ impl PresentationStatusProjection {
             headline: admission_headline(&code).to_string(),
             code,
             message: message.into(),
+            is_error: true,
+            terminal: true,
+            calibration_version: None,
+        }
+    }
+
+    /// Capture continues under a blocker that keeps every occurrence from
+    /// qualifying. The card names the area and the one action; the blocker's
+    /// diagnostic explanation stays in the log.
+    pub fn transcription_unavailable(
+        session_id: Option<String>,
+        code: impl Into<String>,
+        action: impl Into<String>,
+    ) -> Self {
+        Self {
+            schema: PRESENTATION_STATUS_SCHEMA.to_string(),
+            emitted_at: now_rfc3339(),
+            session_id,
+            kind: PresentationStatusKind::TranscriptionUnavailable,
+            code: code.into(),
+            status_label: "transcription unavailable".to_string(),
+            headline: "Transcription unavailable".to_string(),
+            message: action.into(),
+            is_error: true,
+            terminal: false,
+            calibration_version: None,
+        }
+    }
+
+    /// A refused channel chord. Nothing was recorded and nothing was sent;
+    /// `session_id` is the refused attempt's own label, never a live capture.
+    pub fn channel_admission_refused(
+        session_id: String,
+        code: impl Into<String>,
+        action: impl Into<String>,
+    ) -> Self {
+        Self {
+            schema: PRESENTATION_STATUS_SCHEMA.to_string(),
+            emitted_at: now_rfc3339(),
+            session_id: Some(session_id),
+            kind: PresentationStatusKind::ChannelAdmissionRefused,
+            code: code.into(),
+            status_label: "message not sent".to_string(),
+            headline: "Message not sent".to_string(),
+            message: action.into(),
             is_error: true,
             terminal: true,
             calibration_version: None,
@@ -151,6 +202,28 @@ mod tests {
         assert!(status.is_error);
         assert!(status.terminal);
         assert_eq!(status.calibration_version, None);
+    }
+
+    #[test]
+    fn transcription_unavailable_never_claims_the_recording_was_refused() {
+        let status = PresentationStatusProjection::transcription_unavailable(
+            Some("take-1".into()),
+            "admission_calibration_unusable",
+            "Re-run Calibrate microphone in Settings › Audio.",
+        );
+        assert_eq!(
+            status.kind,
+            PresentationStatusKind::TranscriptionUnavailable
+        );
+        assert_eq!(status.code, "admission_calibration_unusable");
+        assert_eq!(status.headline, "Transcription unavailable");
+        assert!(!status.terminal, "capture continues");
+        assert!(status.is_error);
+        assert_ne!(status.status_label, "recording blocked");
+        assert!(
+            !status.message.contains("measured at"),
+            "no raw diagnostics"
+        );
     }
 
     #[test]

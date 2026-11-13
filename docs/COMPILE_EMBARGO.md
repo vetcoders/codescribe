@@ -703,6 +703,17 @@ qualifies it before `bound_context_range` produces any padded window, so the
 padded window cannot become the thing that is owned. Reordering those two lines
 is refused as `executable code out of required order`, not as missing code.
 
+**Ending evidence.** `required_code` is found anywhere in the body, so it cannot
+say that a verdict is what the function returns: a snippet that names a call
+still matches when the result is discarded, negated or moved into one arm of a
+branch. A hop may therefore declare one `required_ending` fragment, and the body
+must end with it after the same normalisation, closing brace included.
+`qualify_owned_occurrence` uses it to pin that the ledger's verdict on freshly
+minted evidence is the function's value; any other ending is refused as `does
+not end with required code`. It is a textual anchor on one hop's last
+statements, not a proof of what the function returns on its earlier exits. The
+refusal is reported in the failure list only; the receipt's hop row is unchanged.
+
 **Cross-callsite ordering evidence.** A corridor's `ordering` rows compare the
 observed lines of two declared invocation receipts inside one caller, and may
 require a single-line `barrier` fragment strictly between them. The barrier

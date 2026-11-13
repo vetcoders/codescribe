@@ -7278,6 +7278,362 @@ final class OverlayStateTests: XCTestCase {
     XCTAssertEqual(stoppedCount, 1)
   }
 
+  // MARK: Transcription readiness — never silent, never ends a live take
+
+  /// The two readiness kinds as `PresentationStatusProjection` emits them. The
+  /// message is the blocker's diagnostic action and must never be painted.
+  private func readinessStatus(
+    kind: String, code: String, sessionId: String?, terminal: Bool
+  ) -> CsPresentationStatusEvent {
+    CsPresentationStatusEvent(
+      schema: "codescribe.presentation-status.v1",
+      emittedAt: "2026-11-13T00:00:00Z",
+      sessionId: sessionId,
+      kind: kind,
+      code: code,
+      statusLabel: kind == "transcription_unavailable"
+        ? "transcription unavailable" : "message not sent",
+      headline: kind == "transcription_unavailable"
+        ? "Transcription unavailable" : "Message not sent",
+      message: "measured 88200Hz/1ch, current 48000Hz/1ch — Re-run Calibrate microphone.",
+      isError: true,
+      terminal: terminal,
+      calibrationVersion: nil
+    )
+  }
+
+  private func calibrationSuccess() -> CsPresentationStatusEvent {
+    CsPresentationStatusEvent(
+      schema: "codescribe.presentation-status.v1",
+      emittedAt: "2026-11-13T00:00:00Z",
+      sessionId: nil,
+      kind: "calibration_succeeded",
+      code: "calibration_succeeded",
+      statusLabel: "calibrated",
+      headline: "Microphone calibration saved",
+      message: "Built-in Microphone at 48000 Hz is ready for recording.",
+      isError: false,
+      terminal: true,
+      calibrationVersion: "cal2-built-in-microphone-1"
+    )
+  }
+
+  /// Everything a live take shows that a foreign status may not move.
+  private struct LiveTakePresentation: Equatable {
+    let mode: OverlayMode
+    let text: String
+    let draft: String
+    let recording: Bool
+    let warmingUp: Bool
+    let transcribing: Bool
+    let audioReady: Bool
+    let presentationStatus: OverlayPresentationStatus?
+    let finalized: Bool
+    let terminal: Bool
+    let countdown: Int?
+    let generation: UInt64
+
+    @MainActor init(_ state: OverlayState) {
+      mode = state.mode
+      text = state.formattedText
+      draft = state.revisionDraft
+      recording = state.recording
+      warmingUp = state.warmingUp
+      transcribing = state.transcribing
+      audioReady = state.audioReady
+      presentationStatus = state.presentationStatus
+      finalized = state.finalized
+      terminal = state.terminal
+      countdown = state.agentSendCountdownSeconds
+      generation = state.captureGeneration
+    }
+  }
+
+  /// QC P1: a refused voice message for channel B names no capture. Live
+  /// dictation A keeps every pixel of its presentation; B is answered by a
+  /// toast and by the readiness owner the tray reads.
+  func testChannelRefusalLeavesALiveDictationTakeUntouched() {
+    let state = OverlayState()
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    projectSessionText("nagranie A w toku", sessionId: "take-A", sequence: 1, to: state)
+    var stoppedCount = 0
+    var statusCallbacks = 0
+    state.onRecordingStopped = { stoppedCount += 1 }
+    state.onPresentationStatus = { statusCallbacks += 1 }
+    let before = LiveTakePresentation(state)
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "channel_admission_refused", code: "admission_calibration_refused",
+        sessionId: "agent-channel-2-refused-1", terminal: true))
+
+    XCTAssertEqual(LiveTakePresentation(state), before, "take A must not move")
+    XCTAssertEqual(state.formattedText, "nagranie A w toku")
+    XCTAssertEqual(stoppedCount, 0)
+    XCTAssertEqual(statusCallbacks, 0)
+    XCTAssertEqual(
+      state.readiness.state, .blocked(code: "admission_calibration_refused"))
+    XCTAssertEqual(state.toast, AdmissionRefusalCopy.messageNotSent())
+  }
+
+  /// With nothing on the canvas the refusal is a short card that hides itself,
+  /// in the app's words, never the Rust diagnostic.
+  func testChannelRefusalOnAnIdleOverlayShowsAShortCard() throws {
+    let state = OverlayState()
+    var statusCallbacks = 0
+    state.onPresentationStatus = { statusCallbacks += 1 }
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "channel_admission_refused", code: "admission_calibration_unusable",
+        sessionId: "agent-channel-3-refused-1", terminal: true))
+
+    let status = try XCTUnwrap(state.presentationStatus)
+    XCTAssertEqual(status.headline, AdmissionRefusalCopy.messageNotSent())
+    XCTAssertEqual(
+      status.message,
+      AdmissionRefusalCopy.unavailableHeadline(code: "admission_calibration_unusable"))
+    XCTAssertFalse(status.message.contains("88200"), "no raw diagnostics")
+    XCTAssertTrue(state.terminal)
+    XCTAssertEqual(state.mode, .error)
+    XCTAssertTrue(state.formattedText.isEmpty, "no transcript is invented")
+    XCTAssertEqual(statusCallbacks, 1)
+  }
+
+  /// A retired take's delayed status is old evidence. After the calibration
+  /// was repaired it may neither block the shared readiness verdict (tray,
+  /// chip, status-bar mark) nor toast; a fresh channel refusal still does.
+  func testRetiredTakesLateStatusCannotBlockReadinessAfterARepair() {
+    let state = OverlayState()
+    let code = "admission_calibration_unusable"
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    projectSessionText(
+      "pierwsze nagranie", sessionId: "take-A", sequence: 1, to: state, terminal: true)
+    state.finishControllerRecording()
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    projectSessionText("drugie nagranie", sessionId: "take-B", sequence: 2, to: state)
+    XCTAssertEqual(
+      state.statusAddressing(
+        for: readinessStatus(
+          kind: "transcription_unavailable", code: code, sessionId: "take-A", terminal: false)),
+      .retiredSession)
+    XCTAssertEqual(state.readiness.state, .ready)
+    let toastBefore = state.toast
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: code, sessionId: "take-A", terminal: false))
+
+    XCTAssertEqual(state.readiness.state, .ready, "old evidence never blocks the shared verdict")
+    XCTAssertEqual(state.toast, toastBefore)
+    XCTAssertNil(state.footerWarning)
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "channel_admission_refused", code: code,
+        sessionId: "agent-channel-3-refused-2", terminal: true))
+    XCTAssertEqual(
+      state.readiness.state, .blocked(code: code), "a fresh refusal is current evidence")
+  }
+
+  /// The status may land before the take's start callbacks, whose reset
+  /// clears the toast; the chip comes from the readiness owner and the take
+  /// start names the blocker again. Capture is never ended.
+  func testTranscriptionUnavailableKeepsTheTakeRecordingAndRaisesTheMicrophoneChip() {
+    let state = OverlayState()
+    var stoppedCount = 0
+    var statusCallbacks = 0
+    state.onRecordingStopped = { stoppedCount += 1 }
+    state.onPresentationStatus = { statusCallbacks += 1 }
+    let code = "admission_calibration_unusable"
+    let unavailable = readinessStatus(
+      kind: "transcription_unavailable", code: code, sessionId: "take-1", terminal: false)
+
+    state.applyPresentationStatus(unavailable)
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+
+    XCTAssertEqual(state.readiness.state, .blocked(code: code))
+    XCTAssertTrue(state.recording)
+    XCTAssertEqual(state.mode, .listening)
+    XCTAssertFalse(state.finalized)
+    XCTAssertFalse(state.terminal)
+    XCTAssertNil(state.presentationStatus)
+    XCTAssertEqual(state.footerWarning, OverlayWarningCopy.transcriptionUnavailable(code: code))
+    XCTAssertEqual(state.footerWarning?.owner, .microphone)
+    XCTAssertTrue(state.liveTakeCannotBeTranscribed)
+    XCTAssertEqual(state.toast, AdmissionRefusalCopy.unavailableHeadline(code: code))
+
+    // Arriving after the start changes nothing about the capture either.
+    let before = LiveTakePresentation(state)
+    state.applyPresentationStatus(unavailable)
+    XCTAssertEqual(LiveTakePresentation(state), before)
+    XCTAssertEqual(stoppedCount, 0)
+    XCTAssertEqual(statusCallbacks, 0)
+  }
+
+  func testCalibrationSuccessClearsTheReadinessNoticeAndTheChip() {
+    let state = OverlayState()
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: "admission_calibration_refused",
+        sessionId: "take-1", terminal: false))
+    XCTAssertNotNil(state.footerWarning)
+
+    state.applyPresentationStatus(calibrationSuccess())
+
+    XCTAssertEqual(state.readiness.state, .ready)
+    XCTAssertFalse(state.liveTakeCannotBeTranscribed)
+    XCTAssertNil(state.footerWarning)
+    XCTAssertTrue(state.recording, "a Settings calibration result does not end the take")
+  }
+
+  // MARK: Transcription readiness — a started take settles from its own evidence
+
+  /// A readiness owner whose probe counts its reads and answers `verdict`.
+  private func countingReadiness(
+    verdict: CsAdmissionReadiness
+  ) -> (store: TranscriptionReadinessStore, reads: OSAllocatedUnfairLock<Int>) {
+    let reads = OSAllocatedUnfairLock(initialState: 0)
+    let store = TranscriptionReadinessStore(probe: {
+      reads.withLock { $0 += 1 }
+      return verdict
+    })
+    return (store, reads)
+  }
+
+  /// A blocker repaired outside a calibration (a grant, a device, the Seal
+  /// lane) leaves the store blocked. A take the controller named no blocker
+  /// for shows no toast from that old verdict; the store is re-read once and
+  /// settles to ready.
+  func testStartedTakeWithoutItsOwnBlockerStatusRereadsTheVerdictAndShowsNoToast() async {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    state.readiness.apply(
+      readinessStatus(
+        kind: "admission_refused", code: "admission_seal_lane_disarmed", sessionId: nil,
+        terminal: true))
+    XCTAssertEqual(state.readiness.state, .blocked(code: "admission_seal_lane_disarmed"))
+
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+
+    XCTAssertNil(state.toast, "the stored verdict is not evidence about this take")
+    let settled = await waitUntil { state.readiness.state == .ready }
+    XCTAssertTrue(settled, "the re-read verdict settles the store")
+    XCTAssertEqual(reads.withLock { $0 }, 1, "exactly one admission read")
+    XCTAssertNil(state.toast)
+    XCTAssertTrue(state.recording)
+  }
+
+  /// The controller's `transcription_unavailable` for this take precedes its
+  /// `started` on the same stream: the toast names that take's own code and
+  /// nothing is re-read. `pendingRead` is set synchronously by a request, so
+  /// its absence right after `started` proves no read was asked for, however
+  /// slowly a wrongly started read would have run.
+  func testStartedTakeNamesItsOwnBlockerCodeWithoutReadingAdmission() {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    let code = "admission_calibration_refused"
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: code, sessionId: "take-1", terminal: false))
+    state.handleRecordingPreparing()
+    XCTAssertNil(state.toast, "preparing precedes the take's own admission")
+    state.handleRecordingStarted()
+
+    XCTAssertEqual(state.toast, AdmissionRefusalCopy.unavailableHeadline(code: code))
+    XCTAssertNil(store.pendingRead, "a named blocker needs no re-read")
+    XCTAssertEqual(reads.withLock { $0 }, 0)
+    XCTAssertEqual(state.readiness.state, .blocked(code: code))
+  }
+
+  /// A repeated `started` for an open capture settles nothing a second time.
+  func testDuplicateStartedDoesNotReadAdmissionTwice() async throws {
+    var verdict = CsAdmissionReadiness.sampleMissing
+    verdict.code = "admission_seal_lane_disarmed"
+    let (store, reads) = countingReadiness(verdict: verdict)
+    let state = OverlayState(readiness: store)
+    state.readiness.apply(
+      readinessStatus(
+        kind: "admission_refused", code: "admission_seal_lane_disarmed", sessionId: nil,
+        terminal: true))
+
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    let firstRead = try XCTUnwrap(store.pendingRead, "the first started requests one read")
+    await firstRead.value
+    XCTAssertNil(store.pendingRead, "a finished read is no longer pending")
+    state.handleRecordingStarted()
+
+    XCTAssertNil(store.pendingRead, "the duplicate started must not request another read")
+    XCTAssertEqual(reads.withLock { $0 }, 1)
+    XCTAssertEqual(state.readiness.state, .blocked(code: "admission_seal_lane_disarmed"))
+  }
+
+  /// Names a blocker for take 1, lets `end` stop or abandon that take before
+  /// its `started`, then starts the next take with no status of its own. That
+  /// take gets no toast from take 1's code and re-reads the verdict once.
+  private func assertBlockerDoesNotOutliveItsTake(
+    _ path: String, file: StaticString = #filePath, line: UInt = #line,
+    end: (OverlayState) -> Void
+  ) async throws {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    let code = "admission_calibration_unusable"
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: code, sessionId: "take-1", terminal: false))
+
+    end(state)
+    XCTAssertFalse(state.recording, "\(path) let take 1 go", file: file, line: line)
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+
+    XCTAssertNil(
+      state.toast, "\(path): take 1's blocker marker must not reach the next take",
+      file: file, line: line)
+    let read = try XCTUnwrap(
+      store.pendingRead, "\(path): the next take re-reads the stored verdict",
+      file: file, line: line)
+    await read.value
+    XCTAssertEqual(reads.withLock { $0 }, 1, path, file: file, line: line)
+    XCTAssertEqual(state.readiness.state, .ready, path, file: file, line: line)
+    XCTAssertNil(state.toast, path, file: file, line: line)
+  }
+
+  /// Every path that stops or abandons a take drops the blocker named for it.
+  func testBlockerNamedForOneTakeDoesNotToastTheNextTake() async throws {
+    try await assertBlockerDoesNotOutliveItsTake("a stop") { state in
+      state.handleRecordingPreparing()
+      state.finishControllerRecording()
+    }
+    try await assertBlockerDoesNotOutliveItsTake("an engine error") { state in
+      state.handleRecordingPreparing()
+      state.handleError(message: "capture_start_failed: controlled failure")
+    }
+    try await assertBlockerDoesNotOutliveItsTake("the warm-up watchdog") { state in
+      state.handleRecordingPreparing()
+      state.fireWarmupWatchdogForTests(generation: state.captureGeneration)
+    }
+    try await assertBlockerDoesNotOutliveItsTake("a terminal status") { state in
+      state.handleRecordingPreparing()
+      state.applyPresentationStatus(
+        readinessStatus(
+          kind: "admission_refused", code: "admission_calibration_unusable",
+          sessionId: "take-1", terminal: true))
+    }
+    try await assertBlockerDoesNotOutliveItsTake("closing the overlay") { state in
+      state.close()
+    }
+  }
+
   // MARK: Recovery — retained work is never implicitly evicted
 
   /// Edited A -> B -> clean B ends -> C. The old one-slot store replaced A's
