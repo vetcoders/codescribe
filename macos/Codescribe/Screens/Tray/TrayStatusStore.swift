@@ -165,9 +165,12 @@ final class TrayStatusStore: ObservableObject {
   }
 
   /// Menu bar tooltip.
-  var tooltip: String {
+  var tooltip: String { Self.tooltip(phrase: tooltipPhrase) }
+
+  /// The one place the menu bar tooltip is worded; other owners pass a phrase.
+  static func tooltip(phrase: String) -> String {
     String(
-      localized: "X9Bus - \(tooltipPhrase)",
+      localized: "X9Bus - \(phrase)",
       comment: "Menu bar tooltip; X9Bus is the product name, %@ is a status phrase"
     )
   }

@@ -1257,9 +1257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     if model.readiness.isBlocked {
       let phrase = AdmissionRefusalCopy.transcriptionUnavailable(
         locale: InterfaceLanguage.preferred(from: Bundle.main.preferredLocalizations).locale)
-      tooltip = String(
-        localized: "X9Bus - \(phrase)",
-        comment: "Menu bar tooltip; X9Bus is the product name, %@ is a status phrase")
+      tooltip = TrayStatusStore.tooltip(phrase: phrase)
     } else {
       tooltip = trayStatus.tooltip
     }
