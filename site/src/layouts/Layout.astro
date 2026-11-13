@@ -36,7 +36,7 @@ const {
 
 // Canonical URLs and search metadata always point to the canonical domain,
 // preventing search indexes from splitting ranking between Caddy and Pages mirror.
-const CANONICAL_ORIGIN = 'https://codescribe.vetcoders.io';
+const CANONICAL_ORIGIN = 'https://x9bus.app';
 const base = import.meta.env.BASE_URL;
 const pathClean = path ? path.replace(/^\//, '').replace(/\/$/, '') + '/' : '';
 const canonical = pathClean ? `${CANONICAL_ORIGIN}/${pathClean}` : `${CANONICAL_ORIGIN}/`;
