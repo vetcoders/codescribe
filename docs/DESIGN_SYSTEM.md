@@ -157,6 +157,9 @@ bubble, a quiet well) · `fill` 5 % (control, chip, card at rest) · `line` 8 %
 (a line, a hovered fill) · `stroke` 12 % (a control's border). Surfaces pick a
 level; they do not invent an alpha.
 
+Code syntax highlighting is a functional exception: it uses system colours
+without their state meaning.
+
 Links in prose use the system link colour through `csLink()`, underlined, with
 the pointing hand. A word corrected by the dictionary is underlined, without
 colour. An uncertain word in a transcript is underlined in orange; the word
@@ -523,6 +526,29 @@ or explain the implementation.
 The website and the app are separate design surfaces. Neither inherits the
 other's colours, typography or components automatically. The site's design
 lives with its own code, not in this document.
+
+## Decisions agents do not make
+
+Whatever is on anyone's task list, these are decided by Monika or Maciej. An
+agent may prepare the options and a recommendation, and waits for the answer;
+until then the code stays as it is.
+
+- **Colour:** a new colour, a new role or context for a state colour, a new
+  place for terracotta, a change to a custom value.
+- **Surfaces:** the default sheet shades and the set of shades the user can
+  pick.
+- **Brand:** the mark, the wordmark, the app icon and every brand asset; the
+  spelling of the name ([`NAMING.md`](NAMING.md)).
+- **Glyphs:** any character that is not an SF Symbol.
+- **Native behaviour:** a departure from a macOS component or from the HIG;
+  a new control pattern.
+- **Status language:** a new status sign, a change to what a sign or a word
+  tells the user (presence, stall, Do not disturb, Delivered, Acknowledged),
+  a new term in the glossary.
+- **This document:** a new rule, a changed rule, an exception to one.
+
+When it is unclear whether a change carries out a rule or sets one, treat it
+as setting one: propose it and wait.
 
 ## Using this system
 
