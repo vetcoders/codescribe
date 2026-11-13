@@ -18,10 +18,13 @@ struct TrayMenuView: View {
   var body: some View {
     VStack(spacing: 0) {
       statusHeader
+      // Separate causes, separate rows: a hotkey conflict, an error or
+      // thermal throttling stays visible while takes cannot be transcribed.
+      if trayStatus.showsDetailStatusRow {
+        trayStatusRow
+      }
       if let notice = viewModel.transcriptionNotice {
         transcriptionNoticeRow(notice)
-      } else if trayStatus.showsDetailStatusRow {
-        trayStatusRow
       }
       TrayDivider(top: 3, bottom: 5)
 
@@ -78,8 +81,8 @@ struct TrayMenuView: View {
       Spacer(minLength: 8)
       // Separate view type on active vs idle/error (same rule as the overlay
       // header): the animated pill exists only for live status phases.
-      if viewModel.transcriptionNotice != nil, !trayStatus.shouldRipple {
-        // The notice row below is the precise status; no second label here.
+      if !trayStatus.showsHeaderPill(transcriptionBlocked: viewModel.transcriptionNotice != nil) {
+        // The readiness row below is the precise status; no resting label here.
         EmptyView()
       } else if trayStatus.shouldRipple {
         StatusPill(
@@ -116,8 +119,9 @@ struct TrayMenuView: View {
   }
 
   /// Persistent while takes cannot be transcribed. One line says the precise
-  /// cause and is the action that repairs it; while it shows, the generic
-  /// status pill and status row stay away so the menu says it once. The text
+  /// cause and is the action that repairs it; while it shows, a resting status
+  /// pill steps aside so the menu says it once. A warning status row names a
+  /// different cause and stays above it. The text
   /// reads like every other row; only the warning icon carries the colour.
   private func transcriptionNoticeRow(_ notice: TranscriptionReadinessNotice) -> some View {
     let tint = Color(nsColor: CSPalette.modeProcessingLight)

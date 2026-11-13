@@ -231,12 +231,33 @@ final class TrayStatusStore: ObservableObject {
   /// Menu bar tooltip.
   var tooltip: String { Self.tooltip(phrase: tooltipPhrase) }
 
-  /// The one place the menu bar tooltip is worded; other owners pass a phrase.
-  static func tooltip(phrase: String) -> String {
+  /// The one place the menu bar tooltip is worded.
+  private static func tooltip(phrase: String) -> String {
     String(
       localized: "X9Bus - \(phrase)",
       comment: "Menu bar tooltip; X9Bus is the product name, %@ is a status phrase"
     )
+  }
+
+  /// The menu bar tooltip with the transcription-readiness phrase as an input.
+  ///
+  /// Readiness composes with the tray status instead of replacing it. Only
+  /// "Ready" is withdrawn while takes cannot be transcribed, because it would
+  /// contradict the blocker; every other status is a separate cause (a hotkey
+  /// conflict, the backend, thermal throttling, a live take) and keeps its own
+  /// phrase on the line above the blocker.
+  func menuBarTooltip(transcriptionBlocker: String?) -> String {
+    guard let transcriptionBlocker else { return tooltip }
+    if status.kind == .idle { return Self.tooltip(phrase: transcriptionBlocker) }
+    return Self.tooltip(phrase: "\(tooltipPhrase)\n\(transcriptionBlocker)")
+  }
+
+  /// Whether the header pill shows beside the wordmark. While takes cannot be
+  /// transcribed a resting pill ("Idle", "Done!") would read as ready, so it
+  /// steps aside for the readiness row. A live pill and the warning kinds
+  /// (with their own detail row) name a different cause and keep showing.
+  func showsHeaderPill(transcriptionBlocked: Bool) -> Bool {
+    shouldRipple || showsDetailStatusRow || !transcriptionBlocked
   }
 
   /// The tooltip reads differently from the pill for two kinds: it says what the

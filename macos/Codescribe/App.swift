@@ -1257,13 +1257,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
     syncStatusItemPulse()
     button.contentTintColor = nil
-    let tooltip: String
-    if let code = model.readiness.blockedCode {
-      let phrase = AdmissionRefusalCopy.unavailableHeadline(code: code)
-      tooltip = TrayStatusStore.tooltip(phrase: phrase)
-    } else {
-      tooltip = trayStatus.tooltip
-    }
+    // The tray status owns the tooltip; readiness is one of its inputs, so a
+    // hotkey conflict, an error or thermal throttling stays named beside it.
+    let tooltip = trayStatus.menuBarTooltip(
+      transcriptionBlocker: model.readiness.blockedCode.map {
+        AdmissionRefusalCopy.unavailableHeadline(code: $0)
+      })
     button.toolTip =
       hasUnreadAgentUpdate
       ? String(

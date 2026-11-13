@@ -809,10 +809,16 @@ code does not prove: a refused or unusable stored calibration reads
   headline, for example "Microphone calibration required") and is itself the
   action: it opens Settings › Audio at the readiness section, the same
   destination as the chip's button. Its text reads like every other row; only
-  the warning icon is coloured. While it shows, the header's status pill and
-  the generic status row are not drawn, so the menu says it once;
+  the warning icon is coloured. Readiness composes with the tray status
+  rather than covering it: `TrayStatusStore` stays the owner of the status
+  row, the pill and the tooltip, and takes the blocker as an input. A
+  warning status row (error, thermal throttling, hotkey conflict) names a
+  different cause and stays drawn above the readiness row; only a resting
+  pill ("Idle", "Done!") steps aside, because it would read as ready;
 - the status-bar item: one monochrome system warning symbol beside the mark,
-  and the same headline as tooltip and accessibility label. It shows also
+  and the blocker headline in the tooltip and accessibility label. The
+  headline replaces "Ready" only; any other tray status keeps its own phrase
+  on the line above the headline. The warning shows also
   while a take records, because that take is the one at risk. It is read by
   its shape and takes the menu bar's own text colour, light or dark; it is
   never yellow, which means silence during a recording, and never terracotta.
