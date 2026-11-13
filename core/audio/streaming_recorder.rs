@@ -5702,6 +5702,7 @@ mod recorded_replay_tests {
             utterance_silence_sec: Some(2.0),
             capture_turn: CaptureTurnIntent::AgentChannel,
             layer1,
+            layer1_reason: "test_harness",
             lifecycle_events: None,
             terminal_audio: Some(archive),
             last_window_closed: None,

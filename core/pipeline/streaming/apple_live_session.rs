@@ -3284,11 +3284,7 @@ impl AppleSealState {
     }
 
     /// `reason` is the lane's machine reason (`layer1_lane_lost:<detail>`).
-    fn return_cloud_live_lost(
-        &mut self,
-        ev_tx: &mpsc::UnboundedSender<EngineEvent>,
-        reason: &str,
-    ) {
+    fn return_cloud_live_lost(&mut self, ev_tx: &mpsc::UnboundedSender<EngineEvent>, reason: &str) {
         if !self.seal_ledger_enabled
             && self.direct_producer == LedgerObservationProducer::CloudLive
             && self.direct_end.is_some()
@@ -10707,10 +10703,8 @@ fn drain_cloud_stop_finals(
                 return false;
             }
             Err(_) => {
-                state.return_cloud_live_lost(
-                    events,
-                    &layer1_lane_lost_reason("notice_lane_closed"),
-                );
+                state
+                    .return_cloud_live_lost(events, &layer1_lane_lost_reason("notice_lane_closed"));
                 return false;
             }
         }

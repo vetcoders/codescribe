@@ -948,7 +948,7 @@ mod tests {
                 capture_device_name: Some("MacBook Pro Microphone".into()), language: Some("pl".into()),
                 stream_log_path: None, utterance_silence_sec: settings.toggle_silence_sec,
                 capture_turn: codescribe_core::audio::streaming_recorder::CaptureTurnIntent::HandsFree,
-                layer1, lifecycle_events: None, terminal_audio: None, last_window_closed: None,
+                layer1, layer1_reason: "production_replay", lifecycle_events: None, terminal_audio: None, last_window_closed: None,
             };
             let started = std::time::Instant::now();
             codescribe_core::pipeline::streaming::replay_buffered_engine_session(&samples, config, sink.clone())
@@ -1033,7 +1033,7 @@ mod tests {
                 language: Some("pl".into()), stream_log_path: None,
                 utterance_silence_sec: settings.toggle_silence_sec,
                 capture_turn: codescribe_core::audio::streaming_recorder::CaptureTurnIntent::HandsFree,
-                layer1, lifecycle_events: None, terminal_audio: None, last_window_closed: None,
+                layer1, layer1_reason: "production_replay", lifecycle_events: None, terminal_audio: None, last_window_closed: None,
             };
             let started = std::time::Instant::now();
             let events = codescribe_core::pipeline::streaming::collect_buffered_engine_events_with_config(&samples, config)
