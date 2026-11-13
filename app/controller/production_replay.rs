@@ -871,7 +871,7 @@ mod tests {
 
         if std::env::var_os("CODESCRIBE_APPLE_STT_BRIDGE").is_none() {
             let installed =
-                Path::new("/Applications/X9Bus.app/Contents/MacOS/codescribe-stt-bridge");
+                Path::new("/Applications/x9bus.app/Contents/MacOS/codescribe-stt-bridge");
             if installed.is_file() {
                 unsafe {
                     std::env::set_var("CODESCRIBE_APPLE_STT_BRIDGE", installed);
@@ -1016,7 +1016,7 @@ mod tests {
             // The generic file replay intentionally has no microphone identity
             // and cannot qualify PCM; never substitute an invented energy floor.
             let capture_root = Path::new(&wav).ancestors().nth(3).unwrap();
-            let calibration_path = capture_root.join("Library/Application Support/X9Bus/energy-calibration.json");
+            let calibration_path = capture_root.join("Library/Application Support/x9bus/energy-calibration.json");
             std::fs::copy(calibration_path, codescribe_core::config::energy_calibration_path())
                 .expect("copy measured calibration into the isolated test profile");
             let snapshot = std::sync::Arc::new(codescribe_core::config::Config::load_runtime_snapshot_without_keychain().unwrap());
@@ -1100,7 +1100,7 @@ mod tests {
     async fn forensic_saved_pcm_produces_authenticated_projection() {
         if std::env::var_os("CODESCRIBE_APPLE_STT_BRIDGE").is_none() {
             let installed =
-                Path::new("/Applications/X9Bus.app/Contents/MacOS/codescribe-stt-bridge");
+                Path::new("/Applications/x9bus.app/Contents/MacOS/codescribe-stt-bridge");
             if installed.is_file() {
                 unsafe {
                     std::env::set_var("CODESCRIBE_APPLE_STT_BRIDGE", installed);

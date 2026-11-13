@@ -376,7 +376,7 @@ Recording stopped before a transcript was available.
 ## 1. What `settings.json` should contain (STT-relevant)
 
 **Path (only this file for UI-promoted settings):**
-`~/Library/Application Support/X9Bus/settings.json`
+`~/Library/Application Support/x9bus/settings.json`
 
 **Schema v3 — speech.engine keys that actually matter:**
 

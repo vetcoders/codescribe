@@ -6,7 +6,7 @@
 //! 3. `.env` is optional and only used for env-managed / developer overrides
 //!
 //! Runtime/user settings are stored under:
-//! - `~/Library/Application Support/X9Bus/settings.json` on macOS
+//! - `~/Library/Application Support/x9bus/settings.json` on macOS
 //! - `~/.x9bus/.env` only when an optional power-user env file exists
 //!
 //! ## Module Structure

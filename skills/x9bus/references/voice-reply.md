@@ -95,7 +95,7 @@ and `recipients` describe only this copy's mailbox.
 
 ## Never speak into a live take
 
-X9Bus records the same room that the speaker plays into, so audio spoken
+x9bus records the same room that the speaker plays into, so audio spoken
 while a take is live is captured and enters the transcript as if the human
 had said it.
 
@@ -110,7 +110,7 @@ had said it.
 ## Speak with `--say`
 
 `x9say auth --provider xai --login-type oauth` opens xAI OAuth through
-`grok login --oauth`, independently of X9Bus. `device-code` selects the
+`grok login --oauth`, independently of x9bus. `device-code` selects the
 provider's device flow. These two modes require the Grok CLI. `--login-type key`
 prompts privately into macOS Keychain for `--provider xai|openai|deepinfra|custom`.
 The xAI speaker prefers that explicit key, otherwise it reads Grok's xAI OAuth

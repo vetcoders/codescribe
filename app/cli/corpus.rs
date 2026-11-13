@@ -2010,7 +2010,7 @@ fn operator_configuration_fingerprints() -> Result<Vec<FileFingerprint>> {
     let mut fingerprints = [
         (
             "settings_json",
-            home.join("Library/Application Support/X9Bus/settings.json"),
+            home.join("Library/Application Support/x9bus/settings.json"),
         ),
         ("dotenv", home.join(".x9bus/.env")),
     ]

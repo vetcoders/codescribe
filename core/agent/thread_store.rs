@@ -735,10 +735,10 @@ pub(crate) fn app_data_dir() -> PathBuf {
     #[cfg(not(any(test, feature = "test-isolation")))]
     {
         BaseDirs::new()
-            .map(|dirs| dirs.data_dir().join("X9Bus"))
+            .map(|dirs| dirs.data_dir().join("x9bus"))
             .unwrap_or_else(|| {
                 let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
-                PathBuf::from(home).join("Library/Application Support/X9Bus")
+                PathBuf::from(home).join("Library/Application Support/x9bus")
             })
     }
 }

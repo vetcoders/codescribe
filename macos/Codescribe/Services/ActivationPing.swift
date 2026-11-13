@@ -123,7 +123,7 @@ final class ActivationPing {
     var request = URLRequest(url: configuration.endpoint)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.setValue("X9Bus/\(version)", forHTTPHeaderField: "User-Agent")
+    request.setValue("x9bus/\(version)", forHTTPHeaderField: "User-Agent")
     request.httpBody = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
     return request
   }

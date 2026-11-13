@@ -319,7 +319,7 @@ app from the mounted volume the way a user does, then let the idle restart
 swap the running application:
 
 ```bash
-rsync -a --delete "/Volumes/<verified-rehearsal-volume>/X9Bus.app/" /Applications/X9Bus.app/
+rsync -a --delete "/Volumes/<verified-rehearsal-volume>/x9bus.app/" /Applications/x9bus.app/
 make restart-if-idle
 ```
 

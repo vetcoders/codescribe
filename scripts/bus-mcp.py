@@ -395,24 +395,24 @@ def describe_wake(notice, provider, session, channel, name):
     where = f"for {name}, connected on channel {channel} ({provider} session {session})"
     kind = notice.get("kind")
     if kind == "codescribe_listener_problem":
-        return f"X9Bus: listener problem {notice.get('problem')} {where}. {notice.get('instructions')}"
+        return f"x9bus: listener problem {notice.get('problem')} {where}. {notice.get('instructions')}"
     if kind == "codescribe_wait_idle":
         # The OMP extension re-arms on this exact prefix without a model turn.
         unacked = notice.get("unacked_delivery_ids") or []
         still = (f"; {len(unacked)} earlier message(s) still unacknowledged: {', '.join(unacked)}"
                  if unacked else "")
-        return f"X9Bus: no message {where} in {notice.get('waited_seconds')} s{still}. {notice.get('instructions')}"
+        return f"x9bus: no message {where} in {notice.get('waited_seconds')} s{still}. {notice.get('instructions')}"
     said = notice.get("addressed") or {}
     if kind == "codescribe_mailbox_reminder":
         ids = notice.get("unacked_delivery_ids") or []
         listed = ", ".join(f"{identity} [{said[identity]}]" if identity in said else identity for identity in ids)
-        return (f"X9Bus: {len(ids)} message(s) {where} announced over {notice.get('announced_minutes')} min ago"
+        return (f"x9bus: {len(ids)} message(s) {where} announced over {notice.get('announced_minutes')} min ago"
                 f" are still unacknowledged; pending {notice.get('pending_count')}; unacknowledged delivery ids: "
                 f"{listed}. {notice.get('instructions')}")
     ids = notice.get("new_delivery_ids") or []
     problem = f"; problem: {notice['problem']}" if notice.get("problem") else ""
     listed = ", ".join(f"{identity} [{said[identity]}]" if identity in said else identity for identity in ids)
-    return (f"X9Bus: {len(ids)} new message(s) {where}; pending {notice.get('pending_count')}"
+    return (f"x9bus: {len(ids)} new message(s) {where}; pending {notice.get('pending_count')}"
             f"{problem}; new delivery ids: {listed}. {notice.get('instructions')}")
 
 
@@ -523,8 +523,8 @@ def release_remote(proc):
 
 
 def describe_remote_wake(host, text):
-    said = [line.strip() for line in text.splitlines() if line.strip().startswith("X9Bus:")]
-    head = said[-1] if said else "X9Bus: the waiter answered without a notice."
+    said = [line.strip() for line in text.splitlines() if line.strip().startswith("x9bus:")]
+    head = said[-1] if said else "x9bus: the waiter answered without a notice."
     return (f"{head} [Mailbox on {host}, over ssh: read it with `x9bus --remote {host} --read-pending "
             f"--provider claude-code` and ACK with `x9bus --remote {host} --provider claude-code --ack ID`; "
             "codescribe_read reads only this Mac.]\n")

@@ -5,7 +5,7 @@
 1. Download the appropriate package from the
    [website](https://codescribe.vetcoders.io/) or
    [GitHub Releases](https://github.com/vetcoders/codescribe/releases).
-2. Open the DMG and drag **X9Bus.app** to **Applications**.
+2. Open the DMG and drag **x9bus.app** to **Applications**.
 3. Launch x9bus from Finder or Spotlight. Complete the setup checklist in
    **Settings → Creator**.
 4. Check **Settings → User** for the installed version and build.
@@ -79,7 +79,7 @@ settings. Basic local recognition does not require an AI-provider key.
 ## Configuration
 
 Use Settings for normal setup. Preferences are stored in `settings.json` under
-`~/Library/Application Support/X9Bus`; provider credentials are stored in
+`~/Library/Application Support/x9bus`; provider credentials are stored in
 macOS Keychain. An optional `~/.x9bus/.env` is available for advanced
 configuration. You do not need to create it for a normal GUI installation.
 

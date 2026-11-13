@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
-PAYLOAD="$WORKDIR/X9Bus.app/Contents/Resources/agent-bridge"
+PAYLOAD="$WORKDIR/x9bus.app/Contents/Resources/agent-bridge"
 
 "$ROOT/scripts/build-app.sh" --stage-agent-bridge "$PAYLOAD" 9.8.7
 FIRST_MANIFEST="$(shasum -a 256 "$PAYLOAD/manifest.json" | awk '{print $1}')"
@@ -77,7 +77,7 @@ actual = {
     if path.is_file() and path != payload / "manifest.json"
 }
 assert listed == expected == actual, (listed ^ expected, actual ^ expected)
-# `codescribe` skill and plugin names belong to Codescribe.app; X9Bus ships neither.
+# `codescribe` skill and plugin names belong to Codescribe.app; x9bus ships neither.
 assert not [p for p in listed if p.startswith(("skills/codescribe/", "plugins/codescribe/"))], listed
 marketplace = json.loads((payload / "plugins/.claude-plugin/marketplace.json").read_text())
 assert (marketplace["name"], [p["name"] for p in marketplace["plugins"]]) == ("x9bus", ["x9bus"]), marketplace
@@ -168,8 +168,9 @@ for name in cs-bus cs-say cs-junie; do
   test ! -e "$LOCAL_BIN/$name"
   test ! -e "$WORKDIR/home/.x9bus/agent-bridge/runtime/bin/$name"
 done
-test ! -e "$LOCAL_BIN/x9-bus"
-test ! -e "$LOCAL_BIN/x9-say"
+for hyphenated in bus say; do
+  test ! -e "$LOCAL_BIN/x9-$hyphenated"
+done
 test -x "$LOCAL_BIN/x9bus"
 test -x "$LOCAL_BIN/x9say"
 test -f "$LOCAL_BIN/bus-mcp.py"

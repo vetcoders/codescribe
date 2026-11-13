@@ -1,4 +1,4 @@
-# X9Bus for local Codex
+# x9bus for local Codex
 
 This is the manually installed local desktop variant. It uses a stdio MCP server
 for connect/read/ACK/status/reply/detach, a reviewed Codex lifecycle hook for
@@ -8,9 +8,9 @@ existing owners. There is no new agent runner or microphone.
 
 ## Install and upgrade
 
-Use the matching X9Bus BUS package. For a source build, `make install-bus`
+Use the matching x9bus BUS package. For a source build, `make install-bus`
 stages and installs the complete managed payload without replacing or restarting
-X9Bus.app or existing followers. It also materializes the portable plugin
+x9bus.app or existing followers. It also materializes the portable plugin
 with its Python server dependencies and local marketplace. Python 3.9+ and the
 Codex CLI are prerequisites; the app's canonical Rust publisher must be installed.
 

@@ -893,7 +893,7 @@ extension CsAdmissionReadiness {
     sampleRate: 48_000,
     calibrationVersion: "cal1-macbook-pro-microphone-1@48000hz",
     calibrationStatus: "sealed",
-    calibrationPath: "~/Library/Application Support/X9Bus/energy-calibration.json",
+    calibrationPath: "~/Library/Application Support/x9bus/energy-calibration.json",
     calibratedDevices: ["MacBook Pro Microphone"],
     sealLaneArmed: true,
     sealLaneSettingArmed: true,
@@ -910,7 +910,7 @@ extension CsAdmissionReadiness {
     sampleRate: nil,
     calibrationVersion: nil,
     calibrationStatus: "missing",
-    calibrationPath: "~/Library/Application Support/X9Bus/energy-calibration.json",
+    calibrationPath: "~/Library/Application Support/x9bus/energy-calibration.json",
     calibratedDevices: [],
     sealLaneArmed: true,
     sealLaneSettingArmed: true,
@@ -929,7 +929,7 @@ extension CsEnergyCalibrationReport {
     peakDbfs: -12.5,
     existenceThresholdDbfs: -54.3,
     version: "cal1-macbook-pro-microphone-1",
-    path: "~/Library/Application Support/X9Bus/energy-calibration.json"
+    path: "~/Library/Application Support/x9bus/energy-calibration.json"
   )
 }
 

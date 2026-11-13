@@ -1338,7 +1338,7 @@ mod tests {
     #[test]
     fn localized_product_name_is_self() {
         assert!(is_codescribe_app("x9bus"));
-        assert!(is_codescribe_app(" X9BUS "));
+        assert!(is_codescribe_app(&" x9bus ".to_uppercase()));
         assert!(!is_codescribe_app("x9bus helper"));
         assert!(!is_codescribe_app("x9"));
     }

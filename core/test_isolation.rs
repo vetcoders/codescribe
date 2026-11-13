@@ -71,7 +71,7 @@ fn sweep_dead_process_roots(temp: &Path) {
     }
 }
 
-/// Per-process temporary root replacing `~/Library/Application Support/X9Bus`
+/// Per-process temporary root replacing `~/Library/Application Support/x9bus`
 /// as the default data root in test builds. Kept distinct from
 /// [`test_process_config_root`], mirroring the production layout.
 #[cfg(any(test, feature = "test-isolation"))]
@@ -86,7 +86,7 @@ pub fn test_process_data_root() -> PathBuf {
 }
 
 /// Panic before a test process reads the account's real Codescribe stores
-/// (`~/.x9bus` or `~/Library/Application Support/X9Bus`). Reads of
+/// (`~/.x9bus` or `~/Library/Application Support/x9bus`). Reads of
 /// model caches and everywhere else remain legal. `HOME` is intentionally
 /// ignored when locating the real account home.
 #[track_caller]
@@ -102,7 +102,7 @@ pub fn assert_test_read_allowed(path: &Path) {
     let resolved = resolve_physical(path);
     for store in [
         home.join(".x9bus"),
-        home.join("Library/Application Support/X9Bus"),
+        home.join("Library/Application Support/x9bus"),
     ] {
         if resolved.starts_with(&store) {
             let test = std::thread::current()
@@ -249,7 +249,7 @@ mod tests {
         let home = account_home().expect("account home");
         for target in [
             home.join(".x9bus/.env"),
-            home.join("Library/Application Support/X9Bus/settings.json"),
+            home.join("Library/Application Support/x9bus/settings.json"),
         ] {
             let outcome = std::panic::catch_unwind(|| assert_test_read_allowed(&target));
             assert!(

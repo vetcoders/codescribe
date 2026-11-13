@@ -2748,7 +2748,7 @@ impl UserSettings {
     /// Returns the settings directory.
     ///
     /// Respects `CODESCRIBE_DATA_DIR` for test isolation; otherwise uses
-    /// `~/Library/Application Support/X9Bus/`. Test builds default to a
+    /// `~/Library/Application Support/x9bus/`. Test builds default to a
     /// per-process temporary root instead, so tests never observe the account's
     /// real `settings.json`.
     pub fn settings_dir() -> PathBuf {
@@ -2765,10 +2765,10 @@ impl UserSettings {
             #[cfg(not(any(test, feature = "test-isolation")))]
             {
                 BaseDirs::new()
-                    .map(|b| b.data_dir().join("X9Bus"))
+                    .map(|b| b.data_dir().join("x9bus"))
                     .unwrap_or_else(|| {
                         let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-                        PathBuf::from(home).join("Library/Application Support/X9Bus")
+                        PathBuf::from(home).join("Library/Application Support/x9bus")
                     })
             }
         }
