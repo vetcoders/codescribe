@@ -6,14 +6,23 @@ channels to coding agents.
 
 **Native, calm, Apple HIG first.** macOS supplies colour, material and
 controls. The brand lives in the word `x9bus`, in the mark and in the mono
-layer. It never lives in custom chrome. Before any visual change: read the HIG
-page, then the code, then change.
+layer. Before any visual change: read the HIG page, then the code, then
+change.
 
-This is the one design-system document. It states rules, meanings and
-decisions; exact values live in the code it names. **A cut that changes how
-the app looks updates this document in the same commit.** A decision recorded
-here names who made it and when; anything undecided is in
-[Open decisions](#open-decisions) and nowhere else.
+**Native by default.** x9bus is built on native macOS components and the Apple
+Human Interface Guidelines. A departure is allowed when it has a functional or
+design reason — it makes x9bus work better or easier to recognise — and it
+needs the explicit prior consent of Monika or Maciej.
+
+**Freedom to execute, not to set the standard.** An agent may correct and
+refine the implementation within this system on its own: a spacing, an
+alignment, a wrong token, a state that does not follow the rule. Consent is
+needed to change a rule or to depart from one knowingly. Agents may propose
+alternatives; a proposal is not a decision until Monika or Maciej approves it.
+
+This is the one design-system document. It states the current standard —
+rules and meanings; exact values live in the code it names. Update it when a
+design rule changes, not for a correction made within the rules.
 
 Related contracts, each the single owner of its subject:
 
@@ -26,9 +35,6 @@ Related contracts, each the single owner of its subject:
 - [`LOCALIZATION.md`](LOCALIZATION.md) — String Catalogs and UI copy rules.
 
 ## Vocabulary
-
-Name the element, then judge it, then find its cause in code. A reported
-symptom is not a proven cause; a disproved cause does not disprove the symptom.
 
 | Word             | Means                                                                                       | Not to be confused with |
 | ---------------- | ------------------------------------------------------------------------------------------- | ----------------------- |
@@ -43,7 +49,6 @@ symptom is not a proven cause; a disproved cause does not disprove the symptom.
 | veil             | the dimming layer over the glass of overlay reading surfaces; never on header glass         | a card                  |
 | header           | the window band with the wordmark and controls; content scrolls under it                    | a section title         |
 | bar              | the horizontal overlay form (MIDI): wordmark, wave, time, channel chips, controls           | the window header       |
-| christmas tree   | several colours at once with no meaning — avoid                                             | —                       |
 
 ## Colour
 
@@ -55,9 +60,13 @@ truth layer, `CSColor` its SwiftUI projection).
 1. **System colours, not custom ones.** System colours carry light, dark and
    Increase Contrast variants and follow the user. The only custom values are
    terracotta, the sheet shades and the overlay veils.
-2. **One colour, one meaning.** A colour never means two things; a role never
-   has two colours.
-3. **Colour never alone.** Every state also has a glyph or a word.
+2. **Semantic roles, not free colour.** Each state colour has one role and a
+   closed list of contexts in which it may appear
+   ([State colours](#state-colours)). A state wears the same colour
+   everywhere. Agents do not add a meaning, a context or an exception on
+   their own; that needs the consent of Monika or Maciej.
+3. **Colour never alone.** Every state also has a glyph or a word. That does
+   not replace contrast (rule 8).
 4. **A correct state has no colour:** secondary text plus a check.
 5. **Colour sparingly.** Only what is active, important or new gets colour. On
    glass, at most one control has a coloured fill.
@@ -65,34 +74,49 @@ truth layer, `CSColor` its SwiftUI projection).
    replacement. The app ships no `AccentColor` asset; with Multicolor, macOS
    gives blue.
 7. **The brand yields to content.** No logos or brand marks in every window.
-8. **Both appearances, every time.** Check every text/background pair in Light
-   and Dark.
+8. **Legible in every appearance.** Regular text has a contrast of at least
+   4.5:1 against its background; large text (18 pt and up) and bold text 3:1;
+   a glyph or indicator that carries meaning 3:1; decoration has no threshold.
+   This holds in Light and in Dark and with Increase Contrast, on every
+   surface text really meets — sheets, cards, chips and glass.
+   - Secondary text uses the system `secondaryLabelColor`. This is the one
+     accepted exception: on light surfaces it sits below 4.5:1, and it stays
+     because it is the system's own secondary rung.
+   - A state colour is not the ink of text. The words stand in primary or
+     secondary ink; the colour sits on the glyph, the dot or the underline.
+     The exception is a deepened rung that itself meets 4.5:1, as
+     `terracottaLight` does.
 
 In the app always use the token, never a hex value.
 
 ### Accent — `CSColor.chromeAccent`
 
-The accent takes: sidebar selection and icons (macOS does this), switches, the
-keyboard focus outline, the one primary action of a view
-(`csAction(prominent: true)`), the selected choice (`csChoice(selected: true)`;
-`CSAlpha.selectionWash` fill, `CSAlpha.selectionStroke` edge), `CSProgressBar`,
-the chevron of the "Current" pill, the Settings Save button, the hover edge of
-overlay header controls, the blinking caret while an Agent turn streams, the
-IMPORTANT callout and the plain quote bar.
+The accent marks selection, keyboard focus and the primary action of a view,
+where there is one. System controls take it by themselves (sidebar selection, switches, the
+focus outline); the app's own controls take it through
+`csAction(prominent: true)`, `csChoice(selected: true)` and `CSProgressBar`. A
+view has at most one accented action.
 
 Exception: the selected conversation in the bus is neutral (`Color.primary` at
 12 %), because the accent could blend into voice and presence colours.
 
 ### State colours
 
-| Meaning                                                                  | Token                                         | System colour |
-| ------------------------------------------------------------------------ | --------------------------------------------- | ------------- |
-| error, destructive action, blocked                                       | `CSColor.danger`                              | systemRed     |
-| attention: a warning with an action, work in progress, an uncertain word | `CSColor.amber`, `CSColor.modeProcessing`     | systemOrange  |
-| the agent: an agent speaks, voice routed to an agent                     | `CSColor.assistive`, `CSColor.modeAgent`      | systemIndigo  |
-| silence while recording (lamp)                                           | `CSColor.indicatorSilence`                    | systemYellow  |
-| a connected agent (presence dot only), a recognized gesture test         | `CSColor.success`                             | systemGreen   |
-| a dictation being recorded                                               | `CSColor.terracotta`, `CSColor.modeDictation` | — (custom)    |
+| Colour                | Role      | Permitted contexts                                                                                    | Token                                         |
+| --------------------- | --------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| red (systemRed)       | error     | an error, a destructive action, something blocked                                                     | `CSColor.danger`                              |
+| orange (systemOrange) | attention | a warning that asks for an action; work in progress (transcribing); an uncertain word in a transcript | `CSColor.amber`, `CSColor.modeProcessing`     |
+| indigo (systemIndigo) | the agent | an agent speaks; your voice goes to an agent                                                          | `CSColor.assistive`, `CSColor.modeAgent`      |
+| yellow (systemYellow) | silence   | silence detected during an active recording — the lamp for no detected speech, and nothing else       | `CSColor.indicatorSilence`                    |
+| green (systemGreen)   | confirmed | a connected agent (presence dot only); a recognized gesture test                                      | `CSColor.success`                             |
+| terracotta (custom)   | dictation | a dictation being recorded                                                                            | `CSColor.terracotta`, `CSColor.modeDictation` |
+
+Yellow is the system yellow with no value of its own. It never means a
+warning, work in progress or an idle agent.
+
+The colours stay as they are. Before a context is moved to another colour or
+split off, check how that state behaves in the running code and on screen;
+this table alone is not grounds for a change.
 
 Orange in the bus marks only transient technical warnings ("Agent channel
 status unavailable"), never an agent's state or a message's fate. Green appears
@@ -102,8 +126,7 @@ nowhere but the presence dot and the gesture test. Red means error only.
 
 [`DICTATION_COLOR.md`](DICTATION_COLOR.md) is the rule and
 `scripts/data/dictation-color-allowed.txt` the list of places; the gate
-`make verify-dictation-color` holds the code to that list. In short (Monika,
-2026-11-13):
+`make verify-dictation-color` holds the code to that list. In short:
 
 - terracotta (`#D97757`) is the colour of dictation and of nothing else;
 - it is not a brand accent: not on the logo, the app icon, the wordmark,
@@ -114,8 +137,7 @@ nowhere but the presence dot and the gesture test. Red means error only.
   agent channel wears the recording colour while the user speaks;
 - a new place for the colour needs the consent of Monika or Maciej.
 
-A recording wears the colour of its mode on every surface (D6, Monika,
-2026-11-06). Orange only while transcribing, yellow only for silence during a
+A recording wears the colour of its mode on every surface. Orange only while transcribing, yellow only for silence during a
 recording, red only for errors.
 
 ### Text, lines, surfaces
@@ -135,17 +157,19 @@ bubble, a quiet well) · `fill` 5 % (control, chip, card at rest) · `line` 8 %
 (a line, a hovered fill) · `stroke` 12 % (a control's border). Surfaces pick a
 level; they do not invent an alpha.
 
+Code syntax highlighting is a functional exception: it uses system colours
+without their state meaning.
+
 Links in prose use the system link colour through `csLink()`, underlined, with
 the pointing hand. A word corrected by the dictionary is underlined, without
-colour. An uncertain word in a transcript is orange.
+colour. An uncertain word in a transcript is underlined in orange; the word
+itself stays in primary ink.
 
 ## Sheet, materials, glass
 
 The sheet is the content background of every window outside its sidebar, so
 Settings, Agent, the wizard, the tray menu and the overlay read as one surface.
-The user picks a shade per appearance ("Panel shade"). The final light/dark
-pair is open: never remove the shade rows, never promote a candidate to
-default.
+The user picks a shade per appearance ("Panel shade").
 
 Glass and material follow the glass contract,
 [`ADR/2026-11-08-WINDOW_GLASS_OWNERSHIP.md`](ADR/2026-11-08-WINDOW_GLASS_OWNERSHIP.md).
@@ -185,8 +209,14 @@ rows under it; titles sit above cards, setting names inside them.
 
 Text scale (`TextScale.swift`): ⌘+ / ⌘− / ⌘0 separately for the overlay (read
 from a distance) and Agent chat (read up close). It scales text and what sits
-on its line (lamp, receipt checks, roster dots, overlay header pills); chrome,
-padding and controls never scale. Scaled text goes through `csFont` / `csMono`.
+on its line (lamp, receipt checks, roster dots, overlay header pills). Scaled
+text goes through `csFont` / `csMono`.
+
+**Larger text comes first.** Legibility has priority over fixed dimensions:
+chrome, padding and controls keep their size only while the larger text still
+fits. Where it would be clipped or crowded, the layout adapts — the control
+grows, the text wraps, the row gets taller. Enlarged text is never cut off to
+preserve a dimension.
 
 Long text: Polish runs longer than English — let text wrap or truncate (paths
 and repository names in the middle); never fix widths. Capsules never wrap; the
@@ -215,7 +245,10 @@ Radii (`CSRadius`): `chip` 8 (chips, actions, default focus) · `input` 8
 (fields, code, callouts, tables) · `card` 12 · `composer` 12 · `window` 22
 (overlay, tray menu). Pills and status badges are capsules.
 
-Lines are 1 px; the focus outline and the action edge are one physical pixel.
+Lines are thin: 1 px for separators and edges, down to one physical pixel
+for the focus outline and the action edge. That is the default weight, not a
+limit. An edge that carries meaning — focus above all — must be clearly
+visible, and gets heavier where it is not, always with Increase Contrast.
 The whole chip is the hit target, not just its label.
 
 ## Motion
@@ -251,19 +284,26 @@ Source: `macos/Codescribe/DesignSystem/Components.swift`.
 - **Row and card actions** (Copy text, Open in Lab): native small bordered
   buttons, no brand colour, no custom face.
 - **Flow actions** (wizard Back / Skip / Continue, model download):
-  `csAction()`, exactly one `csAction(prominent: true)` per view; only it
-  wears the accent.
+  `csAction()`, at most one `csAction(prominent: true)` per view; only it
+  wears the accent. A view that needs no primary action has none — do not add
+  prominence to satisfy the rule.
 - **Choice:** `csChoice(selected:)`. **Link in prose:** `csLink()`.
 - **Switches:** the small macOS switch in the accent, labelled by its row.
   Multi-select lists: native checkbox.
 - **Progress:** `CSProgressBar` for known progress; the native spinner for
   unknown progress.
-- **Focus:** `csFocusOutline()` — one physical pixel in the accent, following
+- **Focus:** `csFocusOutline()` — a thin outline in the accent, following
   the control's shape, only for keyboard navigation in the active window
-  (`CSFocusPolicy`). A click releases focus; text fields keep it. Never just
+  (`CSFocusPolicy`). It must be clearly visible; see
+  [Spacing and shape](#spacing-and-shape) for its weight. Keyboard focus
+  behaves as macOS does — which controls take focus on a click and on Tab,
+  Full Keyboard Access included — with no rule of our own on top. Never
   disable the focus effect.
 - **Hover on message actions** changes only the text colour (secondary →
-  primary), no fill, no tooltip.
+  primary), no fill.
+- **Tooltips and names:** a button with a clear text label may go without a
+  tooltip; an icon-only or ambiguous control has one. Every action has a name
+  for VoiceOver, whatever it looks like.
 - **State:** the glyph is the whole signal — a thin check (good), a warning
   sign, an error sign, an empty circle (saved, untested). The line beside it
   is plain secondary text. `StatusPill` is for live state only; `CSStatusBadge`
@@ -277,12 +317,13 @@ Source: `macos/Codescribe/DesignSystem/CSIcon.swift`.
   (`CSIconView(icon: .copy, …)`), never the raw symbol, so a glyph changes in
   one place. Colour follows meaning: the accent for the "Current" chevron, red
   for blocked or failed, the check in secondary text, decoration in secondary
-  or tertiary. Raw `Image(systemName:)` calls still exist — move each to a
-  role when the file is touched.
-- **Exception:** text glyphs in the overlay header: ✦ agent list, ❖ assigned
-  agent, and in its place ␆ (agent acknowledged) and ⚠︎ (status unavailable).
-  The transcription control is the SF Symbol `note.text` (D7, 2026-11-06),
-  selected neutrally like the pin.
+  or tertiary. A raw `Image(systemName:)` call moves to a role
+  when its file is touched.
+- **Other glyphs need consent.** A character that is not an SF Symbol is a
+  departure: it must be legible at its size in both appearances and carry a
+  VoiceOver name, and it needs the consent of Monika or Maciej.
+- The transcription control is the SF Symbol `note.text`, selected neutrally
+  like the pin.
 - No emoji in the interface; no custom icon font.
 
 ## Wordmark and mark
@@ -303,12 +344,12 @@ Source: `Wordmark` in `Components.swift`; the name comes from
 
 ### Mark
 
-Decided by Monika, 2026-11-13. The mark reads **x9**: a lowercase x beside a 9
+The mark reads **x9**: a lowercase x beside a 9
 drawn as a speech bubble, the bubble's tail being the tail of the digit. Nine
 is the number of channels.
 
 - **One ink.** The default mark has no colour: light on the dark plate, dark on
-  the light plate. Both appearances ship.
+  the light plate.
 - **Kept variant:** the bubble-9 in the system indigo, the x in the default
   ink, on either plate. It is an alternative, not the default.
 - **Never terracotta** (see [Terracotta](#terracotta--the-dictation-colour)).
@@ -346,14 +387,13 @@ them. Change the source first, then re-render.
 
 ## Imagery
 
-Use real product renders only. The screenshots in `site/public/shots/` predate
-the 2026-11-05 palette and the rename: do not use them as reference for the
-app.
+Use real product renders only. Every image shows the product as it looks now:
+the current name, mark, palette and interface.
 
 ## Bus markers
 
-One meaning, one sign, one colour. Four questions, each answered in its own
-place:
+Four questions, each answered in its own place with its own sign, so that no
+single dot has to mean several things:
 
 | Question                         | Answer                                                            |
 | -------------------------------- | ----------------------------------------------------------------- |
@@ -361,6 +401,11 @@ place:
 | Am I speaking to this agent now? | indigo on the wave, the chip's circle and the dot before the name |
 | Do I have a new message from it? | a sign in primary text **after** the name or in the chip's corner |
 | What happened to my message?     | receipts and words beside the message, never a dot by the name    |
+
+This chapter says how each state looks and what it tells the user. How a
+state is computed — thresholds, timing, the conditions of an acknowledgement —
+belongs to the bus contract
+([`OVERLAY_PRESENTATION.md`](OVERLAY_PRESENTATION.md)) and the code.
 
 ### Presence dot
 
@@ -374,7 +419,7 @@ changes width.
 | Look                         | Means                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------- |
 | filled green                 | connected — expect a reaction                                                               |
-| green with "!" inside        | stalled: alive, but no read acknowledgement for 10 min                                      |
+| green with "!" inside        | stalled: connected, but not picking up a message that waits for it                          |
 | "zzz" (system symbol, muted) | asleep under the moon: messages wait in its inbox                                           |
 | empty ring (muted)           | disconnected: listener gone; new messages are rejected                                      |
 | "?" in a circle (muted)      | no presence data                                                                            |
@@ -382,11 +427,14 @@ changes width.
 | blinking indigo              | the agent is speaking: its reply is being played aloud; the presence dot returns afterwards |
 | antenna (indigo)             | channel 0 — everyone                                                                        |
 
-**Moon and stall are different things (Monika, 2026-11-06).** The moon is your
+**Moon and stall are different things.** The moon is your
 choice ("Do not disturb"): the agent sleeps, messages wait. A stall is a
-problem: the agent is alive, without the moon, and not acknowledging reads.
+problem: the agent is connected, without the moon, and a message that waits
+for it stays unacknowledged. Disconnected is neither: the listener is gone,
+the row is dimmed and shows the empty ring.
 **"zzz" appears only with the moon on**, never for a stall — everywhere: dot,
-card, status glyph.
+card, status glyph. Do not disturb takes visual precedence over a stall: with
+the moon on, the dot shows "zzz" even while a message waits.
 
 Resolution order: status unavailable → "?"; disconnected → ring; microphone
 open → indigo (even without presence data); no data → "?"; moon → "zzz";
@@ -421,8 +469,13 @@ never opens the conversation or touches the microphone.
 
 ### A message's fate
 
-- ✓ — copy accepted; ✓✓ Delivered — grey, thin.
-- ✓✓ Read — primary text, heavier stroke, plus the word.
+- ✓ — copy accepted.
+- ✓✓ **Delivered** — grey, thin: the message reached the agent.
+- ✓✓ **Acknowledged** — primary text, heavier stroke, plus the word: the
+  agent confirmed that it received the message. The word is "Acknowledged",
+  not "Read"; it says nothing about what the agent did with the message.
+- Delivered and Acknowledged differ in weight and ink and by the word, never
+  by colour alone.
 - No sign by the name; in words under the preview: Held (countdown in the
   bubble). Dotted circle: no acknowledgement. In words: "Skipped: off channel
   0", "Could not send to the Agent".
@@ -445,93 +498,57 @@ message's fate. VoiceOver reads the same facts.
 
 ## Interface language
 
-[`LOCALIZATION.md`](LOCALIZATION.md) owns the mechanics; this section owns the
-voice.
+This section owns the voice. [`LOCALIZATION.md`](LOCALIZATION.md) owns
+translation: its mechanics, the English/Polish glossary, the names of setting
+values and what is never translated.
 
 **Tone: literal, short, calm.** The interface says what is true now and what
-you can do about it. It does not sell, joke, or explain the implementation.
-English is the source key; Polish ships in the same cut.
+you can do about it, without a technical explanation. It does not sell, joke,
+or explain the implementation.
 
 - Keep only copy that helps someone act, understand a state or decide. Keep
   limits, consequences, actionable errors and accessibility text; drop repeated
   explanations, implementation details and future plans.
 - Sentence case everywhere (buttons, menus, rows, titles). Uppercase only from
   a style (the eyebrow).
-- One question per wizard step, at most one sentence of explanation;
-  diagnostics live in Settings › Agent.
+- One question per wizard step, at most one sentence of explanation.
+- A label says what the control does and reads on its own. One term for one
+  thing, spelled the same everywhere; the glossary is the source.
 - `·` joins meta ("worked · 2.1s", "Show earlier · 12 turns"); `›` writes a
   path ("Settings › Agent › AI models").
 - Every colour in tooltips and VoiceOver has a name ("Yellow — Silence. Capture
   is live, but nothing has reached speaking level for over a second.").
-- No emoji. Glyphs are SF Symbols, except the overlay header signs.
-- Never translate: the wordmark, symbols, keys (⌘, Fn), paths, URLs, model and
-  provider identifiers, proper names (x9bus, Whisper, Claude Code, Codex).
-- Every string is localized where it is written. Logs, diagnostics, machine
-  contracts, prompts sent to models, user and model content, and CLI output are
-  never localized.
-- The x9bus Agent takes a capital A; generic "agent", "AI agent" stay
-  lowercase. An account the Agent uses is an **Agent account** / **Konto
-  Agenta**.
-
-### Reasoning level (Monika, 2026-11-06)
-
-Translate it like any setting: a level is a setting, not an identifier, so the
-interface shows it in the app's language. Only model names stay verbatim.
-
-- Setting name: "Reasoning level" / "Poziom rozumowania". Values: None / Brak
-  (`none`), Minimal / Minimalny (`minimal`), Low / Niski (`low`), Medium /
-  Średni (`medium`), High / Wysoki (`high`), Very high / Bardzo wysoki
-  (`xhigh`). A new provider level gets its Polish name in the same cut (`max` →
-  Maksymalny). "Model default" is unchanged.
-- One sentence above the list on cost: a higher level is more thorough, but
-  slower and more expensive.
-- The API value (`high`) appears only where it is typed: the `/effort` chat
-  command; its hints show the translated name with the value to type as a
-  caption.
-
-### Glossary (decisions of 2026-10-06 and 2026-10-18)
-
-| Meaning                        | English                      | Polish                                   |
-| ------------------------------ | ---------------------------- | ---------------------------------------- |
-| basic operating mode           | Basic mode                   | Tryb podstawowy                          |
-| Agent operating mode           | Agent mode                   | Tryb agentowy                            |
-| Mode row value (License)       | Basic / Agent                | Podstawowy / Agentowy                    |
-| lifetime agent offer           | Agent · one-time purchase    | Agent · zakup jednorazowy                |
-| converting audio to text       | transcription                | transkrypcja                             |
-| the resulting text             | transcript                   | transkrypt                               |
-| the command                    | Transcribe                   | Transkrybuj                              |
-| the Agent window's stored chat | conversation                 | rozmowa (feminine: "Usunąć tę rozmowę?") |
-| account used by the Agent      | Agent account                | Konto Agenta                             |
-| conversation width             | Standard / Wide / Full width | Standardowa / Szeroka / Pełna szerokość  |
-| channel 0 (default name)       | Shared                       | Wspólny (short "Wsp.")                   |
-
-- Never "Unlicensed" / "Bez licencji" for Basic mode, never "Agentic" for
-  Agent mode. In Polish the mode is never "Agent" — that word names the offer.
-- "recording", "dictation", "speech" are not umbrella names for transcription.
-  An audio file is a recording ("nagranie"), never a transcript. "chat" stays
-  the name of the mode ("Voice chat"); "session" stays reserved for dictation,
-  the app session and bus agent sessions.
-- Code identifiers (`threadID`, `ThreadRail`) are not renamed by display
-  decisions.
+- No emoji. Glyphs are SF Symbols; any other character needs consent (see
+  [Iconography](#iconography)).
 
 ## Website
 
-The canonical domain is `x9bus.app` ([`NAMING.md`](NAMING.md)). The site is
-**dark only** and has its own tokens (`site/src/styles/tokens.css`, shared with
-Voice Lab). Marketing may carry the brand more strongly than the app; nothing
-here transfers to the app.
+The website and the app are separate design surfaces. Neither inherits the
+other's colours, typography or components automatically. The site's design
+lives with its own code, not in this document.
 
-- **Type:** Space Grotesk for everything; JetBrains Mono for eyebrows, meta and
-  console labels. Self-hosted with latin-ext (Polish diacritics). Every style
-  sets an explicit line height, so the font swap never shifts layout.
-- **Buttons:** the primary button's label is dark on its fill, never white.
-  Site buttons are never used in the app.
-- **Accessibility:** a visible focus outline with an offset; a skip link
-  appears on focus; `prefers-reduced-motion` stops every loop and reveals
-  elements at once.
-- **Copy:** describes user actions and setup requirements. It never turns a
-  source invariant, a single demo or a delivery acknowledgement into an
-  accuracy, latency, privacy or completion guarantee.
+## Decisions agents do not make
+
+Whatever is on anyone's task list, these are decided by Monika or Maciej. An
+agent may prepare the options and a recommendation, and waits for the answer;
+until then the code stays as it is.
+
+- **Colour:** a new colour, a new role or context for a state colour, a new
+  place for terracotta, a change to a custom value.
+- **Surfaces:** the default sheet shades and the set of shades the user can
+  pick.
+- **Brand:** the mark, the wordmark, the app icon and every brand asset; the
+  spelling of the name ([`NAMING.md`](NAMING.md)).
+- **Glyphs:** any character that is not an SF Symbol.
+- **Native behaviour:** a departure from a macOS component or from the HIG;
+  a new control pattern.
+- **Status language:** a new status sign, a change to what a sign or a word
+  tells the user (presence, stall, Do not disturb, Delivered, Acknowledged),
+  a new term in the glossary.
+- **This document:** a new rule, a changed rule, an exception to one.
+
+When it is unclear whether a change carries out a rule or sets one, treat it
+as setting one: propose it and wait.
 
 ## Using this system
 
@@ -539,101 +556,3 @@ The app is native SwiftUI: build with `CSColor`, `CSFont`, `CSSpace`,
 `CSRadius`, `CSAlpha`, `CSMotion` and the components named here, never with
 hex values or invented spacing. `DesignGallery.swift` shows the tokens and
 components in the running app.
-
-## Open decisions
-
-Do not settle these alone. Each needs Monika (or Maciej where named). Until
-decided, keep the code as it is and do not cite the current value as canon.
-
-### Colour
-
-1. **Mode colour outside the bar.** The menu-bar dot and the pointer hold badge
-   are still red rather than the mode colour.
-2. **The wave and the lamp while speaking to an agent.** The code paints them
-   indigo (D6). On 2026-11-13 Monika stated that indigo is the agent's and the
-   user's own speech wears the recording colour, in the context of the mark on
-   an open agent channel. Whether that also changes the wave and the lamp is
-   not decided.
-3. **`ModeDot` defaults to terracotta** although its one caller passes the take
-   colour; recorded as not conforming in the dictation-colour list.
-4. **`terracottaLight`.** Its retirement was decided on 2026-11-05 on the
-   reading that the open-channel mark would move to indigo. The mark keeps the
-   recording colour, so the variant stays in use; decide whether it stays as a
-   token.
-5. **The website and terracotta.** The site uses terracotta broadly as a brand
-   colour (buttons, hero, selection, focus). The dictation-colour rule and its
-   gate cover the app only.
-6. **Rust dot palette** (`hold_badge.rs`) to be unified with Swift.
-7. **The name "Violet"** in the recording lamp's tooltip and VoiceOver, though
-   the colour is indigo — touches the tooltip, VoiceOver and the Polish
-   catalog.
-8. **Card background** (`controlBackgroundColor`): cards lost their
-   translucency; judge on the render.
-9. **Small coloured text in Light.** Secondary text and state colours used as
-   10–12 pt words fall below 4.5:1 on the light sheets. The glyph or word
-   beside each keeps the meaning; the contrast itself is open.
-10. **Stop square on the bar:** colour settled (mode colour); still open — a
-    clearer shape?
-11. **Stall dot:** green with "!" or orange?
-12. **Navigation rows** ("Privacy Policy", "Terms", "Documentation"): a plain
-    row with an arrow, or a link?
-13. **Renders in forced system accents** yellow, pink and green.
-14. **"✓✓ Read" colour:** the code uses primary text and a heavier stroke;
-    `docs/guide/chat-overlay.md` says olive.
-15. **Success green in Intercom** (`OverlayIntercomWidget`) — agree with Maciej.
-16. **Syntax highlighting** (`CodeHighlighter`) uses indigo, green, blue and
-    red, which mean other things in the app.
-17. **Colour-only signals:** the `StatusPill` dot in the tray and Agent
-    context, and the overlay channel colours. Labels rescue them; do they also
-    need a shape?
-
-### Sheet and glass
-
-18. **Sheet shade:** the final light/dark pair is not chosen.
-19. **Glass acceptance** is tracked in the glass contract, not here.
-
-### Type, shape, controls
-
-20. **Text glyphs ✦ ❖ (+ ␆ ⚠︎):** a documented exception or `CSIcon` roles?
-21. **Field radius:** app 8, website 9.
-22. **SF Mono used directly** in two places: the channel digit in the agent
-    roster and the build origin in About.
-23. **Stroke width:** the selected choice and the Settings chip use 1 pt; the
-    action one physical pixel.
-24. **Mono off the ramp:** "thinking…" mono 12, "Stopped" mono 11, the bar
-    clock mono 11 semibold, the Settings bar version mono 10 medium — `metaMono`
-    is 11 medium.
-25. **Two primary actions in the wizard:** the API-key step and the final step
-    each add a second prominent action beside "Continue".
-26. **Intercom Bar and Cards** (beta): geometry is still outside this document.
-
-### Bus
-
-27. **"zzz" for a stall:** by the decision of 2026-11-06 "zzz" is the moon
-    only; check that the hover card and the channel status glyph follow it.
-28. **Hover card without a "Sleeping" line:** with the moon on, the card says
-    only "· Do not disturb" on the channel 0 line, while the dot shows "zzz".
-29. **Card: moon and agent terminal** — recommendation: no moon on the card;
-    "open agent terminal" as a third button in the ✦ list row. Waits for
-    Monika.
-30. **A dead agent on the bar** — number in a circle only, or lighter dimming.
-31. **Indigo has two senses on the bus:** "you speak to the agent" (steady dot)
-    and "the agent speaks" (blinking). Motion tells them apart. See item 2.
-32. **Reasoning levels verbatim in code** (`ReasoningLevel.title`) — restoring
-    translations per Interface language is Maciej's.
-
-### Mark and assets
-
-33. **The retired icon set** `AppIcon.appiconset` (the pen mark) is still in
-    the asset catalog, unused; removing it is a separate cut. The repository's
-    social preview on GitHub is uploaded by hand in the repository settings.
-    The website has no link preview image: the old one belonged to the retired
-    name and was removed; a new one needs its own headline and design.
-34. **The mark's light/dark app icon:** the asset catalog carries one default,
-    the dark plate. Shipping both plates as appearance variants needs an Icon
-    Composer `.icon` file (macOS 26); not done.
-35. **The wordmark's face beside the mark** outside the app (documents,
-    website): today the system face, bold.
-36. **Website screenshots** (`site/public/shots/`): re-shoot before reuse.
-37. **Website greys:** several near-duplicate muted tokens are merge
-    candidates.
