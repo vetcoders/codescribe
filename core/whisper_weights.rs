@@ -1131,6 +1131,41 @@ pub(crate) fn write_test_whisper_weights(
     Ok(())
 }
 
+/// The test architecture of `whisper_test_config.json`, in Transformers keys.
+#[cfg(test)]
+pub(crate) const TRANSFORMERS_TEST_CONFIG: &str = r#"{
+    "model_type": "whisper",
+    "num_mel_bins": 80,
+    "max_source_positions": 1500,
+    "d_model": 4,
+    "encoder_attention_heads": 1,
+    "encoder_layers": 1,
+    "vocab_size": 4,
+    "max_target_positions": 5,
+    "decoder_attention_heads": 1,
+    "decoder_layers": 1
+}"#;
+
+/// A bundle as a Transformers repository ships it: no `mel_filters.npz`.
+#[cfg(test)]
+pub(crate) fn write_transformers_bundle(path: &Path) -> WhisperArchitecture {
+    fs::create_dir_all(path).unwrap();
+    fs::write(path.join("config.json"), TRANSFORMERS_TEST_CONFIG).unwrap();
+    let mut tokenizer = tokenizers::Tokenizer::new(tokenizers::models::bpe::BPE::default());
+    tokenizer
+        .add_special_tokens([
+            tokenizers::AddedToken::from("<|startoftranscript|>", true),
+            tokenizers::AddedToken::from("<|endoftext|>", true),
+            tokenizers::AddedToken::from("<|transcribe|>", true),
+            tokenizers::AddedToken::from("<|pl|>", true),
+        ])
+        .expect("add fixture special tokens");
+    tokenizer.save(path.join("tokenizer.json"), false).unwrap();
+    let architecture = parse_whisper_config(TRANSFORMERS_TEST_CONFIG, "fixture").unwrap();
+    write_test_whisper_weights(&path.join("model.safetensors"), architecture).unwrap();
+    architecture
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1138,39 +1173,6 @@ mod tests {
 
     fn valid_config() -> serde_json::Value {
         serde_json::from_str(include_str!("../tests/fixtures/whisper_config.json")).unwrap()
-    }
-
-    /// The test architecture of `whisper_test_config.json`, in Transformers keys.
-    const TRANSFORMERS_TEST_CONFIG: &str = r#"{
-        "model_type": "whisper",
-        "num_mel_bins": 80,
-        "max_source_positions": 1500,
-        "d_model": 4,
-        "encoder_attention_heads": 1,
-        "encoder_layers": 1,
-        "vocab_size": 4,
-        "max_target_positions": 5,
-        "decoder_attention_heads": 1,
-        "decoder_layers": 1
-    }"#;
-
-    /// A bundle as a Transformers repository ships it: no `mel_filters.npz`.
-    fn write_transformers_bundle(path: &Path) -> WhisperArchitecture {
-        fs::create_dir_all(path).unwrap();
-        fs::write(path.join("config.json"), TRANSFORMERS_TEST_CONFIG).unwrap();
-        let mut tokenizer = tokenizers::Tokenizer::new(tokenizers::models::bpe::BPE::default());
-        tokenizer
-            .add_special_tokens([
-                tokenizers::AddedToken::from("<|startoftranscript|>", true),
-                tokenizers::AddedToken::from("<|endoftext|>", true),
-                tokenizers::AddedToken::from("<|transcribe|>", true),
-                tokenizers::AddedToken::from("<|pl|>", true),
-            ])
-            .expect("add fixture special tokens");
-        tokenizer.save(path.join("tokenizer.json"), false).unwrap();
-        let architecture = parse_whisper_config(TRANSFORMERS_TEST_CONFIG, "fixture").unwrap();
-        write_test_whisper_weights(&path.join("model.safetensors"), architecture).unwrap();
-        architecture
     }
 
     #[test]
