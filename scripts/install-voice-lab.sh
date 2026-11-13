@@ -21,6 +21,9 @@
 #                       current branch. Local merges install before a push.
 #   --restart-server    restart this runtime's running Lab server, the way
 #                       Codescribe spawns it, so new Python is live.
+#   CODESCRIBE_SILERO_PROBE_SOURCE  an already built Silero WAV probe. Without
+#                                 it the installer builds the probe from this
+#                                 checkout (local-release profile).
 #   App settings are merged by the app at launch, never by this installer.
 #   HOME                          runtime dest ~/.x9bus/voice-lab
 #
@@ -39,6 +42,7 @@ PRODUCT_HOME="${HOME}/.x9bus"
 CACHE="${PRODUCT_HOME}/src/voice-lab"
 RUNTIME="${PRODUCT_HOME}/voice-lab"
 LAUNCHER="${PRODUCT_HOME}/bin/voice-lab"
+VAD_PROBE="${PRODUCT_HOME}/bin/codescribe-vad-probe"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CODESCRIBE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SIBLING="$(cd "${CODESCRIBE_ROOT}/.." && pwd)/voice-lab"
@@ -198,6 +202,35 @@ ensure_checkout() {
   looks_like_voice_lab "$src" || fail "clone succeeded but ${src} is missing server.py / operator settings pack"
 }
 
+# Take reports draw their Silero lane with the engine's own VAD, replayed over
+# the take's WAV by this probe. Voice Lab only installs a probe it is handed,
+# so the installer builds it from this checkout; a Lab without it is refused
+# by verify_runtime.
+build_silero_probe() {
+  local key_file license target
+  SILERO_MODEL="${CODESCRIBE_ROOT}/models/silero_vad.onnx"
+  if [[ -n "${CODESCRIBE_SILERO_PROBE_SOURCE:-}" ]]; then
+    SILERO_PROBE="$CODESCRIBE_SILERO_PROBE_SOURCE"
+  else
+    for key_file in "${PRODUCT_HOME}/config/dev/keys/license-public.hex" \
+      "${HOME}/.vibecrafted/secrets/codescribe/license-public.hex"; do
+      [[ -f "$key_file" ]] && break
+    done
+    license="$(tr -d '[:space:]' <"$key_file" 2>/dev/null || true)"
+    [[ "${#license}" -eq 64 ]] ||
+      fail "Silero probe needs the 64-hex license public key (~/.x9bus/config/dev/keys/license-public.hex)"
+    echo "==> building the Silero WAV probe (codescribe-core example vad_atlas_probe)"
+    (cd "$CODESCRIBE_ROOT" &&
+      CODESCRIBE_LOCAL_INSTALL=1 CODESCRIBE_LICENSE_PUBLIC_KEY_HEX="$license" \
+        cargo build -p codescribe-core --example vad_atlas_probe --profile local-release) ||
+      fail "Silero probe did not build"
+    target="${CARGO_TARGET_DIR:-${CODESCRIBE_ROOT}/target}"
+    SILERO_PROBE="${target}/local-release/examples/vad_atlas_probe"
+  fi
+  [[ -x "$SILERO_PROBE" ]] || fail "Silero probe missing at ${SILERO_PROBE}"
+  [[ -f "$SILERO_MODEL" ]] || fail "Silero model missing at ${SILERO_MODEL}"
+}
+
 run_setup() {
   local src="$1"
   [[ -x "${src}/setup.sh" ]] || fail "missing ${src}/setup.sh"
@@ -210,6 +243,8 @@ run_setup() {
     INSTALL_PUBLIC_KEYS=1 \
     INSTALL_SETTINGS=0 \
     SKIP_CODESCRIBE_CLONE=1 \
+    CODESCRIBE_SILERO_PROBE_SOURCE="$SILERO_PROBE" \
+    CODESCRIBE_SILERO_MODEL_SOURCE="$SILERO_MODEL" \
     "${src}/setup.sh"
 }
 
@@ -222,6 +257,8 @@ verify_runtime() {
     fail "runtime carries no readable ${RUNTIME}/product.json"
   [[ "$served" == "$PRODUCT_HOME" ]] ||
     fail "Voice Lab at ${RUNTIME} serves ${served}, not ${PRODUCT_HOME}"
+  [[ -x "$VAD_PROBE" && -f "${VAD_PROBE}.json" ]] ||
+    fail "Silero WAV probe was not installed at ${VAD_PROBE}; take reports would show no Silero measurement"
   if [[ -f "${HOME}/.x9bus/config/dev/keys/sparkle-public.b64" ]]; then
     :
   elif [[ -f "${HOME}/.vibecrafted/secrets/codescribe/sparkle-public.b64" ]]; then
@@ -306,6 +343,7 @@ main() {
     echo "==> ${SIBLING} not installed; Voice Lab comes from main (CODESCRIBE_VOICE_LAB_SRC=${SIBLING} installs that checkout)"
   fi
   ensure_checkout "$src"
+  build_silero_probe
   run_setup "$src"
   verify_runtime
   link_dev_helpers

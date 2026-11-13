@@ -8,6 +8,11 @@ trap 'rm -rf "$WORKDIR"' EXIT
 export HOME="$WORKDIR/home"
 mkdir -p "$HOME"
 
+# The real installer builds the Silero probe with cargo; these cases hand it one.
+printf '#!/bin/sh\n' >"$WORKDIR/vad-probe"
+chmod +x "$WORKDIR/vad-probe"
+export CODESCRIBE_SILERO_PROBE_SOURCE="$WORKDIR/vad-probe"
+
 fake_git="$WORKDIR/bin"
 mkdir -p "$fake_git"
 cat >"$fake_git/git" <<'EOF'
@@ -184,6 +189,11 @@ printf '{"home": "%s", "app_support": "%s", "keychain_service": "%s"}\n' \\
   > "\$PRODUCT/voice-lab/product.json"
 echo '#!/bin/sh' > "\$PRODUCT/bin/voice-lab"
 chmod 755 "\$PRODUCT/bin/voice-lab"
+if [ -z "\${SKIP_VAD_PROBE:-}" ]; then
+  [ -f "\$CODESCRIBE_SILERO_MODEL_SOURCE" ] || { echo "no Silero model handed over" >&2; exit 1; }
+  cp "\$CODESCRIBE_SILERO_PROBE_SOURCE" "\$PRODUCT/bin/codescribe-vad-probe"
+  echo '{}' > "\$PRODUCT/bin/codescribe-vad-probe.json"
+fi
 echo sparkle > "\$HOME/.vibecrafted/secrets/codescribe/sparkle-public.b64"
 echo license > "\$HOME/.vibecrafted/secrets/codescribe/license-public.hex"
 echo ran-setup-${label}
@@ -209,6 +219,16 @@ identity="$(cat "$HOME/.x9bus/voice-lab/product.json")"
   exit 1
 }
 [[ ! -e "$HOME/.codescribe" ]] || { echo "installer wrote into ~/.codescribe" >&2; exit 1; }
+[[ -x "$HOME/.x9bus/bin/codescribe-vad-probe" ]] || { echo "Silero probe not installed: $out" >&2; exit 1; }
+
+# A Voice Lab that installs no Silero probe is refused: its take reports would
+# show no Silero measurement.
+rm -f "$HOME/.x9bus/bin/codescribe-vad-probe" "$HOME/.x9bus/bin/codescribe-vad-probe.json"
+if out="$(SKIP_VAD_PROBE=1 CODESCRIBE_VOICE_LAB_SRC="$pack" "$INSTALL" 2>&1)"; then
+  echo "an install without the Silero probe must fail: $out" >&2
+  exit 1
+fi
+[[ "$out" == *"Silero WAV probe was not installed"* ]] || { echo "expected the probe refusal: $out" >&2; exit 1; }
 
 # A Voice Lab whose setup.sh takes no product home is refused before it runs:
 # it would install into another product's home.
@@ -235,7 +255,8 @@ fi
 # vanished because install-app copied the sibling's feature branch).
 export HOME="$WORKDIR/home-cache"
 tree="$WORKDIR/tree"
-mkdir -p "$tree/codescribe/scripts"
+mkdir -p "$tree/codescribe/scripts" "$tree/codescribe/models"
+printf 'model' >"$tree/codescribe/models/silero_vad.onnx"
 cp "$INSTALL" "$tree/codescribe/scripts/install-voice-lab.sh"
 make_pack "$tree/voice-lab" sibling
 make_pack "$HOME/.x9bus/src/voice-lab" cache
