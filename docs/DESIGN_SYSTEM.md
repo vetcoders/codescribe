@@ -309,8 +309,8 @@ Source: `macos/Codescribe/DesignSystem/CSIcon.swift`.
   (`CSIconView(icon: .copy, …)`), never the raw symbol, so a glyph changes in
   one place. Colour follows meaning: the accent for the "Current" chevron, red
   for blocked or failed, the check in secondary text, decoration in secondary
-  or tertiary. Raw `Image(systemName:)` calls still exist — move each to a
-  role when the file is touched.
+  or tertiary. A raw `Image(systemName:)` call moves to a role
+  when its file is touched.
 - **Other glyphs need consent.** A character that is not an SF Symbol is a
   departure: it must be legible at its size in both appearances and carry a
   VoiceOver name, and it needs the consent of Monika or Maciej.
@@ -341,7 +341,7 @@ drawn as a speech bubble, the bubble's tail being the tail of the digit. Nine
 is the number of channels.
 
 - **One ink.** The default mark has no colour: light on the dark plate, dark on
-  the light plate. Both appearances ship.
+  the light plate.
 - **Kept variant:** the bubble-9 in the system indigo, the x in the default
   ink, on either plate. It is an alternative, not the default.
 - **Never terracotta** (see [Terracotta](#terracotta--the-dictation-colour)).
@@ -379,9 +379,8 @@ them. Change the source first, then re-render.
 
 ## Imagery
 
-Use real product renders only. The screenshots in `site/public/shots/` predate
-the current palette and the rename: do not use them as reference for the
-app.
+Use real product renders only. Every image shows the product as it looks now:
+the current name, mark, palette and interface.
 
 ## Bus markers
 
