@@ -38,7 +38,10 @@ wrong or missing string:
      same in every language), and a key named in
      scripts/data/l10n-identical-allowed.txt, where a proper noun, a borrowed
      word or an identifier really is spelled the same, with the reason;
-  7. no string, in any language, spells the product other than `Codescribe`;
+  7. no string, in any language, carries the retired spelling `CodeScribe`.
+     The product's current name, x9bus, and every spelling of it belong to
+     docs/NAMING.md and `make verify-naming`, which reads the catalogs too;
+     this lint does not judge them;
   8. the permission prompts in InfoPlist.xcstrings match macos/project.yml word
      for word, so the catalog cannot drift from the plist it overrides;
   9. a key marked `shouldTranslate: false` skips check 5 entirely — no language
@@ -82,8 +85,10 @@ COVERED_STATES = ("translated", "needs_review")
 PROJECT_SPEC = REPO / "macos" / "project.yml"
 SOURCE_LANGUAGE = "en"
 
-# Spellings no string may carry, in any language, with the reason.
-FORBIDDEN_SPELLINGS = {"CodeScribe": "the product is spelled Codescribe"}
+# Retired spellings no string may carry, in any language, with the reason.
+# The current product name is not listed here: scripts/verify-naming.py owns
+# it (docs/NAMING.md) and reads these catalogs as well.
+FORBIDDEN_SPELLINGS = {"CodeScribe": "a retired spelling; the product is x9bus, see docs/NAMING.md"}
 
 # Keys whose translation is allowed to read exactly as the English source: a
 # proper noun, a borrowed word, an identifier. Every line carries its reason.
