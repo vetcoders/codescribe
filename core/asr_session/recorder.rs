@@ -360,6 +360,27 @@ impl Layer1DegradeReason {
             Self::StopDrainIncomplete => "stop_drain_incomplete",
         }
     }
+
+    /// Machine reason a take reports when this degrade left it without the
+    /// recognizer it was opened with. A provider fault names its typed kind
+    /// (`auth`, `transport`, `unsupported`, …) because that is what tells a
+    /// refused credential from a dropped connection.
+    pub fn lane_lost_reason(&self) -> String {
+        layer1_lane_lost_reason(match self {
+            Self::OpenFailed(kind) | Self::Disconnect(kind) => kind.as_token(),
+            Self::Overflow | Self::SleepWake | Self::StopDrainIncomplete => self.as_token(),
+        })
+    }
+}
+
+/// Namespace of the `EngineEvent::NoSpeech` reason for a take whose armed
+/// Layer 1 recognizer was lost. The suffix is a typed, content-free detail.
+pub const LAYER1_LANE_LOST_REASON_PREFIX: &str = "layer1_lane_lost:";
+
+/// Machine reason for a lost Layer 1 recognizer; `detail` is a code, never a
+/// provider-supplied string.
+pub fn layer1_lane_lost_reason(detail: &str) -> String {
+    format!("{LAYER1_LANE_LOST_REASON_PREFIX}{detail}")
 }
 
 /// Where the lane is in its lifecycle.

@@ -258,7 +258,8 @@ final class ProvidersPanelTests: XCTestCase {
       model.sttLanes.map(SttLaneCard.title(for:)), ["File transcription", "Live transcription"])
     let unknown = CsSttLane(
       id: "ndjson", title: "NDJSON stream", accepts: "", placeholder: "", endpoint: nil,
-      endpointWireKey: "STT_NDJSON_ENDPOINT", keyAccount: "STT_NDJSON_API_KEY", apiKeySet: false)
+      endpointWireKey: "STT_NDJSON_ENDPOINT", keyAccount: "STT_NDJSON_API_KEY", apiKeySet: false,
+      keyRequired: false)
     XCTAssertEqual(
       SttLaneCard.title(for: unknown), "NDJSON stream", "an unknown lane keeps its own title")
 

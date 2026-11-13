@@ -15243,10 +15243,21 @@ public struct CsSttLane: Equatable, Hashable {
     public var endpointWireKey: String
     public var keyAccount: String
     public var apiKeySet: Bool
+    /**
+     * Whether this endpoint needs the lane's own key. False for an official
+     * vendor (its signed-in account or vendor key serves) and for loopback;
+     * with `api_key_set` it is the admission rule recording start applies.
+     */
+    public var keyRequired: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, title: String, accepts: String, placeholder: String, endpoint: String?, endpointWireKey: String, keyAccount: String, apiKeySet: Bool) {
+    public init(id: String, title: String, accepts: String, placeholder: String, endpoint: String?, endpointWireKey: String, keyAccount: String, apiKeySet: Bool,
+        /**
+         * Whether this endpoint needs the lane's own key. False for an official
+         * vendor (its signed-in account or vendor key serves) and for loopback;
+         * with `api_key_set` it is the admission rule recording start applies.
+         */keyRequired: Bool) {
         self.id = id
         self.title = title
         self.accepts = accepts
@@ -15255,6 +15266,7 @@ public struct CsSttLane: Equatable, Hashable {
         self.endpointWireKey = endpointWireKey
         self.keyAccount = keyAccount
         self.apiKeySet = apiKeySet
+        self.keyRequired = keyRequired
     }
 
 
@@ -15278,7 +15290,8 @@ public struct FfiConverterTypeCsSttLane: FfiConverterRustBuffer {
                 endpoint: FfiConverterOptionString.read(from: &buf),
                 endpointWireKey: FfiConverterString.read(from: &buf),
                 keyAccount: FfiConverterString.read(from: &buf),
-                apiKeySet: FfiConverterBool.read(from: &buf)
+                apiKeySet: FfiConverterBool.read(from: &buf),
+                keyRequired: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -15291,6 +15304,7 @@ public struct FfiConverterTypeCsSttLane: FfiConverterRustBuffer {
         FfiConverterString.write(value.endpointWireKey, into: &buf)
         FfiConverterString.write(value.keyAccount, into: &buf)
         FfiConverterBool.write(value.apiKeySet, into: &buf)
+        FfiConverterBool.write(value.keyRequired, into: &buf)
     }
 }
 

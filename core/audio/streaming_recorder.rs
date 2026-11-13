@@ -288,7 +288,7 @@ pub async fn replay_production_session(
             .map_err(|error| anyhow!("runtime settings snapshot refused: {error:?}"))?,
     );
     let acoustic_ledger = Arc::new(StdMutex::new(AcousticLedger::new()));
-    let (layer1, _decision_receipt) = crate::asr_session::layer1_decision(&runtime_settings);
+    let (layer1, decision_receipt) = crate::asr_session::layer1_decision(&runtime_settings);
     let layer1_armed = layer1.is_armed();
     // `transcription_session` has one live canvas route: Apple progressive.
     // Report the route we actually enter; never reconstruct it through the
@@ -310,6 +310,7 @@ pub async fn replay_production_session(
         // gesture with no offline equivalent, so this seam never fabricates one.
         capture_turn: CaptureTurnIntent::HandsFree,
         layer1,
+        layer1_reason: decision_receipt.reason,
         lifecycle_events: None,
         terminal_audio: None,
         last_window_closed: None,
@@ -548,7 +549,7 @@ pub fn prepare_recorded_replay(
             .then(|| "no replay card: threshold from settings".into()),
     });
 
-    let (rebuilt, _receipt) = crate::asr_session::layer1_decision(&runtime_settings);
+    let (rebuilt, rebuilt_receipt) = crate::asr_session::layer1_decision(&runtime_settings);
     let rebuilt_token = rebuilt.receipt_token();
     let cloud = matches!(
         rebuilt,
@@ -559,6 +560,13 @@ pub fn prepare_recorded_replay(
         crate::asr_session::recorder::Layer1Decision::Disarmed
     } else {
         rebuilt
+    };
+    // The rebuilt receipt explains a decision this replay did not keep: a
+    // cloud provider is never reopened from a card, so its absence is named.
+    let layer1_reason = if cloud {
+        "cloud_not_replayed"
+    } else {
+        rebuilt_receipt.reason
     };
     let recorded_layer1 = card.map(|card| card.layer1.clone());
     inputs.push(ReplayInputReceipt {
@@ -659,6 +667,7 @@ pub fn prepare_recorded_replay(
             utterance_silence_sec,
             capture_turn,
             layer1,
+            layer1_reason,
             // A live take's lifecycle channel carries host events (sleep,
             // route loss) that a replay has none of; absent equals idle.
             lifecycle_events: None,
@@ -1627,7 +1636,7 @@ impl StreamingRecorder {
             self.live_formatting_agent.as_ref(),
         );
 
-        let (layer1, _decision_receipt) = crate::asr_session::layer1_decision(&runtime_settings);
+        let (layer1, decision_receipt) = crate::asr_session::layer1_decision(&runtime_settings);
         let (lifecycle_handle, lifecycle_events) = recorder_lifecycle_channel();
         self.lifecycle_handle = Some(lifecycle_handle);
         // Every take owes its own PCM receipt; channel sharing never changes
@@ -1654,6 +1663,7 @@ impl StreamingRecorder {
                     utterance_silence_sec,
                     capture_turn,
                     layer1,
+                    layer1_reason: decision_receipt.reason,
                     lifecycle_events: Some(lifecycle_events),
                     terminal_audio,
                     last_window_closed: Some(last_window_tx),
@@ -1976,7 +1986,7 @@ impl StreamingRecorder {
             }
         };
         let capture_device_name = self.recorder.last_input_device().map(str::to_owned);
-        let (layer1, _decision_receipt) = crate::asr_session::layer1_decision(&runtime_settings);
+        let (layer1, decision_receipt) = crate::asr_session::layer1_decision(&runtime_settings);
         let (lifecycle, lifecycle_events) = recorder_lifecycle_channel();
         let (last_window_tx, last_window_rx) = oneshot::channel();
         // The stream owes its session the same PCM receipt a take owes its
@@ -2012,6 +2022,7 @@ impl StreamingRecorder {
                 utterance_silence_sec,
                 capture_turn,
                 layer1,
+                layer1_reason: decision_receipt.reason,
                 lifecycle_events: Some(lifecycle_events),
                 terminal_audio,
                 last_window_closed: Some(last_window_tx),
@@ -5691,6 +5702,7 @@ mod recorded_replay_tests {
             utterance_silence_sec: Some(2.0),
             capture_turn: CaptureTurnIntent::AgentChannel,
             layer1,
+            layer1_reason: "test_harness",
             lifecycle_events: None,
             terminal_audio: Some(archive),
             last_window_closed: None,
