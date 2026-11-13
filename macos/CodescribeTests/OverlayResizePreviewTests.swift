@@ -497,7 +497,8 @@ final class OverlayResizePreviewTests: XCTestCase {
       XCTAssertEqual(veil.frame.maxY, backdrop.bounds.maxY - headerHeight)
       let order = root.subviews
       let backdropIndex = try XCTUnwrap(order.firstIndex(of: backdrop))
-      let chromeIndex = try XCTUnwrap(order.firstIndex { $0 === chrome || chrome.isDescendant(of: $0) })
+      let chromeIndex = try XCTUnwrap(
+        order.firstIndex { $0 === chrome || chrome.isDescendant(of: $0) })
       let drawingIndex = try XCTUnwrap(order.firstIndex(of: drawing))
       XCTAssertLessThan(backdropIndex, chromeIndex)
       XCTAssertLessThan(chromeIndex, drawingIndex, "the frozen foreground stays on top")
