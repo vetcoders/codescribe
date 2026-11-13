@@ -335,7 +335,7 @@ them. Change the source first, then re-render.
 | `macos/Codescribe/Assets.xcassets/MenuBarIcon.imageset`    | the menu-bar template at 18, 36 and 54 px                                      |
 | `assets/icon.png`, `assets/AppIcon.icns`                   | the app icon at 1024 px and as an icon file                                    |
 | `assets/logo.png`, `assets/logo-on-light.png`              | the mark alone: light ink for dark grounds, dark ink for light grounds         |
-| `site/public/icon.png`, `site/public/og.png`               | the website favicon and its link preview                                       |
+| `site/public/icon.png`                                     | the website favicon                                                            |
 
 - **Plates and inks:** dark plate `#171717` with ink `#f4f2ec`; the light
   plate swaps the two. Indigo is the system indigo for that appearance.
@@ -627,6 +627,8 @@ decided, keep the code as it is and do not cite the current value as canon.
 33. **The retired icon set** `AppIcon.appiconset` (the pen mark) is still in
     the asset catalog, unused; removing it is a separate cut. The repository's
     social preview on GitHub is uploaded by hand in the repository settings.
+    The website has no link preview image: the old one belonged to the retired
+    name and was removed; a new one needs its own headline and design.
 34. **The mark's light/dark app icon:** the asset catalog carries one default,
     the dark plate. Shipping both plates as appearance variants needs an Icon
     Composer `.icon` file (macOS 26); not done.

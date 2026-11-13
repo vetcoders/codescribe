@@ -40,7 +40,6 @@ const CANONICAL_ORIGIN = 'https://codescribe.vetcoders.io';
 const base = import.meta.env.BASE_URL;
 const pathClean = path ? path.replace(/^\//, '').replace(/\/$/, '') + '/' : '';
 const canonical = pathClean ? `${CANONICAL_ORIGIN}/${pathClean}` : `${CANONICAL_ORIGIN}/`;
-const ogImage = `${CANONICAL_ORIGIN}/og.png`;
 // B3 has not been approved: no default domain means no analytics request in any
 // normal build. A consented deployment opts in explicitly at build time.
 const plausibleDomain = import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN?.trim();
@@ -71,13 +70,11 @@ const plausibleScriptSrc =
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={ogImage} />
 
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
