@@ -195,7 +195,7 @@ out="$(CODESCRIBE_VOICE_LAB_SRC="$pack" "$INSTALL" 2>&1)"
 [[ "$(cat "$HOME/.x9bus/voice-lab/server.py")" == named ]] || { echo "runtime not installed: $out" >&2; exit 1; }
 [[ -x "$HOME/.x9bus/bin/voice-lab" ]] || { echo "launcher missing" >&2; exit 1; }
 [[ "$out" == *ran-setup-named* ]] || { echo "setup.sh did not run: $out" >&2; exit 1; }
-[[ ! -e "$HOME/Library/Application Support/X9Bus/settings.json" ]] || {
+[[ ! -e "$HOME/Library/Application Support/x9bus/settings.json" ]] || {
   echo "installer must not write app settings" >&2
   exit 1
 }

@@ -1,4 +1,4 @@
-# X9Bus Configuration
+# x9bus Configuration
 # Generated automatically - edit with care
 
 # === Secrets ===

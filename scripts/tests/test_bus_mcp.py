@@ -30,7 +30,7 @@ MCP_SPEC.loader.exec_module(MCP)
 
 def parse_wake_notice(line):
     """The wake is one English sentence (what the model reads); recover its facts."""
-    text = line.split("X9Bus: ", 1)[1]
+    text = line.split("x9bus: ", 1)[1]
     head = re.search(r"for (?P<name>[^,]+), connected on channel (?P<channel>\d) \((?P<provider>\S+) session (?P<session>[^)]+)\)", text)
     notice = {"name": head["name"], "channel": head["channel"], "provider": head["provider"],
               "provider_session_id": head["session"]}
@@ -1235,7 +1235,7 @@ class ClaudeCodeWakeTests(MailboxFixture):
                 stale = self.hook(shell, command=entry["command"].replace("--claude-code-wake", "--no-such-wake"))
                 self.assertEqual(stale.returncode, 1, stale.stderr)
                 self.assertIn("unrecognized arguments", stale.stderr)
-                self.assertIn("X9Bus: wake helper failed (exit 2)", stale.stderr)
+                self.assertIn("x9bus: wake helper failed (exit 2)", stale.stderr)
         self.assert_not_acknowledged()
 
     def foreign_interpreter(self):
@@ -1304,7 +1304,7 @@ class ClaudeCodeWakeTests(MailboxFixture):
                     '"$HOME/.local/bin/x9bus"', f'"{crash}"'))
                 self.assertEqual(wake.returncode, 1, wake.stderr)
                 self.assertIn("No module named '_struct'", wake.stderr)
-                self.assertIn("X9Bus: wake helper failed (exit 1)", wake.stderr)
+                self.assertIn("x9bus: wake helper failed (exit 1)", wake.stderr)
                 probe = self.hook(shell, command=hooks["PostToolUse"][0]["hooks"][0]["command"].replace(
                     '"$HOME/.local/bin/x9bus"', f'"{crash}"'))
                 self.assertEqual((probe.returncode, probe.stdout), (0, ""))
@@ -1485,7 +1485,7 @@ case " $* " in
     payload=$(cat)
     printf 'wake %s %s\\n' "$CLAUDE_CODE_SESSION_ID" "$payload" >> "$FAKE_REMOTE_LOG"
     if [ "$(cat "$FAKE_REMOTE_MODE" 2>/dev/null)" = wake ]; then
-      echo "X9Bus: 1 new message(s) for agent-host-b, connected on channel 9 (claude-code session $CLAUDE_CODE_SESSION_ID); pending 1; new delivery ids: aaaaaaaaaaaaaaaaaaaaaaaa [channel 9, to you]. Read every pending message." >&2
+      echo "x9bus: 1 new message(s) for agent-host-b, connected on channel 9 (claude-code session $CLAUDE_CODE_SESSION_ID); pending 1; new delivery ids: aaaaaaaaaaaaaaaaaaaaaaaa [channel 9, to you]. Read every pending message." >&2
       exit 75
     fi
     while :; do sleep 0.05; done ;;
@@ -1531,7 +1531,7 @@ class RemoteMailboxTests(MailboxFixture):
     def notice(self, said, marker):
         """The notice carrying `marker`. stderr is patched process-wide and the
         daemon waiters of earlier tests (same fixture session) print into it."""
-        mine = [line for line in said.splitlines() if line.startswith("X9Bus: ") and marker in line]
+        mine = [line for line in said.splitlines() if line.startswith("x9bus: ") and marker in line]
         self.assertTrue(mine, said)
         return parse_wake_notice(mine[-1])
 
@@ -1557,7 +1557,7 @@ class RemoteMailboxTests(MailboxFixture):
         self.assertEqual(code, MCP.WAKE_EXIT)
         relayed = [line for line in said.splitlines() if "[Mailbox on host-a, over ssh" in line]
         self.assertTrue(relayed, said)
-        self.assertTrue(relayed[-1].startswith("X9Bus: 1 new message(s) for agent-host-b"),
+        self.assertTrue(relayed[-1].startswith("x9bus: 1 new message(s) for agent-host-b"),
                         "the remote waiter's own notice is relayed word for word")
         self.assertIn("a" * 24, relayed[-1])
         self.assertIn("x9bus --remote host-a --provider claude-code --ack ID", said)

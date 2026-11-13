@@ -69,9 +69,9 @@ CODESCRIBE_DIST_LICENSE_KEY = $(if $(CODESCRIBE_LICENSE_PUBLIC_KEY_HEX),$(CODESC
 # after codesigning, notarisation and stapling had already been paid for.
 CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.x9bus/config/dev/keys/sparkle-public.b64 $(HOME)/.vibecrafted/secrets/codescribe/sparkle-public.b64))
 CODESCRIBE_DIST_SPARKLE_KEY = $(if $(SPARKLE_ED_PUBLIC_KEY),$(SPARKLE_ED_PUBLIC_KEY),$(shell cat $(CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE) 2>/dev/null | tr -d '[:space:]'))
-CODESCRIBE_APP_NAME ?= X9Bus
+CODESCRIBE_APP_NAME ?= x9bus
 CODESCRIBE_EXECUTABLE_NAME ?= $(CODESCRIBE_APP_NAME)
-CODESCRIBE_DISPLAY_NAME ?= X9Bus
+CODESCRIBE_DISPLAY_NAME ?= x9bus
 CODESCRIBE_BUNDLE_ID ?= app.vetcoders.x9bus
 CODESCRIBE_APP_MARKETING_VERSION ?= 0.18.1
 CODESCRIBE_APP_BUILD_VERSION ?= $(CODESCRIBE_APP_MARKETING_VERSION)
@@ -98,7 +98,7 @@ CORPUS_REFERENCE_POLICY ?= human
 CORPUS_PROFILES ?= apple-layer0,apple-layer1-inprocess
 CORPUS_RUNS ?= 1
 CORPUS_MAX_RECORDINGS ?= 1
-CORPUS_APPLE_BRIDGE ?= /Applications/X9Bus.app/Contents/MacOS/codescribe-stt-bridge
+CORPUS_APPLE_BRIDGE ?= /Applications/x9bus.app/Contents/MacOS/codescribe-stt-bridge
 CORPUS_RUN_ID ?= $(shell date +%Y%m%d-%H%M%S)
 CORPUS_OUT ?= $(HOME)/.vibecrafted/artifacts/vetcoders/codescribe/$(shell date +%Y_%m%d)/reports/corpus-$(CORPUS_RUN_ID)
 
@@ -149,7 +149,7 @@ release-codescribe-embedded: dist-preflight ensure-models
 # Full verified pipeline: cargo (ffi dylib) → uniffi-bindgen → xcodegen → xcodebuild.
 # `app-bindings` stops after xcodegen (no Xcode needed) for fast Rust-side iteration.
 app:
-	@echo "Building X9Bus.app (SwiftUI, PROFILE=$(PROFILE))..."
+	@echo "Building x9bus.app (SwiftUI, PROFILE=$(PROFILE))..."
 	@CODESCRIBE_APP_NAME="$(CODESCRIBE_APP_NAME)" \
 	 CODESCRIBE_EXECUTABLE_NAME="$(CODESCRIBE_EXECUTABLE_NAME)" \
 	 CODESCRIBE_DISPLAY_NAME="$(CODESCRIBE_DISPLAY_NAME)" \
@@ -176,7 +176,7 @@ CARGO_INSTALL_ROOT ?= $(if $(CARGO_HOME),$(CARGO_HOME),$(HOME)/.cargo)
 CARGO_BIN ?= $(CARGO_INSTALL_ROOT)/bin
 
 install:
-	@echo "Installing the X9Bus CLI (Silero embedded; Whisper from cache)..."
+	@echo "Installing the x9bus CLI (Silero embedded; Whisper from cache)..."
 	@echo "Local install uses the development license verifier — same contract as install-app."
 	@echo "MiniLM is not fetched: no runtime path loads it. Need it for e2e_round_trip or"
 	@echo "lexicon_gate_calibration? Run 'make download-embedder' once."
@@ -188,11 +188,11 @@ install:
 	@mkdir -p ~/.x9bus
 	@$(MAKE) hooks
 	@./scripts/install-finder-quick-action.sh
-	@echo "Installed: X9Bus CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
+	@echo "Installed: x9bus CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
 	@echo "Note: Whisper is not embedded — download via Settings → Dictation or make download-model"
 
 install-no-embed:
-	@echo "Installing the X9Bus CLI (DEV/RECOVERY: no optional embeds; runtime paths only)..."
+	@echo "Installing the x9bus CLI (DEV/RECOVERY: no optional embeds; runtime paths only)..."
 	@env -u CODESCRIBE_LICENSE_PUBLIC_KEY_HEX \
 	 CODESCRIBE_NO_EMBED=1 CODESCRIBE_LOCAL_INSTALL=1 cargo install --locked --path . --force
 	@if [ "$$(uname -s)" = "Darwin" ]; then \
@@ -201,13 +201,13 @@ install-no-embed:
 	@mkdir -p ~/.x9bus
 	@$(MAKE) hooks
 	@./scripts/install-finder-quick-action.sh
-	@echo "Installed: X9Bus CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
+	@echo "Installed: x9bus CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
 	@echo "Note: Set CODESCRIBE_MODEL_PATH at runtime if Whisper is needed"
 
 config:
 	@mkdir -p ~/.x9bus
 	@if [ ! -f ~/.x9bus/.env ]; then \
-		cp .env.example ~/.x9bus/.env 2>/dev/null || echo "# X9Bus Config" > ~/.x9bus/.env; \
+		cp .env.example ~/.x9bus/.env 2>/dev/null || echo "# x9bus Config" > ~/.x9bus/.env; \
 		echo "Created ~/.x9bus/.env"; \
 	fi
 	@$(EDITOR) ~/.x9bus/.env
@@ -744,7 +744,7 @@ $(ENGINE_BRIDGE): core/stt/apple_stt/codescribe-stt-bridge.swift core/stt/apple_
 	@# TCC attributes a privacy prompt to a BUNDLE, not to a loose executable: an
 	@# embedded __info_plist alone still aborts the process. Mirroring the binary
 	@# into a minimal .app gives it a bundle identity, so `make engine-auth` can
-	@# raise the dialog. Inside X9Bus.app the bridge inherits the app grant
+	@# raise the dialog. Inside x9bus.app the bridge inherits the app grant
 	@# and this wrapper is unused.
 	@mkdir -p $(ENGINE_BRIDGE_APP)/Contents/MacOS
 	@cp core/stt/apple_stt/bridge-Info.plist $(ENGINE_BRIDGE_APP)/Contents/Info.plist
@@ -754,7 +754,7 @@ $(ENGINE_BRIDGE): core/stt/apple_stt/codescribe-stt-bridge.swift core/stt/apple_
 
 # One-time: raise the macOS Speech Recognition dialog for the standalone bridge.
 # Needed before `make test-engine-apple` or scripts/e2e-blackhole-dictation.sh
-# when the bridge runs outside X9Bus.app (inside the app it inherits the
+# when the bridge runs outside x9bus.app (inside the app it inherits the
 # app's grant).
 .PHONY: engine-auth
 engine-auth: $(ENGINE_BRIDGE)

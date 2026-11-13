@@ -23,13 +23,13 @@ if [ ! -x "$CODESCRIBE" ]; then
   CODESCRIBE="$HOME/.cargo/bin/codescribe"
 fi
 if [ ! -x "$CODESCRIBE" ]; then
-  CODESCRIBE="/Applications/X9Bus.app/Contents/Resources/agent-bridge/bin/codescribe"
+  CODESCRIBE="/Applications/x9bus.app/Contents/Resources/agent-bridge/bin/codescribe"
 fi
 if [ ! -x "$CODESCRIBE" ]; then
   CODESCRIBE="/Applications/Codescribe.app/Contents/Resources/agent-bridge/bin/codescribe"
 fi
 if [ ! -x "$CODESCRIBE" ]; then
-  osascript -e 'display notification "Install X9Bus.app or the Codescribe CLI first" with title "X9Bus"'
+  osascript -e 'display notification "Install x9bus.app or the Codescribe CLI first" with title "x9bus"'
   exit 1
 fi
 combined=""

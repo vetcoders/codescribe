@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live acceptance of the X9Bus plugin in a real OMP (oh-my-pi) client.
+"""Live acceptance of the x9bus plugin in a real OMP (oh-my-pi) client.
 
 Operator-class instrument: it runs `omp --mode rpc` (account, network, model
 cost) against an isolated bridge home and bus, never the user's channels. It
@@ -151,8 +151,8 @@ def main() -> int:
 
         try:
             say("req_connect",
-                "Integration probe for the X9Bus plugin. Call codescribe_connect with the provider and "
-                f"session_id from the X9Bus identity context, name {NAME!r}, channel {CHANNEL!r}. "
+                "Integration probe for the x9bus plugin. Call codescribe_connect with the provider and "
+                f"session_id from the x9bus identity context, name {NAME!r}, channel {CHANNEL!r}. "
                 "Do not call any other tool and do not wait: end your turn right after the connect result. "
                 "If you are later woken by a Codescribe notice, call codescribe_read, then codescribe_ack with "
                 "exactly its read_delivery_ids, then answer with the message text verbatim and end the turn.")

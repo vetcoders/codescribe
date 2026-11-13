@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live acceptance of the X9Bus plugin in a real Claude Code client.
+"""Live acceptance of the x9bus plugin in a real Claude Code client.
 
 Operator-class instrument: it runs `claude -p` (account, network, model cost)
 against an isolated bridge home and bus, never the user's channels. It proves
@@ -123,8 +123,8 @@ def main() -> int:
     receipt = {"session_id": session, "model": options.model, "bridge_home": str(home), "bus": str(bus),
                "claude_version": subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()}
     try:
-        say("Integration probe for the X9Bus plugin. Call codescribe_connect with the provider and "
-            f"session_id from the X9Bus identity hook context, name {NAME!r}, channel {CHANNEL!r}. "
+        say("Integration probe for the x9bus plugin. Call codescribe_connect with the provider and "
+            f"session_id from the x9bus identity hook context, name {NAME!r}, channel {CHANNEL!r}. "
             "Do not call any other tool and do not wait: end your turn right after the connect result. "
             "If you are later woken by a Codescribe notice, call codescribe_read, then codescribe_ack with "
             "exactly its read_delivery_ids, then answer with the message text verbatim and end the turn.")

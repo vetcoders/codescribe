@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -E
-"""Named, session-aware follower for the X9Bus Transcript Bus.
+"""Named, session-aware follower for the x9bus Transcript Bus.
 
 The helper never opens audio. It reads ``codescribe.transcript.v1`` NDJSON and
 emits small agent-bridge envelopes. Product installs run it from the stable
@@ -12285,7 +12285,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         prog=entrypoint, usage="%(prog)s <operation> [options]",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        description="X9Bus messages, live notifications and voice replies for your agent.\n"
+        description="x9bus messages, live notifications and voice replies for your agent.\n"
                "Commands: x9bus and x9say.\n\n"
                "Quick start:\n"
                "  x9bus --attach --channel 2 --name lena --provider codex --session THREAD\n"
