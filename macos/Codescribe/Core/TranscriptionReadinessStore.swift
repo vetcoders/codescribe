@@ -2,7 +2,16 @@ import Foundation
 import OSLog
 import Observation
 
-/// The one Swift owner of "can a take be transcribed right now".
+/// The one Swift owner of acoustic-admission readiness: whether the
+/// controller's acoustic admission (`app/controller/admission.rs`) would let
+/// the next take's occurrences qualify. It is not a full answer to "can a take
+/// be transcribed right now"; two cases are outside it:
+/// - a fresh profile with no calibration while `seal_ledger_enabled` is false:
+///   admission then returns `Ok` without a calibration, so this store reads
+///   ready;
+/// - a missing Speech Recognition grant: the controller emits no admission
+///   code for it, so `admission_speech_recognition_unavailable`, which
+///   `AdmissionRefusalCopy` can word, never reaches this store.
 ///
 /// The controller's acoustic admission decides; this store only remembers the
 /// last verdict it was told about so three surfaces can say the same thing:

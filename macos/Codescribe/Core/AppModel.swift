@@ -31,7 +31,8 @@ final class AppModel: ObservableObject {
   let chat: AgentChatStore
   let overlay: OverlayController
   let tray: TrayViewModel
-  /// The one transcription-readiness owner: the overlay feeds it presentation
+  /// The one acoustic-admission readiness owner (see its header for what it
+  /// does not cover): the overlay feeds it presentation
   /// statuses; the overlay chip and the tray row read it.
   let readiness: TranscriptionReadinessStore
   let recordingMedia = RecordingMediaDucker()

@@ -786,8 +786,20 @@ does not need changes to these owners.
 ### Transcription readiness notice
 
 `TranscriptionReadinessStore` (`macos/Codescribe/Core/`) is the one Swift
-owner of whether a take can be transcribed. It holds `ready` or `blocked` with
-the controller's admission code. `OverlayState.applyPresentationStatus` feeds
+owner of acoustic-admission readiness: whether the controller's acoustic
+admission would let a take's occurrences qualify. It holds `ready` or
+`blocked` with the controller's admission code. It is not a complete answer
+to whether a take can be transcribed; two cases are outside it and read as
+ready:
+
+- a fresh profile with no calibration while `seal_ledger_enabled` is false,
+  because admission then returns `Ok` without a calibration
+  (`app/controller/admission.rs`);
+- a missing Speech Recognition grant, because the controller emits no
+  admission code for it; `admission_speech_recognition_unavailable` exists
+  only as copy in `AdmissionRefusalCopy.swift` and in the Rust headline table.
+
+`OverlayState.applyPresentationStatus` feeds
 it: `transcription_unavailable`, `channel_admission_refused` and an
 `admission_refused` carrying a calibration or seal code block it,
 `calibration_succeeded` clears a calibration blocker only (a seal or device
