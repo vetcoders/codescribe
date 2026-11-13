@@ -104,10 +104,12 @@ enum MenuBarWarningIndicator {
       symbol.draw(in: frame)
       // A template result is tinted by the menu bar. Beside a coloured mark
       // the symbol takes the label colour at draw time, which resolves against
-      // the bar's appearance.
+      // the bar's appearance. `.sourceIn` keeps only the symbol's coverage and
+      // replaces its colour whole, so the label colour's own transparency is
+      // all that shows through, as on the system icons beside it.
       if !template {
         NSColor.labelColor.set()
-        frame.fill(using: .sourceAtop)
+        frame.fill(using: .sourceIn)
       }
       return true
     }

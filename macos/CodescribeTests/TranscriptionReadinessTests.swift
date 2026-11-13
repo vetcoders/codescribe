@@ -303,10 +303,25 @@ final class TranscriptionReadinessTests: XCTestCase {
       for x in start..<rep.pixelsWide {
         for y in 0..<rep.pixelsHigh {
           let p = pixel(rep, x, y)
-          guard p.alpha > 200 else { continue }
+          // The label colour is translucent (alpha about 217), so the symbol's
+          // core sits below 255; 150 still counts the core and drops the
+          // antialiased edge.
+          guard p.alpha > 150 else { continue }
           XCTAssertLessThanOrEqual(
             max(p.red, p.green, p.blue) - min(p.red, p.green, p.blue), 12,
             "warning pixel (\(x), \(y)) is tinted")
+          if name == .darkAqua {
+            // The bitmap is premultiplied: pure white at this alpha has every
+            // component equal to the alpha, and a translucent label colour
+            // leaves no opaque pixel. A black layer left under the fill
+            // (`.sourceAtop`) gives alpha 255 with components near 217.
+            for component in [p.red, p.green, p.blue] {
+              XCTAssertLessThanOrEqual(
+                abs(component - p.alpha), 4,
+                "warning pixel (\(x), \(y)) is not pure label colour")
+            }
+            XCTAssertLessThan(p.alpha, 250, "warning pixel (\(x), \(y)) is opaque")
+          }
           inked += 1
           sum += (p.red + p.green + p.blue) / 3
         }
