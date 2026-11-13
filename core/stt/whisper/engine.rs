@@ -594,7 +594,15 @@ impl LocalWhisperEngine {
         let read_secs;
         let plain_secs;
 
-        let mut alignment_heads = Vec::new();
+        let transformers =
+            architecture.layout == crate::whisper_weights::WhisperLayout::Transformers;
+        // An MLX bundle carries alignment heads as a tensor, read below. A
+        // Transformers bundle keeps them in generation_config.json.
+        let mut alignment_heads = if transformers {
+            crate::whisper_weights::load_transformers_alignment_heads(model_path, architecture)?
+        } else {
+            Vec::new()
+        };
         let vb = unsafe {
             let tensors = candle_core::safetensors::MmapedSafetensors::new(&weights_path)?;
             let mut raw_tensors: HashMap<String, Tensor> = HashMap::new();
@@ -602,6 +610,9 @@ impl LocalWhisperEngine {
             // Load the verified unquantized tensors on CPU before device transfer.
             let read_started = std::time::Instant::now();
             for (name, view) in tensors.tensors() {
+                if transformers && crate::whisper_weights::is_unread_transformers_tensor(&name) {
+                    continue;
+                }
                 if name == "alignment_heads" {
                     let loaded = view.load(&Device::Cpu)?;
                     alignment_heads = parse_alignment_heads(
@@ -632,17 +643,22 @@ impl LocalWhisperEngine {
             build_started.elapsed().as_secs_f64()
         );
 
-        // Load mel filters
-        if !mel_filters_path.exists() {
-            return Err(anyhow!(
-                "mel_filters.npz not found at {}. Please download it from OpenAI assets.",
-                mel_filters_path.display()
-            ));
-        }
-
+        // Load mel filters: beside the weights in an MLX bundle, the pinned
+        // official filterbank for a Transformers one, which never ships it.
         let n_mels = config.num_mel_bins;
-        let mel_filters =
-            load_mel_filters(&mel_filters_path, n_mels).context("Failed to load mel filters")?;
+        let mel_filters = if transformers {
+            let pinned = crate::whisper_weights::pinned_mel_filters()?;
+            load_mel_filters_from_bytes(&pinned, n_mels)
+                .context("Failed to load the pinned mel filters")?
+        } else {
+            if !mel_filters_path.exists() {
+                return Err(anyhow!(
+                    "mel_filters.npz not found at {}. Please download it from OpenAI assets.",
+                    mel_filters_path.display()
+                ));
+            }
+            load_mel_filters(&mel_filters_path, n_mels).context("Failed to load mel filters")?
+        };
 
         let ts_range = TimestampRange::from_tokenizer(&tokenizer, config.vocab_size)?;
 
