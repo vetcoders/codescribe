@@ -9,6 +9,18 @@ import XCTest
 /// mini and compact header is the whole 46 pt panel.
 @MainActor
 final class OverlayHeaderChromeTests: XCTestCase {
+  /// Hint cards are retained while the pointer lies in them. The suite moves
+  /// the pointer itself, so the physical mouse is taken out of the answer.
+  override func setUp() async throws {
+    try await super.setUp()
+    OverlayHintPanel.shared.pointerLocation = { NSPoint(x: -10_000, y: -10_000) }
+  }
+
+  override func tearDown() async throws {
+    OverlayHintPanel.shared.pointerLocation = { NSEvent.mouseLocation }
+    try await super.tearDown()
+  }
+
   func testHintSitsBelowItsControlCenteredInsideTheScreen() {
     let visible = NSRect(x: 0, y: 0, width: 1_440, height: 900)
     let anchor = NSRect(x: 700, y: 800, width: 22, height: 22)

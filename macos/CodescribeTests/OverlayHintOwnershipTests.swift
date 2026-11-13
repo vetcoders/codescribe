@@ -11,6 +11,18 @@ import XCTest
 /// itself while that region still read as hovered.
 @MainActor
 final class OverlayHintOwnershipTests: XCTestCase {
+  /// Hint cards are retained while the pointer lies in them. The suite moves
+  /// the pointer itself, so the physical mouse is taken out of the answer.
+  override func setUp() async throws {
+    try await super.setUp()
+    OverlayHintPanel.shared.pointerLocation = { NSPoint(x: -10_000, y: -10_000) }
+  }
+
+  override func tearDown() async throws {
+    OverlayHintPanel.shared.pointerLocation = { NSEvent.mouseLocation }
+    try await super.tearDown()
+  }
+
   private static let windowSize = NSSize(width: 900, height: 420)
 
   private func agent(_ digit: String, name: String) throws -> OverlayConversation {
