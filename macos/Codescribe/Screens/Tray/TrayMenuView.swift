@@ -20,8 +20,7 @@ struct TrayMenuView: View {
       statusHeader
       if let notice = viewModel.transcriptionNotice {
         transcriptionNoticeRow(notice)
-      }
-      if trayStatus.showsDetailStatusRow {
+      } else if trayStatus.showsDetailStatusRow {
         trayStatusRow
       }
       TrayDivider(top: 3, bottom: 5)
@@ -79,7 +78,10 @@ struct TrayMenuView: View {
       Spacer(minLength: 8)
       // Separate view type on active vs idle/error (same rule as the overlay
       // header): the animated pill exists only for live status phases.
-      if trayStatus.shouldRipple {
+      if viewModel.transcriptionNotice != nil, !trayStatus.shouldRipple {
+        // The notice row below is the precise status; no second label here.
+        EmptyView()
+      } else if trayStatus.shouldRipple {
         StatusPill(
           text: trayStatus.compactLabel,
           color: trayStatus.color,
@@ -113,30 +115,19 @@ struct TrayMenuView: View {
     .padding(.bottom, 3)
   }
 
-  /// Persistent while takes cannot be transcribed: what is wrong, and the one
-  /// action that repairs it. Not hidden in a disclosure or a footer.
+  /// Persistent while takes cannot be transcribed. One line says the precise
+  /// cause and is the action that repairs it; while it shows, the generic
+  /// status pill and status row stay away so the menu says it once.
   private func transcriptionNoticeRow(_ notice: TranscriptionReadinessNotice) -> some View {
     let tint = Color(nsColor: CSPalette.modeProcessingLight)
-    return VStack(spacing: 0) {
-      HStack(spacing: 7) {
-        CSIconView(icon: .warning, size: 11, weight: .bold, color: tint)
-        Text(notice.title)
-          .font(CSFont.ui(12, .semibold))
-          .foregroundStyle(tint)
-          .lineLimit(1)
-        Spacer(minLength: 0)
-      }
-      .padding(.horizontal, 11)
-      .padding(.top, 7)
-      .padding(.bottom, 2)
-      .accessibilityElement(children: .combine)
-      .accessibilityIdentifier("tray-transcription-unavailable")
-
-      TrayRow(icon: .mic, iconColor: tint, title: notice.actionTitle, scale: .child) {
-        viewModel.openTranscriptionRepair { openWindow.presentSettings() }
-      }
-      .accessibilityIdentifier("tray-transcription-repair")
+    return TrayRow(
+      icon: .warning, iconColor: tint, title: notice.title, titleColor: tint,
+      titleWeight: .semibold
+    ) {
+      viewModel.openTranscriptionRepair { openWindow.presentSettings() }
     }
+    .accessibilityHint(notice.actionTitle)
+    .accessibilityIdentifier("tray-transcription-repair")
     .background(
       RoundedRectangle(cornerRadius: CSRadius.chip, style: .continuous)
         .fill(tint.opacity(0.10))

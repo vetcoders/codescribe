@@ -124,7 +124,8 @@ enum AdmissionRefusalCopy {
   }
 }
 
-/// The tray's persistent notice while transcription is unavailable.
+/// The tray's persistent notice while transcription is unavailable: one line
+/// naming the precise cause, which is itself the repair action.
 struct TranscriptionReadinessNotice: Equatable {
   let code: String
   let title: String
@@ -132,7 +133,7 @@ struct TranscriptionReadinessNotice: Equatable {
 
   init(code: String, locale: Locale) {
     self.code = code
-    title = AdmissionRefusalCopy.transcriptionUnavailable(locale: locale)
+    title = AdmissionRefusalCopy.unavailableHeadline(code: code, locale: locale)
     actionTitle = AdmissionRefusalCopy.repairAction(code: code, locale: locale)
   }
 

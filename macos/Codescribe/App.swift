@@ -1238,10 +1238,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     // Unread replies stay in the tooltip.
     button.imagePosition = .imageOnly
     button.title = ""
-    // An activity dot wins. With none, a steady warning dot marks takes that
-    // cannot be transcribed; the tray row explains it and carries the action.
+    // While takes cannot be transcribed the steady warning dot wins over the
+    // activity dot, also during a recording: that take is the one at risk. The
+    // tray row names the cause and is the action.
     let activityDot = trayStatus.menuBarDotColor.map(NSColor.init)
-    let needsAttention = activityDot == nil && model.readiness.isBlocked
+    let needsAttention = model.readiness.isBlocked
     if let base = statusItemImage() {
       button.image = MenuBarStatusImage.make(
         base: base,
@@ -1254,9 +1255,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     syncStatusItemPulse()
     button.contentTintColor = nil
     let tooltip: String
-    if model.readiness.isBlocked {
-      let phrase = AdmissionRefusalCopy.transcriptionUnavailable(
-        locale: InterfaceLanguage.preferred(from: Bundle.main.preferredLocalizations).locale)
+    if let code = model.readiness.blockedCode {
+      let phrase = AdmissionRefusalCopy.unavailableHeadline(code: code)
       tooltip = TrayStatusStore.tooltip(phrase: phrase)
     } else {
       tooltip = trayStatus.tooltip

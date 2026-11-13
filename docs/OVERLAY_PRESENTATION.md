@@ -805,11 +805,15 @@ code does not prove: a refused or unusable stored calibration reads
   as a take is live, since take start clears the toast and status card;
 - an overlay toast with the blocker headline when the status arrives and at
   every take start while blocked;
-- the tray row "Transcription unavailable" under the header, with one action
-  that opens Settings › Audio at the readiness section, the same destination
-  as the chip's button;
-- the status-bar item: with no activity dot showing, a steady warning dot and
-  the tooltip phrase "Transcription unavailable". It does not pulse.
+- one tray row under the header that names the precise cause (the blocker
+  headline, for example "Microphone calibration required") and is itself the
+  action: it opens Settings › Audio at the readiness section, the same
+  destination as the chip's button. While it shows, the header's status pill
+  and the generic status row are not drawn, so the menu says it once;
+- the status-bar item: a steady warning dot and the same headline as tooltip
+  and accessibility label. The warning dot wins over the activity dot, also
+  while a take records, because that take is the one at risk. It does not
+  pulse.
 
 Both kinds are passive in the overlay. `transcription_unavailable` never
 aborts, resets or finalizes the take that keeps recording.

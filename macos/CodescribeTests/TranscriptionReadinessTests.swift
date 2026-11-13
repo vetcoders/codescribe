@@ -119,11 +119,14 @@ final class TranscriptionReadinessTests: XCTestCase {
 
   func testTrayNoticeCopyInBothLanguages() {
     let calibration = TranscriptionReadinessNotice(code: "admission_calibration_unusable", locale: en)
-    XCTAssertEqual(calibration.title, "Transcription unavailable")
+    XCTAssertEqual(calibration.title, "Microphone needs recalibration")
     XCTAssertEqual(calibration.actionTitle, "Calibrate microphone")
 
     let polish = TranscriptionReadinessNotice(code: "admission_calibration_unusable", locale: pl)
-    XCTAssertEqual(polish.title, "Transkrypcja niedostępna")
+    XCTAssertEqual(polish.title, "Wymagana ponowna kalibracja mikrofonu")
+    XCTAssertEqual(
+      TranscriptionReadinessNotice(code: "admission_calibration_missing", locale: pl).title,
+      "Wymagana jest kalibracja mikrofonu")
     XCTAssertEqual(polish.actionTitle, "Kalibruj mikrofon")
 
     let seal = TranscriptionReadinessNotice(code: "admission_seal_lane_disarmed", locale: en)
