@@ -40,6 +40,8 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
   backgrounds or resize feedback, including layout changes to their bounds.
 - `docs/ENV_REGISTRY.toml` — every environment variable the app reads.
 - `docs/LOCALIZATION.md` — String Catalogs and UI copy rules.
+- `docs/NAMING.md` — the product is spelled `x9bus`: spelling by context, the
+  two technical exceptions, forbidden forms and the `make verify-naming` gate.
 - `docs/PRIMITIVES.md` — workspace roots and runtime building blocks.
 - `docs/ADR/README.md` — architecture decisions, standing "no" rules and revisit triggers.
 - `docs/RELEASE_ROLLBACK_RUNBOOK.md` — Sparkle `appcast.xml`, GitHub Release and client rollback procedure.
