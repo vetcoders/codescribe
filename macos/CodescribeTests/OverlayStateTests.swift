@@ -7343,14 +7343,6 @@ final class OverlayStateTests: XCTestCase {
     return (store, reads)
   }
 
-  /// Long enough for a probe that was wrongly started to have been read.
-  private func letAnyProbeRun() async {
-    for _ in 0..<20 {
-      await Task.yield()
-      try? await Task.sleep(nanoseconds: 2_000_000)
-    }
-  }
-
   /// A blocker repaired outside a calibration (a grant, a device, the Seal
   /// lane) leaves the store blocked. A take the controller named no blocker
   /// for shows no toast from that old verdict; the store is re-read once and
@@ -7377,8 +7369,10 @@ final class OverlayStateTests: XCTestCase {
 
   /// The controller's `transcription_unavailable` for this take precedes its
   /// `started` on the same stream: the toast names that take's own code and
-  /// nothing is re-read.
-  func testStartedTakeNamesItsOwnBlockerCodeWithoutReadingAdmission() async {
+  /// nothing is re-read. `pendingRead` is set synchronously by a request, so
+  /// its absence right after `started` proves no read was asked for, however
+  /// slowly a wrongly started read would have run.
+  func testStartedTakeNamesItsOwnBlockerCodeWithoutReadingAdmission() {
     let (store, reads) = countingReadiness(verdict: .sampleGranted)
     let state = OverlayState(readiness: store)
     let code = "admission_calibration_refused"
@@ -7391,13 +7385,13 @@ final class OverlayStateTests: XCTestCase {
     state.handleRecordingStarted()
 
     XCTAssertEqual(state.toast, AdmissionRefusalCopy.unavailableHeadline(code: code))
-    await letAnyProbeRun()
-    XCTAssertEqual(reads.withLock { $0 }, 0, "a named blocker needs no re-read")
+    XCTAssertNil(store.pendingRead, "a named blocker needs no re-read")
+    XCTAssertEqual(reads.withLock { $0 }, 0)
     XCTAssertEqual(state.readiness.state, .blocked(code: code))
   }
 
   /// A repeated `started` for an open capture settles nothing a second time.
-  func testDuplicateStartedDoesNotReadAdmissionTwice() async {
+  func testDuplicateStartedDoesNotReadAdmissionTwice() async throws {
     var verdict = CsAdmissionReadiness.sampleMissing
     verdict.code = "admission_seal_lane_disarmed"
     let (store, reads) = countingReadiness(verdict: verdict)
@@ -7409,12 +7403,13 @@ final class OverlayStateTests: XCTestCase {
 
     state.handleRecordingPreparing()
     state.handleRecordingStarted()
-    let firstRead = await waitUntil { reads.withLock { $0 } >= 1 }
-    XCTAssertTrue(firstRead)
+    let firstRead = try XCTUnwrap(store.pendingRead, "the first started requests one read")
+    await firstRead.value
+    XCTAssertNil(store.pendingRead, "a finished read is no longer pending")
     state.handleRecordingStarted()
-    await letAnyProbeRun()
 
-    XCTAssertEqual(reads.withLock { $0 }, 1, "the duplicate started must not read again")
+    XCTAssertNil(store.pendingRead, "the duplicate started must not request another read")
+    XCTAssertEqual(reads.withLock { $0 }, 1)
     XCTAssertEqual(state.readiness.state, .blocked(code: "admission_seal_lane_disarmed"))
   }
 

@@ -88,6 +88,28 @@ final class TranscriptionReadinessTests: XCTestCase {
     XCTAssertEqual(store.state, .blocked(code: "admission_calibration_refused"))
   }
 
+  /// A request is visible at once, before its answer: a newer request
+  /// replaces the pending read, and the pending read is cleared when it
+  /// finishes.
+  func testPendingReadIsTheLatestRequest() async throws {
+    let store = TranscriptionReadinessStore(probe: { .sampleMissing })
+    XCTAssertNil(store.pendingRead)
+
+    let older = try XCTUnwrap(store.refresh())
+    XCTAssertEqual(store.pendingRead, older)
+    let newer = try XCTUnwrap(store.refresh())
+    XCTAssertEqual(store.pendingRead, newer, "the newer request replaces the older")
+
+    await older.value
+    await newer.value
+    XCTAssertNil(store.pendingRead)
+    XCTAssertEqual(store.state, .blocked(code: "admission_calibration_missing"))
+
+    let unprobed = TranscriptionReadinessStore()
+    unprobed.refresh()
+    XCTAssertNil(unprobed.pendingRead, "no probe, no request")
+  }
+
   // MARK: Tray
 
   func testTrayExposesTheNoticeAndItsRepairOnlyWhileBlocked() throws {
