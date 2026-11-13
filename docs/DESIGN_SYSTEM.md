@@ -6,14 +6,23 @@ channels to coding agents.
 
 **Native, calm, Apple HIG first.** macOS supplies colour, material and
 controls. The brand lives in the word `x9bus`, in the mark and in the mono
-layer. It never lives in custom chrome. Before any visual change: read the HIG
-page, then the code, then change.
+layer. Before any visual change: read the HIG page, then the code, then
+change.
 
-This is the one design-system document. It states rules, meanings and
-decisions; exact values live in the code it names. **A cut that changes how
-the app looks updates this document in the same commit.** A decision recorded
-here names who made it and when; anything undecided is in
-[Open decisions](#open-decisions) and nowhere else.
+**Native by default.** x9bus is built on native macOS components and the Apple
+Human Interface Guidelines. A departure is allowed when it has a functional or
+design reason — it makes x9bus work better or easier to recognise — and it
+needs the explicit prior consent of Monika or Maciej.
+
+**Freedom to execute, not to set the standard.** An agent may correct and
+refine the implementation within this system on its own: a spacing, an
+alignment, a wrong token, a state that does not follow the rule. Consent is
+needed to change a rule or to depart from one knowingly. Agents may propose
+alternatives; a proposal is not a decision until Monika or Maciej approves it.
+
+This is the one design-system document. It states the current standard —
+rules and meanings; exact values live in the code it names. Update it when a
+design rule changes, not for a correction made within the rules.
 
 Related contracts, each the single owner of its subject:
 
@@ -26,9 +35,6 @@ Related contracts, each the single owner of its subject:
 - [`LOCALIZATION.md`](LOCALIZATION.md) — String Catalogs and UI copy rules.
 
 ## Vocabulary
-
-Name the element, then judge it, then find its cause in code. A reported
-symptom is not a proven cause; a disproved cause does not disprove the symptom.
 
 | Word             | Means                                                                                       | Not to be confused with |
 | ---------------- | ------------------------------------------------------------------------------------------- | ----------------------- |
@@ -43,7 +49,6 @@ symptom is not a proven cause; a disproved cause does not disprove the symptom.
 | veil             | the dimming layer over the glass of overlay reading surfaces; never on header glass         | a card                  |
 | header           | the window band with the wordmark and controls; content scrolls under it                    | a section title         |
 | bar              | the horizontal overlay form (MIDI): wordmark, wave, time, channel chips, controls           | the window header       |
-| christmas tree   | several colours at once with no meaning — avoid                                             | —                       |
 
 ## Colour
 
@@ -55,9 +60,13 @@ truth layer, `CSColor` its SwiftUI projection).
 1. **System colours, not custom ones.** System colours carry light, dark and
    Increase Contrast variants and follow the user. The only custom values are
    terracotta, the sheet shades and the overlay veils.
-2. **One colour, one meaning.** A colour never means two things; a role never
-   has two colours.
-3. **Colour never alone.** Every state also has a glyph or a word.
+2. **Semantic roles, not free colour.** Each state colour has one role and a
+   closed list of contexts in which it may appear
+   ([State colours](#state-colours)). A state wears the same colour
+   everywhere. Agents do not add a meaning, a context or an exception on
+   their own; that needs the consent of Monika or Maciej.
+3. **Colour never alone.** Every state also has a glyph or a word. That does
+   not replace contrast (rule 8).
 4. **A correct state has no colour:** secondary text plus a check.
 5. **Colour sparingly.** Only what is active, important or new gets colour. On
    glass, at most one control has a coloured fill.
@@ -65,34 +74,45 @@ truth layer, `CSColor` its SwiftUI projection).
    replacement. The app ships no `AccentColor` asset; with Multicolor, macOS
    gives blue.
 7. **The brand yields to content.** No logos or brand marks in every window.
-8. **Both appearances, every time.** Check every text/background pair in Light
-   and Dark.
+8. **Legible in every appearance.** Text has a contrast of at least 4.5:1
+   against its background; 3:1 is enough for text of 18 pt and larger (14 pt
+   when bold) and for glyphs and state marks that carry meaning. This holds in
+   Light and in Dark, on glass and material over any wallpaper, and with
+   Increase Contrast, where no pair may lose contrast and edges and separators
+   become clearly visible. System colours bring their own variants; every
+   custom value — terracotta, the sheet shades, the overlay veils — is checked
+   by hand in each of these conditions.
 
 In the app always use the token, never a hex value.
 
 ### Accent — `CSColor.chromeAccent`
 
-The accent takes: sidebar selection and icons (macOS does this), switches, the
-keyboard focus outline, the one primary action of a view
-(`csAction(prominent: true)`), the selected choice (`csChoice(selected: true)`;
-`CSAlpha.selectionWash` fill, `CSAlpha.selectionStroke` edge), `CSProgressBar`,
-the chevron of the "Current" pill, the Settings Save button, the hover edge of
-overlay header controls, the blinking caret while an Agent turn streams, the
-IMPORTANT callout and the plain quote bar.
+The accent marks selection, keyboard focus and the one primary action of a
+view. System controls take it by themselves (sidebar selection, switches, the
+focus outline); the app's own controls take it through
+`csAction(prominent: true)`, `csChoice(selected: true)` and `CSProgressBar`. A
+view has one accented action, not several.
 
 Exception: the selected conversation in the bus is neutral (`Color.primary` at
 12 %), because the accent could blend into voice and presence colours.
 
 ### State colours
 
-| Meaning                                                                  | Token                                         | System colour |
-| ------------------------------------------------------------------------ | --------------------------------------------- | ------------- |
-| error, destructive action, blocked                                       | `CSColor.danger`                              | systemRed     |
-| attention: a warning with an action, work in progress, an uncertain word | `CSColor.amber`, `CSColor.modeProcessing`     | systemOrange  |
-| the agent: an agent speaks, voice routed to an agent                     | `CSColor.assistive`, `CSColor.modeAgent`      | systemIndigo  |
-| silence while recording (lamp)                                           | `CSColor.indicatorSilence`                    | systemYellow  |
-| a connected agent (presence dot only), a recognized gesture test         | `CSColor.success`                             | systemGreen   |
-| a dictation being recorded                                               | `CSColor.terracotta`, `CSColor.modeDictation` | — (custom)    |
+| Colour                | Role      | Permitted contexts                                                                                    | Token                                         |
+| --------------------- | --------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| red (systemRed)       | error     | an error, a destructive action, something blocked                                                     | `CSColor.danger`                              |
+| orange (systemOrange) | attention | a warning that asks for an action; work in progress (transcribing); an uncertain word in a transcript | `CSColor.amber`, `CSColor.modeProcessing`     |
+| indigo (systemIndigo) | the agent | an agent speaks; your voice goes to an agent                                                          | `CSColor.assistive`, `CSColor.modeAgent`      |
+| yellow (systemYellow) | silence   | silence detected during an active recording — the lamp for no detected speech, and nothing else       | `CSColor.indicatorSilence`                    |
+| green (systemGreen)   | confirmed | a connected agent (presence dot only); a recognized gesture test                                      | `CSColor.success`                             |
+| terracotta (custom)   | dictation | a dictation being recorded                                                                            | `CSColor.terracotta`, `CSColor.modeDictation` |
+
+Yellow is the system yellow with no value of its own. It never means a
+warning, work in progress or an idle agent.
+
+The colours stay as they are. Before a context is moved to another colour or
+split off, check how that state behaves in the running code and on screen;
+this table alone is not grounds for a change.
 
 Orange in the bus marks only transient technical warnings ("Agent channel
 status unavailable"), never an agent's state or a message's fate. Green appears
@@ -102,8 +122,7 @@ nowhere but the presence dot and the gesture test. Red means error only.
 
 [`DICTATION_COLOR.md`](DICTATION_COLOR.md) is the rule and
 `scripts/data/dictation-color-allowed.txt` the list of places; the gate
-`make verify-dictation-color` holds the code to that list. In short (Monika,
-2026-11-13):
+`make verify-dictation-color` holds the code to that list. In short:
 
 - terracotta (`#D97757`) is the colour of dictation and of nothing else;
 - it is not a brand accent: not on the logo, the app icon, the wordmark,
@@ -114,8 +133,7 @@ nowhere but the presence dot and the gesture test. Red means error only.
   agent channel wears the recording colour while the user speaks;
 - a new place for the colour needs the consent of Monika or Maciej.
 
-A recording wears the colour of its mode on every surface (D6, Monika,
-2026-11-06). Orange only while transcribing, yellow only for silence during a
+A recording wears the colour of its mode on every surface. Orange only while transcribing, yellow only for silence during a
 recording, red only for errors.
 
 ### Text, lines, surfaces
@@ -281,7 +299,7 @@ Source: `macos/Codescribe/DesignSystem/CSIcon.swift`.
   role when the file is touched.
 - **Exception:** text glyphs in the overlay header: ✦ agent list, ❖ assigned
   agent, and in its place ␆ (agent acknowledged) and ⚠︎ (status unavailable).
-  The transcription control is the SF Symbol `note.text` (D7, 2026-11-06),
+  The transcription control is the SF Symbol `note.text`,
   selected neutrally like the pin.
 - No emoji in the interface; no custom icon font.
 
@@ -303,7 +321,7 @@ Source: `Wordmark` in `Components.swift`; the name comes from
 
 ### Mark
 
-Decided by Monika, 2026-11-13. The mark reads **x9**: a lowercase x beside a 9
+The mark reads **x9**: a lowercase x beside a 9
 drawn as a speech bubble, the bubble's tail being the tail of the digit. Nine
 is the number of channels.
 
@@ -347,7 +365,7 @@ them. Change the source first, then re-render.
 ## Imagery
 
 Use real product renders only. The screenshots in `site/public/shots/` predate
-the 2026-11-05 palette and the rename: do not use them as reference for the
+the current palette and the rename: do not use them as reference for the
 app.
 
 ## Bus markers
@@ -382,7 +400,7 @@ changes width.
 | blinking indigo              | the agent is speaking: its reply is being played aloud; the presence dot returns afterwards |
 | antenna (indigo)             | channel 0 — everyone                                                                        |
 
-**Moon and stall are different things (Monika, 2026-11-06).** The moon is your
+**Moon and stall are different things.** The moon is your
 choice ("Do not disturb"): the agent sleeps, messages wait. A stall is a
 problem: the agent is alive, without the moon, and not acknowledging reads.
 **"zzz" appears only with the moon on**, never for a stall — everywhere: dot,
@@ -473,7 +491,7 @@ English is the source key; Polish ships in the same cut.
   lowercase. An account the Agent uses is an **Agent account** / **Konto
   Agenta**.
 
-### Reasoning level (Monika, 2026-11-06)
+### Reasoning level
 
 Translate it like any setting: a level is a setting, not an identifier, so the
 interface shows it in the app's language. Only model names stay verbatim.
@@ -489,7 +507,7 @@ interface shows it in the app's language. Only model names stay verbatim.
   command; its hints show the translated name with the value to type as a
   caption.
 
-### Glossary (decisions of 2026-10-06 and 2026-10-18)
+### Glossary
 
 | Meaning                        | English                      | Polish                                   |
 | ------------------------------ | ---------------------------- | ---------------------------------------- |
