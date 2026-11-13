@@ -162,8 +162,9 @@ final class TranscriptionReadinessTests: XCTestCase {
     .starting, .idle, .listening, .processing, .success, .error, .thermal, .hotkeyConflict,
   ]
 
-  /// Without a blocker the readiness input changes nothing; with one, only
-  /// "Ready" is withdrawn and every other status keeps its own phrase beside it.
+  /// Without a blocker the readiness input changes nothing; with one, the
+  /// resting phrases ("Ready", "Done!") are withdrawn, as the resting pill is,
+  /// and every other status keeps its own phrase beside the blocker.
   func testMenuBarTooltipComposesReadinessWithTheTrayStatus() {
     let blocker = "Microphone calibration required"
 
@@ -174,9 +175,23 @@ final class TranscriptionReadinessTests: XCTestCase {
         "no blocker leaves the tooltip as it was for \(kind)")
     }
 
-    let idle = TrayStatusStore.preview(kind: .idle).menuBarTooltip(transcriptionBlocker: blocker)
-    XCTAssertTrue(idle.contains(blocker))
-    XCTAssertFalse(idle.contains("Ready"), "Ready would contradict the blocker")
+    let resting: [(CsTrayStatusKind, String)] = [(.idle, "Ready"), (.success, "Done!")]
+    for (kind, phrase) in resting {
+      let tooltip = TrayStatusStore.preview(kind: kind)
+        .menuBarTooltip(transcriptionBlocker: blocker)
+      XCTAssertTrue(tooltip.contains(blocker), "\(kind) names the blocker: \(tooltip)")
+      XCTAssertFalse(tooltip.contains(phrase), "\(phrase) would read as ready: \(tooltip)")
+    }
+
+    // The tooltip and the header pill withdraw the same kinds: a kind keeps
+    // its own line above the blocker exactly when it keeps its pill.
+    for kind in allTrayKinds {
+      let store = TrayStatusStore.preview(kind: kind)
+      let keepsOwnPhrase = store.menuBarTooltip(transcriptionBlocker: blocker).contains("\n")
+      XCTAssertEqual(
+        keepsOwnPhrase, store.showsHeaderPill(transcriptionBlocked: true),
+        "\(kind): tooltip and pill agree")
+    }
 
     let separate: [(CsTrayStatusKind, String)] = [
       (.hotkeyConflict, "Hotkey conflict"),

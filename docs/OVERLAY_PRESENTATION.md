@@ -839,7 +839,8 @@ code does not prove: a refused or unusable stored calibration reads
   pill ("Idle", "Done!") steps aside, because it would read as ready;
 - the status-bar item: one monochrome system warning symbol beside the mark,
   and the blocker headline in the tooltip and accessibility label. The
-  headline replaces "Ready" only; any other tray status keeps its own phrase
+  headline replaces only the resting phrases ("Ready", "Done!"), the same
+  kinds whose pill steps aside; any other tray status keeps its own phrase
   on the line above the headline. The warning shows also
   while a take records, because that take is the one at risk. It is read by
   its shape and takes the menu bar's own text colour, light or dark; it is

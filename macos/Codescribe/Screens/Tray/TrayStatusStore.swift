@@ -241,14 +241,16 @@ final class TrayStatusStore: ObservableObject {
 
   /// The menu bar tooltip with the transcription-readiness phrase as an input.
   ///
-  /// Readiness composes with the tray status instead of replacing it. Only
-  /// "Ready" is withdrawn while takes cannot be transcribed, because it would
-  /// contradict the blocker; every other status is a separate cause (a hotkey
-  /// conflict, the backend, thermal throttling, a live take) and keeps its own
-  /// phrase on the line above the blocker.
+  /// Readiness composes with the tray status instead of replacing it. A
+  /// resting phrase ("Ready", "Done!") is withdrawn while takes cannot be
+  /// transcribed, because it would read as ready, so the blocker stands
+  /// alone, as in the header where the resting pill steps aside. Every other
+  /// status is a separate cause (a hotkey conflict, the backend, thermal
+  /// throttling, a live take) and keeps its own phrase on the line above the
+  /// blocker.
   func menuBarTooltip(transcriptionBlocker: String?) -> String {
     guard let transcriptionBlocker else { return tooltip }
-    if status.kind == .idle { return Self.tooltip(phrase: transcriptionBlocker) }
+    if isRestingKind { return Self.tooltip(phrase: transcriptionBlocker) }
     return Self.tooltip(phrase: "\(tooltipPhrase)\n\(transcriptionBlocker)")
   }
 
@@ -257,7 +259,13 @@ final class TrayStatusStore: ObservableObject {
   /// steps aside for the readiness row. A live pill and the warning kinds
   /// (with their own detail row) name a different cause and keep showing.
   func showsHeaderPill(transcriptionBlocked: Bool) -> Bool {
-    shouldRipple || showsDetailStatusRow || !transcriptionBlocked
+    !(isRestingKind && transcriptionBlocked)
+  }
+
+  /// Idle and success: neither a live pill nor a warning with its own detail
+  /// row. The one rule the pill and the tooltip both follow while blocked.
+  private var isRestingKind: Bool {
+    !(shouldRipple || showsDetailStatusRow)
   }
 
   /// The tooltip reads differently from the pill for two kinds: it says what the
