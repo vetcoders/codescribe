@@ -27737,16 +27737,6 @@
         }
       }
     },
-    "the Codescribe-managed marker is missing or does not match this client and bridge root" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brakuje znacznika zarządzanego przez Codescribe lub nie pasuje do tej aplikacji agenta i lokalizacji Agent Bridge."
-          }
-        }
-      }
-    },
     "the x9bus helper is not installed" : {
       "comment" : "Archive refusal reason: managed helper missing",
       "localizations" : {
