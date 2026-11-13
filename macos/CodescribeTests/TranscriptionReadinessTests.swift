@@ -174,4 +174,27 @@ final class TranscriptionReadinessTests: XCTestCase {
       chip.chip, AdmissionRefusalCopy.unavailableHeadline(code: "admission_calibration_refused"))
     XCTAssertFalse(chip.sentence.localizedCaseInsensitiveContains("failed"))
   }
+
+  /// A pulsing agent dot repaints the menu bar corner; while the readiness
+  /// warning holds that corner the pulse must not run, and it resumes after.
+  func testWarningMarkStopsTheMenuBarPulseAndReadyResumesIt() {
+    XCTAssertFalse(MenuBarStatusImage.pulseIsDue(pulses: true, warning: true))
+    XCTAssertTrue(MenuBarStatusImage.pulseIsDue(pulses: true, warning: false))
+    XCTAssertFalse(MenuBarStatusImage.pulseIsDue(pulses: false, warning: false))
+    XCTAssertFalse(MenuBarStatusImage.pulseIsDue(pulses: false, warning: true))
+  }
+
+  /// The warning mark is drawn instead of a dot and yields a different image.
+  func testWarningMarkIsNotADot() throws {
+    let base = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+      NSColor.black.setFill()
+      rect.fill()
+      return true
+    }
+    let dotted = MenuBarStatusImage.make(base: base, dot: .systemYellow)
+    let warned = MenuBarStatusImage.make(base: base, dot: .systemYellow, warning: true)
+    XCTAssertNotEqual(
+      try XCTUnwrap(dotted.tiffRepresentation), try XCTUnwrap(warned.tiffRepresentation))
+    XCTAssertFalse(warned.isTemplate)
+  }
 }

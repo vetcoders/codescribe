@@ -1277,7 +1277,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
   /// Owed Agent words pulse the glyph's dot like the pointer dot: opacity
   /// 0.4–1.0 on a ~1.3 s sine, repainted only while the pulse is due.
   private func syncStatusItemPulse() {
-    guard trayStatus.menuBarDotPulses else {
+    // The readiness warning owns the corner while it shows: no pulse repaints
+    // a dot over the triangle.
+    guard
+      MenuBarStatusImage.pulseIsDue(
+        pulses: trayStatus.menuBarDotPulses, warning: model.readiness.isBlocked)
+    else {
       statusItemPulse?.cancel()
       statusItemPulse = nil
       return
@@ -1287,11 +1292,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
       var phase = 0.0
       while !Task.isCancelled {
         do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-        guard let self, self.trayStatus.menuBarDotPulses,
+        guard let self else { return }
+        // State can change during the sleep. A loop that ends on its own
+        // clears its handle, so the next sync can start a new one.
+        guard
+          MenuBarStatusImage.pulseIsDue(
+            pulses: self.trayStatus.menuBarDotPulses, warning: self.model.readiness.isBlocked),
           let button = self.statusItem?.button,
           let base = self.statusItemImage(),
           let dot = self.trayStatus.menuBarDotColor
-        else { return }
+        else {
+          self.statusItemPulse = nil
+          return
+        }
         phase += 0.5
         button.image = MenuBarStatusImage.make(
           base: base,

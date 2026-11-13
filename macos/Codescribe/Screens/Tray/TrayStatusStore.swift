@@ -106,6 +106,12 @@ enum TrayStatusDotIcon {
 /// Menu-bar image for one tray status. Template glyphs adapt to appearance;
 /// the X9Bus bundle icon keeps its original color while activity dots update.
 enum MenuBarStatusImage {
+  /// The dot's pulse repaints the corner every 100 ms. It runs only while the
+  /// status pulses and no warning mark holds that corner.
+  static func pulseIsDue(pulses: Bool, warning: Bool) -> Bool {
+    pulses && !warning
+  }
+
   static func make(
     base: NSImage, dot: NSColor?, rim: NSColor? = nil, warning: Bool = false
   ) -> NSImage {
