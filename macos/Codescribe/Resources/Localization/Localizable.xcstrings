@@ -4361,7 +4361,7 @@
       "localizations" : {
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Tryb chmurowy nie ma adresu transkrypcji na żywo. Ustaw go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
@@ -4372,7 +4372,7 @@
       "localizations" : {
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Tryb chmurowy nie ma klucza transkrypcji na żywo. Dodaj go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
@@ -4383,7 +4383,7 @@
       "localizations" : {
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Tryb chmurowy wymaga Twojej zgody na wysyłanie dźwięku. Udziel jej w Ustawieniach › Dyktowanie."
           }
         }
@@ -4394,7 +4394,7 @@
       "localizations" : {
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Transkrypcja w chmurze odrzuciła logowanie. Zaloguj się ponownie albo sprawdź klucz w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
@@ -13304,7 +13304,7 @@
       "localizations" : {
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Tego nagrania nic nie słuchało — żaden silnik rozpoznawania mowy nie jest włączony. Sprawdź Ustawienia › Dyktowanie."
           }
         }
@@ -20372,7 +20372,7 @@
       "localizations" : {
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Adresu transkrypcji na żywo nie da się użyć. Sprawdź go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
@@ -20394,7 +20394,7 @@
       "localizations" : {
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Połączenie z transkrypcją zamknęło się przed końcem nagrania."
           }
         }
@@ -21015,7 +21015,7 @@
       "localizations" : {
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Ten adres nie obsługuje transkrypcji na żywo. Zmień go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
