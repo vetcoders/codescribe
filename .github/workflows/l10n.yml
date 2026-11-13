@@ -98,6 +98,9 @@ jobs:
       - name: Verify no file gained a product-name spelling docs/NAMING.md forbids
         run: make verify-naming
 
+      - name: Verify terracotta appears only where the dictation colour is allowed
+        run: make verify-dictation-color
+
       - name: Prepare compiler localization extraction
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen

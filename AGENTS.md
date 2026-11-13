@@ -40,6 +40,9 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
   backgrounds or resize feedback, including layout changes to their bounds.
 - `docs/ENV_REGISTRY.toml` — every environment variable the app reads.
 - `docs/LOCALIZATION.md` — String Catalogs and UI copy rules.
+- `docs/DICTATION_COLOR.md` — terracotta is the colour of dictation only; the
+  list of allowed places and the `make verify-dictation-color` gate. A new use
+  needs a founder's consent.
 - `docs/NAMING.md` — the product is spelled `x9bus`: spelling by context, the
   two technical exceptions, forbidden forms and the `make verify-naming` gate.
 - `docs/PRIMITIVES.md` — workspace roots and runtime building blocks.
