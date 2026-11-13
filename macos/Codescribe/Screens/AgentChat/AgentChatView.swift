@@ -274,11 +274,10 @@ private struct AgentIntegratedChrome: ViewModifier {
   /// Actual information and controls inside the rectangular detail glass.
   /// AppKit's top accessory places this in the existing titlebar band.
   private var headerContent: some View {
-    HStack(spacing: 12) {
-      wordmark
-      identity
-      Spacer(minLength: 12)
-      trailingCluster
+    AgentHeaderBar(
+      hasIdentity: store.currentThread != nil, wordmark: wordmark, identity: identity
+    ) { density in
+      trailingCluster(density)
     }
     .padding(.horizontal, 12)
     .frame(height: 52)
@@ -298,12 +297,14 @@ private struct AgentIntegratedChrome: ViewModifier {
     }
   }
 
-  private var trailingCluster: some View {
+  private func trailingCluster(_ density: AgentHeaderDensity) -> some View {
     HStack(spacing: 12) {
-      DeveloperPowerMark()
-        .fixedSize()
+      if density.showsCaption {
+        DeveloperPowerMark()
+          .fixedSize()
+      }
       AgentWidthModeButton()
-      AgentContextToggle(presenter: contextCard)
+      AgentContextToggle(presenter: contextCard, compact: density.compactsContext)
       pinToggle
       threadMenu
     }
