@@ -1768,6 +1768,10 @@ def verify_code_corridors(
             signature = hop.get("signature_contains")
             required_code = hop.get("required_code")
             forbidden_code = hop.get("forbidden_code", [])
+            # The body's last executable code. `required_code` is found
+            # anywhere in the body; a verdict that must be the function's
+            # return value is named here and compared against the body's end.
+            required_ending = hop.get("required_ending")
             ast_contract = hop.get("ast_contract")
             if ast_contract is not None and (
                 ast_contract != symbol or AST_BODIES.get(symbol) != file
@@ -1790,6 +1794,13 @@ def verify_code_corridors(
                     or not code_without_comments_or_strings(item)
                     for item in forbidden_code
                 )
+                or (
+                    required_ending is not None
+                    and (
+                        not isinstance(required_ending, str)
+                        or not code_without_comments_or_strings(required_ending)
+                    )
+                )
             ):
                 raise RuntimeError(f"corridor {name} has malformed hop: {hop}")
             rows = corridor_body_rows(
@@ -1804,6 +1815,7 @@ def verify_code_corridors(
             required_code_in_order = False
             dead_code_markers: list[str] = []
             forbidden_code_hits: list[str] = []
+            ending_missing = False
             unreachable_required_code: list[dict[str, Any]] = []
             if len(rows) == 1:
                 body = rows[0]
@@ -1824,6 +1836,9 @@ def verify_code_corridors(
                     snippet for snippet in forbidden_code
                     if code_without_comments_or_strings(snippet) in code
                 ]
+                ending_missing = required_ending is not None and not code.endswith(
+                    code_without_comments_or_strings(required_ending)
+                )
                 cursor = 0
                 required_code_in_order = True
                 required_occurrences: list[tuple[str, int]] = []
@@ -1906,6 +1921,11 @@ def verify_code_corridors(
             elif not required_code_in_order:
                 failures.append(
                     f"corridor {name} hop {symbol} has executable code out of required order"
+                )
+            elif ending_missing:
+                failures.append(
+                    f"corridor {name} hop {symbol} does not end with required code "
+                    f"{[required_ending]}"
                 )
             elif dead_code_markers:
                 failures.append(

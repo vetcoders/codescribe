@@ -1126,9 +1126,9 @@
                 "vad_open_sample: Some(occurrence.sample_start),",
                 "vad_close_sample: Some(occurrence.sample_end),",
                 "evidence_calibration_version: calibration.version.clone(),",
-                "if !ledger.qualify(&evidence, calibration).is_qualified() {",
-                "return false;"
-              ]
+                "ledger.qualify(&evidence, calibration).is_qualified()"
+              ],
+              "required_ending": "};\n    ledger.qualify(&evidence, calibration).is_qualified()\n}"
             },
             {
               "symbol": "admit_ledger_label",
