@@ -77,14 +77,19 @@ final class TrayViewModel: ObservableObject {
   var onOpenLogFolder: () -> Void = {}
   var onCopyDebugInfo: () -> Void = {}
 
+  /// Shared with the overlay (`AppModel.readiness`); nil in previews.
+  let readiness: TranscriptionReadinessStore?
+
   init(
     engine: TrayEngine? = nil,
     isRecording: Bool = false,
-    configurationInvalidation: ConfigurationInvalidation? = nil
+    configurationInvalidation: ConfigurationInvalidation? = nil,
+    readiness: TranscriptionReadinessStore? = nil
   ) {
     self.engine = engine
     self.isRecording = isRecording
     self.configurationInvalidation = configurationInvalidation
+    self.readiness = readiness
     // Quick Settings follows writes made in Settings by re-reading the same
     // persisted snapshot; recorder edges are not configuration.
     configurationInvalidationSink = configurationInvalidation?.edges(excluding: self)
@@ -115,6 +120,22 @@ final class TrayViewModel: ObservableObject {
     quickSettingsExpanded = false
   }
 
+  // MARK: - Transcription readiness
+
+  /// The persistent tray row while takes cannot be transcribed. Nil when ready.
+  var transcriptionNotice: TranscriptionReadinessNotice? {
+    readiness?.blockedCode.map { TranscriptionReadinessNotice(code: $0) }
+  }
+
+  /// The row's action: Settings › Audio at the readiness section, the same
+  /// destination as the overlay chip's calibration button. The view supplies
+  /// the Settings window opener; the tray then steps aside for the window.
+  func openTranscriptionRepair(presentSettings: () -> Void) {
+    SettingsDeepLink.shared.present(.audio, anchor: .audioReadiness)
+    presentSettings()
+    onIntent(.closeTray)
+  }
+
   // MARK: - Derived status (mock copy + palette)
 
   /// Olive "Idle" when stopped, terracotta "Recording" when live.
@@ -137,6 +158,7 @@ final class TrayViewModel: ObservableObject {
   /// means opening the tray always recovers. Guarded on `startsInFlight` so a
   /// genuine start still in flight keeps its lock.
   func refreshStatus() {
+    readiness?.refresh()
     guard let engine else { return }
     refreshQuickSettings()
     Task { [weak self] in

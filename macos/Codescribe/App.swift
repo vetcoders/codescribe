@@ -230,6 +230,7 @@ struct CodescribeApp: App {
       licenseService: LicenseService.shared,
       configurationInvalidation: AppModel.shared.configurationInvalidation
     )
+    model.onPermissionsReprobed = { _ = AppModel.shared.readiness.refresh() }
     let delegate = appDelegate
     model.onApplyInterfaceLanguage = { [weak model] beforeTermination in
       let section = model?.section ?? .creator
@@ -715,6 +716,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     prepareTranscriptHistoryStorage()
     prepareMaxConsultation()
     prewarmRecordingController()
+    // The tray row and the overlay chip must be truthful before the first take.
+    model.readiness.refresh()
     do {
       idleRestartCoordinator = try IdleRestartCoordinator(
         root: URL(fileURLWithPath: hotkeys.idleRestartDirectory()),
@@ -1219,6 +1222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
       button.target = self
     }
     statusItem = item
+    model.readiness.onChange = { [weak self] in self?.applyStatusItemStatus() }
     trayStatus.onChange = { [weak self] status in
       guard let self else { return }
       self.model.overlay.handleIndicatorModeChange(status.indicatorMode)
@@ -1235,24 +1239,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     // Unread replies stay in the tooltip.
     button.imagePosition = .imageOnly
     button.title = ""
+    // While takes cannot be transcribed a warning symbol stands beside the
+    // mark, also during a recording: that take is the one at risk. It is a
+    // monochrome shape, so it cannot be read as the yellow silence dot, and
+    // the mark and its dot stay as they are. The tray row names the cause and
+    // is the action.
+    let activityDot = trayStatus.menuBarDotColor.map(NSColor.init)
+    let needsAttention = model.readiness.isBlocked
     if let base = statusItemImage() {
       button.image = MenuBarStatusImage.make(
         base: base,
-        dot: trayStatus.menuBarDotColor.map(NSColor.init),
-        rim: trayStatus.menuBarDotRim.map(NSColor.init)
+        dot: activityDot,
+        rim: trayStatus.menuBarDotRim.map(NSColor.init),
+        warning: needsAttention
       )
     } else {
       button.image = nil
     }
     syncStatusItemPulse()
     button.contentTintColor = nil
-    let tooltip = trayStatus.tooltip
+    // The tray status owns the tooltip; readiness is one of its inputs, so a
+    // hotkey conflict, an error or thermal throttling stays named beside it.
+    let tooltip = trayStatus.menuBarTooltip(
+      transcriptionBlocker: model.readiness.blockedCode.map {
+        AdmissionRefusalCopy.unavailableHeadline(code: $0)
+      })
     button.toolTip =
       hasUnreadAgentUpdate
       ? String(
         localized: "\(tooltip) - Agent reply ready",
         comment: "Menu bar tooltip while an unread agent reply waits; %@ is the status tooltip")
       : tooltip
+    // The glyph and its dot carry no text; assistive tech reads the same
+    // phrase, so the warning is never color alone.
+    button.setAccessibilityLabel(button.toolTip)
   }
 
   /// Owed Agent words pulse the glyph's dot like the pointer dot: opacity
@@ -1268,15 +1288,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
       var phase = 0.0
       while !Task.isCancelled {
         do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-        guard let self, self.trayStatus.menuBarDotPulses,
+        guard let self else { return }
+        // State can change during the sleep. A loop that ends on its own
+        // clears its handle, so the next sync can start a new one.
+        guard
+          self.trayStatus.menuBarDotPulses,
           let button = self.statusItem?.button,
           let base = self.statusItemImage(),
           let dot = self.trayStatus.menuBarDotColor
-        else { return }
+        else {
+          self.statusItemPulse = nil
+          return
+        }
         phase += 0.5
+        // Each pulse frame keeps the readiness warning beside the mark.
         button.image = MenuBarStatusImage.make(
           base: base,
-          dot: NSColor(dot).withAlphaComponent(0.7 + 0.3 * sin(phase))
+          dot: NSColor(dot).withAlphaComponent(0.7 + 0.3 * sin(phase)),
+          warning: self.model.readiness.isBlocked
         )
       }
     }

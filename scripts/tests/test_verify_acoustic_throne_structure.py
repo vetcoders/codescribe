@@ -3265,8 +3265,36 @@ class CurrentChainMutantTests(unittest.TestCase):
              [("if window.samples.is_empty() {", "if window.samples.len() > usize::MAX {")]),
             # The ledger never mints evidence; a prior qualification is reused.
             ("ledger_qualify_dropped", "qualify_owned_occurrence",
-             [("if !ledger.qualify(&evidence, calibration).is_qualified() {",
-               "if !ledger.is_qualified(occurrence) {")]),
+             [("ledger.qualify(&evidence, calibration).is_qualified()",
+               "ledger.is_qualified(occurrence)")]),
+            # Evidence is minted, but the ledger's refusal is thrown away. The
+            # verdict is the function's tail expression, so it must be returned.
+            ("ledger_refusal_swallowed", "qualify_owned_occurrence",
+             [("    ledger.qualify(&evidence, calibration).is_qualified()\n}",
+               "    let _ = ledger.qualify(&evidence, calibration).is_qualified();\n"
+               "    true\n}")]),
+            # The verdict is returned inverted: refused evidence qualifies.
+            ("ledger_refusal_negated", "qualify_owned_occurrence",
+             [("    ledger.qualify(&evidence, calibration).is_qualified()\n}",
+               "    !ledger.qualify(&evidence, calibration).is_qualified()\n}")]),
+            # The whole mint moves into a branch whose other arm qualifies
+            # unconditionally; the literal and the call stay adjacent.
+            ("ledger_mint_made_conditional", "qualify_owned_occurrence",
+             [("    let evidence = AcousticEvidence {", "    if occurrence.sample_end > 0 {\n    let evidence = AcousticEvidence {"),
+              ("    ledger.qualify(&evidence, calibration).is_qualified()\n}",
+               "    ledger.qualify(&evidence, calibration).is_qualified()\n"
+               "    } else {\n"
+               "        true\n"
+               "    }\n}")]),
+            # The verdict is minted inside a branch whose other arm qualifies
+            # unconditionally.
+            ("ledger_verdict_made_conditional", "qualify_owned_occurrence",
+             [("    ledger.qualify(&evidence, calibration).is_qualified()\n}",
+               "    if occurrence.sample_end > 0 {\n"
+               "        ledger.qualify(&evidence, calibration).is_qualified()\n"
+               "    } else {\n"
+               "        true\n"
+               "    }\n}")]),
             # Evidence is minted against a calibration version nobody measured.
             ("calibration_version_forged", "qualify_owned_occurrence",
              [("evidence_calibration_version: calibration.version.clone(),",
@@ -3289,6 +3317,33 @@ class CurrentChainMutantTests(unittest.TestCase):
                 self.assertTrue(
                     any("capture_to_ledger" in failure and symbol in failure
                         for failure in failures), (name, failures))
+
+    def test_required_ending_is_declared_and_refuses_a_malformed_value(self):
+        """The shipped hop names its ending, and the key cannot be emptied."""
+        symbol = "qualify_owned_occurrence"
+
+        def contracts_with_ending(value):
+            contracts = copy.deepcopy(self.contracts)
+            hop = next(hop for corridor in contracts
+                       if corridor["name"] == "capture_to_ledger"
+                       for hop in corridor["hops"] if hop["symbol"] == symbol)
+            # Dropping the key from the manifest would switch the rule off.
+            self.assertIn("required_ending", hop)
+            hop["required_ending"] = value
+            return contracts
+
+        for value in ("", "// only a comment", 7, ["}"], None):
+            with self.subTest(required_ending=value):
+                with self.assertRaises(RuntimeError):
+                    VERIFIER.verify_code_corridors(
+                        self.seed, contracts_with_ending(value))
+        # A body cut short of its closing brace cannot satisfy the ending.
+        failures = self.run_mutations(
+            symbol, "core/pipeline/streaming/apple_live_session.rs",
+            [("    ledger.qualify(&evidence, calibration).is_qualified()\n}",
+              "    ledger.qualify(&evidence, calibration).is_qualified()\n")])
+        self.assertTrue(any("does not end with required code" in failure
+                            and symbol in failure for failure in failures), failures)
 
     def test_pinned_admission_bypasses_are_rejected(self):
         """Each pin bypass must fail at its own capture-to-ledger hop."""

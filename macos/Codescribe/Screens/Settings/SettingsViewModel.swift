@@ -1291,6 +1291,10 @@ final class SettingsViewModel: ObservableObject {
   var sheetShadeDark: SheetShade { sheetShadePreference.current(dark: true) }
   var sheetShadeLight: SheetShade { sheetShadePreference.current(dark: false) }
   var onApplyAppearance: (() -> Void)?
+  /// Called after every permission re-probe. A grant can move acoustic
+  /// admission, so the host re-reads the shared transcription-readiness
+  /// verdict. Nil in tests and previews: no core read.
+  var onPermissionsReprobed: (() -> Void)?
   private let appearancePreference: AppearancePreference
   private let sheetShadePreference: SheetShadePreference
   private let channelMapPreference: OverlayChannelMapPreference
@@ -1748,6 +1752,7 @@ final class SettingsViewModel: ObservableObject {
     // "Open System Settings") should bring hotkeys live without an app
     // restart. Idempotent bridge call — a no-op once the tap is already armed.
     hotkeys?.rearmAfterPermissionGrant()
+    onPermissionsReprobed?()
   }
 
   func notePermissionRequested(_ kind: PermissionKind) {

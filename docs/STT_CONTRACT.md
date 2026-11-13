@@ -857,6 +857,27 @@ selected settings generation, in this order, and stops at the first blocker:
 | 4     | `admission_seal_lane_disarmed`                                             | `audio.seal_lane_armed=false`, or the `CODESCRIBE_SILERO_FUSION=0` power-user override → no occurrence can qualify or commit        | enable **Seal lane** in Settings › Audio; if overridden, remove the override or set it to `1` |
 | 5     | `admission_seal_vad_unavailable`                                           | Silero ORT session refused to load                                                                                                  | reinstall / check the embedded VAD asset                                                      |
 
+Ordinary dictation (hold and toggle) is refused only by blockers 1 and 2. With
+blockers 3 to 5 its audio capture and direct transcription continue, and the
+controller publishes the typed status `transcription_unavailable` for that
+take: non-terminal, with the blocker code and its one action. It never says
+the recording was refused.
+
+A voice message to an agent channel (`dispatch_agent_channel`, a live chord)
+evaluates the same admission before it touches the recorder, and any blocker
+refuses the chord: no stream opens and nothing reaches a bus. It publishes the
+typed status `channel_admission_refused`, which names only the refused attempt
+and never a capture, and plays the refusal sound. This early refusal is the
+candidate behaviour of 2026-11-13 and awaits product acceptance.
+
+The interface shows both statuses through one acoustic-admission readiness
+owner; see `docs/OVERLAY_PRESENTATION.md`. That owner reflects this admission
+only. With `seal_ledger_enabled=false` admission returns `Ok` without a
+calibration, so a fresh, uncalibrated profile reads as ready; and no admission
+code is emitted for a missing Speech Recognition grant
+(`admission_speech_recognition_unavailable` is never produced by
+`AdmissionBlocker`).
+
 A refusal writes nothing to the Transcript Bus, opens no stream, resets the
 session to Idle and reaches the overlay as a typed, passive
 `PresentationStatusProjection` with kind `admission_refused`, the blocker code,
