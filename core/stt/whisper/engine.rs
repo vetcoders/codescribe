@@ -704,14 +704,28 @@ impl LocalWhisperEngine {
         // Load weights directly from bytes - NO DISK I/O!
         let mut raw_tensors = candle_core::safetensors::load_buffer(embedded.weights, &Device::Cpu)
             .context("Failed to deserialize embedded weights")?;
-        let alignment_heads = match raw_tensors.remove("alignment_heads") {
-            Some(tensor) => parse_alignment_heads(
-                &tensor,
-                config.decoder_layers,
-                config.decoder_attention_heads,
-            )?,
-            None => Vec::new(),
-        };
+        // The same two readings as the disk loader: an MLX bundle carries its
+        // alignment heads as a tensor, a Transformers bundle in its
+        // generation config, beside two tensors the model does not read.
+        let alignment_heads =
+            if architecture.layout == crate::whisper_weights::WhisperLayout::Transformers {
+                raw_tensors
+                    .retain(|name, _| !crate::whisper_weights::is_unread_transformers_tensor(name));
+                crate::whisper_weights::parse_transformers_alignment_heads(
+                    embedded.generation_config,
+                    "embedded generation_config.json",
+                    architecture,
+                )?
+            } else {
+                match raw_tensors.remove("alignment_heads") {
+                    Some(tensor) => parse_alignment_heads(
+                        &tensor,
+                        config.decoder_layers,
+                        config.decoder_attention_heads,
+                    )?,
+                    None => Vec::new(),
+                }
+            };
 
         let vb = build_varbuilder_from_tensors(raw_tensors, &device)?;
         let model = Model::load(&vb, config.clone()).context("Failed to create Whisper Model")?;
@@ -2513,6 +2527,39 @@ mod model_payload_tests {
             !message.contains("Failed to create Whisper Model"),
             "{message}"
         );
+    }
+
+    /// A Transformers bundle embeds as it is published: the mel filterbank is
+    /// the pinned one and the alignment heads come from the generation config.
+    #[test]
+    fn embedded_loader_reads_a_transformers_bundle() {
+        let temp = TempDir::new().unwrap();
+        let architecture = crate::whisper_weights::write_transformers_bundle(temp.path());
+        assert_eq!(
+            architecture.layout,
+            crate::whisper_weights::WhisperLayout::Transformers
+        );
+        let leak = |bytes: Vec<u8>| -> &'static [u8] { Box::leak(bytes.into_boxed_slice()) };
+        let embedded = EmbeddedModel {
+            config: leak(fs::read(temp.path().join("config.json")).unwrap()),
+            tokenizer: leak(fs::read(temp.path().join("tokenizer.json")).unwrap()),
+            mel_filters: leak(crate::whisper_weights::pinned_mel_filters().unwrap()),
+            generation_config: leak(br#"{"alignment_heads": [[0, 0]]}"#.to_vec()),
+            weights: leak(fs::read(temp.path().join("model.safetensors")).unwrap()),
+        };
+
+        let engine = LocalWhisperEngine::from_embedded(&embedded)
+            .expect("an embedded Transformers bundle must load");
+        assert_eq!(engine.alignment_heads, vec![(0, 0)]);
+
+        // The same bundle loads from disk, where no mel file exists either.
+        fs::write(
+            temp.path().join("generation_config.json"),
+            embedded.generation_config,
+        )
+        .unwrap();
+        let from_disk = LocalWhisperEngine::new(temp.path()).expect("the bundle loads from disk");
+        assert_eq!(from_disk.alignment_heads, engine.alignment_heads);
     }
 
     #[test]

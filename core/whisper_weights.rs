@@ -178,8 +178,21 @@ pub(crate) fn load_transformers_alignment_heads(
         return Ok(Vec::new());
     }
     let bytes = read_bounded_metadata_file(&file, MAX_WHISPER_CONFIG_BYTES, "generation config")?;
-    let config: serde_json::Value = serde_json::from_slice(&bytes)
-        .with_context(|| format!("parse Whisper generation config {}", file.display()))?;
+    parse_transformers_alignment_heads(&bytes, &file.display().to_string(), architecture)
+}
+
+/// The same reading from bytes already in memory (the embedded payload).
+/// `source` names them in errors. No bytes means no generation config.
+pub(crate) fn parse_transformers_alignment_heads(
+    bytes: &[u8],
+    source: &str,
+    architecture: WhisperArchitecture,
+) -> Result<Vec<(usize, usize)>> {
+    if bytes.is_empty() {
+        return Ok(Vec::new());
+    }
+    let config: serde_json::Value = serde_json::from_slice(bytes)
+        .with_context(|| format!("parse Whisper generation config {source}"))?;
     let Some(value) = config
         .get("alignment_heads")
         .filter(|value| !value.is_null())
@@ -188,8 +201,7 @@ pub(crate) fn load_transformers_alignment_heads(
     };
     let malformed = || {
         anyhow!(
-            "Whisper generation config {} requires alignment_heads to be a list of [layer, head] pairs",
-            file.display()
+            "Whisper generation config {source} requires alignment_heads to be a list of [layer, head] pairs"
         )
     };
     let pairs = value.as_array().ok_or_else(malformed)?;
@@ -208,8 +220,7 @@ pub(crate) fn load_transformers_alignment_heads(
         let (layer, head) = (index(&pair[0])?, index(&pair[1])?);
         if layer >= architecture.n_text_layer || head >= architecture.n_text_head {
             return Err(anyhow!(
-                "Whisper generation config {} names alignment head ({layer}, {head}) outside the decoder ({} layers x {} heads)",
-                file.display(),
+                "Whisper generation config {source} names alignment head ({layer}, {head}) outside the decoder ({} layers x {} heads)",
                 architecture.n_text_layer,
                 architecture.n_text_head
             ));
