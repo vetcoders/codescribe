@@ -160,7 +160,7 @@ animation (G7).
 Glass is for controls and navigation, never for content (HIG Materials).
 Conversation bubbles stay content, without glass.
 
-Scrollers: no legacy bar; at most a thin bar while scrolling
+Scrollers: no always-visible bar; at most a thin bar while scrolling
 (`csAutohidingScrollers`).
 
 ## Typography
