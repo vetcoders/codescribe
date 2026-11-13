@@ -880,8 +880,13 @@ typed status `channel_admission_refused`, which names only the refused attempt
 and never a capture, and plays the refusal sound. This early refusal is the
 candidate behaviour of 2026-11-13 and awaits product acceptance.
 
-The interface shows both statuses through one readiness owner; see
-`docs/OVERLAY_PRESENTATION.md`.
+The interface shows both statuses through one acoustic-admission readiness
+owner; see `docs/OVERLAY_PRESENTATION.md`. That owner reflects this admission
+only. With `seal_ledger_enabled=false` admission returns `Ok` without a
+calibration, so a fresh, uncalibrated profile reads as ready; and no admission
+code is emitted for a missing Speech Recognition grant
+(`admission_speech_recognition_unavailable` is never produced by
+`AdmissionBlocker`).
 
 A refusal writes nothing to the Transcript Bus, opens no stream, resets the
 session to Idle and reaches the overlay as a typed, passive

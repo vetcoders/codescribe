@@ -924,6 +924,24 @@ final class OverlayState {
   /// for the whole live take even though take start clears `toast` and
   /// `presentationStatus`.
   let readiness: TranscriptionReadinessStore
+  /// The blocker the controller named for the capture now starting. Its
+  /// `transcription_unavailable` is published before the capture's `started`
+  /// on the same ordered stream, so the first `started` knows whether this
+  /// take was admitted under a blocker.
+  ///
+  /// It lives only from that status to the end of the take it names, and is
+  /// cleared at the three places a take is settled or let go:
+  /// - `settleTranscriptionReadinessForStartedTake()`, the take's first
+  ///   `started`;
+  /// - `finishControllerRecording()`, a stop;
+  /// - `abortRecordingSession()`, every abandonment (warm-up watchdog, start
+  ///   failure, engine error, terminal error, a status or transcript terminal
+  ///   that ends the capture), and `close()`.
+  /// None of them runs between the status and that take's `started`. Take
+  /// start (`preparing`) does not clear it, because the status may land on
+  /// either side of `preparing`; nor can it be keyed to the status's session
+  /// id, because the lifecycle callbacks carry none.
+  @ObservationIgnored private var startingTakeTranscriptionBlocker: String?
   var errorMessage: String?
   /// Engine failure text is secondary detail, never the primary footer copy.
   private(set) var errorDiagnosticDetail: String?
@@ -5782,6 +5800,7 @@ final class OverlayState {
     captureQualityIfEdited(action: "close")
     cancelWarmupWatchdog()
     cancelAutoHide()
+    startingTakeTranscriptionBlocker = nil
     pinReleaseArmed = false
     toastTask?.cancel()
     if recording, let engine {
@@ -6203,8 +6222,9 @@ final class OverlayState {
       } else {
         clearCaptureClock()
       }
+      // No readiness toast here: preparing comes before the controller's
+      // admission for this take, so the stored verdict may be old.
       applyTakeStartPresentation()
-      announceTranscriptionReadiness()
     }
     recording = true
     refreshOverlayPolicyTruth()
@@ -6226,12 +6246,12 @@ final class OverlayState {
       resetTranscript()
       errorMessage = nil
       applyTakeStartPresentation()
-      announceTranscriptionReadiness()
     }
     recording = true
     if !captureDidStart {
       beginCaptureClock()
       followDictationCapturePresentation()
+      settleTranscriptionReadinessForStartedTake()
     }
     captureDidStart = true
     refreshOverlayPolicyTruth()
@@ -6243,6 +6263,7 @@ final class OverlayState {
     let shouldNotifyStopped =
       !finalized && (recording || warmingUp || transcribing || audioReady || vadActive)
     cancelWarmupWatchdog()
+    startingTakeTranscriptionBlocker = nil
     recording = false
     warmingUp = false
     transcribing = false
@@ -6615,6 +6636,7 @@ final class OverlayState {
       !finalized && (recording || warmingUp || transcribing || audioReady || vadActive)
     cancelWarmupWatchdog()
     cancelAutoHide()
+    startingTakeTranscriptionBlocker = nil
     recording = false
     warmingUp = false
     transcribing = false
@@ -6902,10 +6924,12 @@ final class OverlayState {
   /// The take keeps recording while nothing it says can be committed. Passive
   /// by contract: no abort, no transcript reset, no mode, terminal or
   /// finalized change. The footer chip follows the readiness owner for the
-  /// whole live take; this toast names the blocker once. The status may land
-  /// before the take's start callback, whose reset clears the toast, so the
-  /// take start repeats it (`announceTranscriptionReadiness`).
+  /// whole live take; this toast names the blocker once. The status lands
+  /// before the take's `started`, whose reset can clear the toast, so the
+  /// take's first `started` repeats it from this take's own code
+  /// (`settleTranscriptionReadinessForStartedTake`).
   private func applyTranscriptionUnavailable(_ event: CsPresentationStatusEvent) {
+    startingTakeTranscriptionBlocker = event.code
     showToast(AdmissionRefusalCopy.unavailableHeadline(code: event.code))
   }
 
@@ -6946,13 +6970,23 @@ final class OverlayState {
     restartAutoHideCountdown()
   }
 
-  /// Take start clears the toast. While the readiness owner is blocked the new
-  /// take names its blocker again, so no take records in silence, and the
-  /// verdict is re-read once in case it was repaired outside a calibration.
-  private func announceTranscriptionReadiness() {
-    guard let code = readiness.blockedCode else { return }
-    showToast(AdmissionRefusalCopy.unavailableHeadline(code: code))
-    readiness.refresh()
+  /// The first `started` of a capture settles what its toast says about
+  /// readiness, from evidence about this take only, never from the stored
+  /// verdict:
+  /// - the controller named a blocker for this take: the toast names it again
+  ///   if the take-start reset cleared it, so no take records in silence;
+  /// - it named none while the stored verdict is blocked: the blocker was
+  ///   probably repaired outside a calibration (a microphone grant, a device,
+  ///   the Seal lane). The verdict is re-read and no toast is shown. A start
+  ///   alone does not clear the verdict, because a conversation start and a
+  ///   lagged repaint reach `started` without the controller's admission.
+  private func settleTranscriptionReadinessForStartedTake() {
+    defer { startingTakeTranscriptionBlocker = nil }
+    if let code = startingTakeTranscriptionBlocker {
+      if toast == nil { showToast(AdmissionRefusalCopy.unavailableHeadline(code: code)) }
+    } else if readiness.isBlocked {
+      readiness.refresh()
+    }
   }
 
   /// Paint the engine document directly. An unfamiliar chrome phase must not

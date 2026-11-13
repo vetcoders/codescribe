@@ -118,6 +118,10 @@ final class OnboardingViewModel: ObservableObject {
   /// Invoked when the wizard is finished (Done confirmed) so the host can close
   /// and release the window.
   var onFinished: (() -> Void)?
+  /// Called after every permission re-probe. A grant can move acoustic
+  /// admission, so the host re-reads the shared transcription-readiness
+  /// verdict. Nil in tests and previews: no core read.
+  var onPermissionsReprobed: (() -> Void)?
   var onApplyInterfaceLanguage: ((@escaping @MainActor () -> Void) async throws -> Void)?
   @Published private(set) var applyingInterfaceLanguage = false
 
@@ -407,6 +411,7 @@ final class OnboardingViewModel: ObservableObject {
   private func reprobePermissions() {
     permissions = probe.snapshot()
     hotkeys.rearmAfterPermissionGrant()
+    onPermissionsReprobed?()
   }
 
   /// Re-probe the agentic-lane readiness verdict + MCP server status. Called on

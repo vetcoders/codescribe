@@ -7493,6 +7493,147 @@ final class OverlayStateTests: XCTestCase {
     XCTAssertTrue(state.recording, "a Settings calibration result does not end the take")
   }
 
+  // MARK: Transcription readiness — a started take settles from its own evidence
+
+  /// A readiness owner whose probe counts its reads and answers `verdict`.
+  private func countingReadiness(
+    verdict: CsAdmissionReadiness
+  ) -> (store: TranscriptionReadinessStore, reads: OSAllocatedUnfairLock<Int>) {
+    let reads = OSAllocatedUnfairLock(initialState: 0)
+    let store = TranscriptionReadinessStore(probe: {
+      reads.withLock { $0 += 1 }
+      return verdict
+    })
+    return (store, reads)
+  }
+
+  /// A blocker repaired outside a calibration (a grant, a device, the Seal
+  /// lane) leaves the store blocked. A take the controller named no blocker
+  /// for shows no toast from that old verdict; the store is re-read once and
+  /// settles to ready.
+  func testStartedTakeWithoutItsOwnBlockerStatusRereadsTheVerdictAndShowsNoToast() async {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    state.readiness.apply(
+      readinessStatus(
+        kind: "admission_refused", code: "admission_seal_lane_disarmed", sessionId: nil,
+        terminal: true))
+    XCTAssertEqual(state.readiness.state, .blocked(code: "admission_seal_lane_disarmed"))
+
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+
+    XCTAssertNil(state.toast, "the stored verdict is not evidence about this take")
+    let settled = await waitUntil { state.readiness.state == .ready }
+    XCTAssertTrue(settled, "the re-read verdict settles the store")
+    XCTAssertEqual(reads.withLock { $0 }, 1, "exactly one admission read")
+    XCTAssertNil(state.toast)
+    XCTAssertTrue(state.recording)
+  }
+
+  /// The controller's `transcription_unavailable` for this take precedes its
+  /// `started` on the same stream: the toast names that take's own code and
+  /// nothing is re-read. `pendingRead` is set synchronously by a request, so
+  /// its absence right after `started` proves no read was asked for, however
+  /// slowly a wrongly started read would have run.
+  func testStartedTakeNamesItsOwnBlockerCodeWithoutReadingAdmission() {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    let code = "admission_calibration_refused"
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: code, sessionId: "take-1", terminal: false))
+    state.handleRecordingPreparing()
+    XCTAssertNil(state.toast, "preparing precedes the take's own admission")
+    state.handleRecordingStarted()
+
+    XCTAssertEqual(state.toast, AdmissionRefusalCopy.unavailableHeadline(code: code))
+    XCTAssertNil(store.pendingRead, "a named blocker needs no re-read")
+    XCTAssertEqual(reads.withLock { $0 }, 0)
+    XCTAssertEqual(state.readiness.state, .blocked(code: code))
+  }
+
+  /// A repeated `started` for an open capture settles nothing a second time.
+  func testDuplicateStartedDoesNotReadAdmissionTwice() async throws {
+    var verdict = CsAdmissionReadiness.sampleMissing
+    verdict.code = "admission_seal_lane_disarmed"
+    let (store, reads) = countingReadiness(verdict: verdict)
+    let state = OverlayState(readiness: store)
+    state.readiness.apply(
+      readinessStatus(
+        kind: "admission_refused", code: "admission_seal_lane_disarmed", sessionId: nil,
+        terminal: true))
+
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    let firstRead = try XCTUnwrap(store.pendingRead, "the first started requests one read")
+    await firstRead.value
+    XCTAssertNil(store.pendingRead, "a finished read is no longer pending")
+    state.handleRecordingStarted()
+
+    XCTAssertNil(store.pendingRead, "the duplicate started must not request another read")
+    XCTAssertEqual(reads.withLock { $0 }, 1)
+    XCTAssertEqual(state.readiness.state, .blocked(code: "admission_seal_lane_disarmed"))
+  }
+
+  /// Names a blocker for take 1, lets `end` stop or abandon that take before
+  /// its `started`, then starts the next take with no status of its own. That
+  /// take gets no toast from take 1's code and re-reads the verdict once.
+  private func assertBlockerDoesNotOutliveItsTake(
+    _ path: String, file: StaticString = #filePath, line: UInt = #line,
+    end: (OverlayState) -> Void
+  ) async throws {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    let code = "admission_calibration_unusable"
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: code, sessionId: "take-1", terminal: false))
+
+    end(state)
+    XCTAssertFalse(state.recording, "\(path) let take 1 go", file: file, line: line)
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+
+    XCTAssertNil(
+      state.toast, "\(path): take 1's blocker marker must not reach the next take",
+      file: file, line: line)
+    let read = try XCTUnwrap(
+      store.pendingRead, "\(path): the next take re-reads the stored verdict",
+      file: file, line: line)
+    await read.value
+    XCTAssertEqual(reads.withLock { $0 }, 1, path, file: file, line: line)
+    XCTAssertEqual(state.readiness.state, .ready, path, file: file, line: line)
+    XCTAssertNil(state.toast, path, file: file, line: line)
+  }
+
+  /// Every path that stops or abandons a take drops the blocker named for it.
+  func testBlockerNamedForOneTakeDoesNotToastTheNextTake() async throws {
+    try await assertBlockerDoesNotOutliveItsTake("a stop") { state in
+      state.handleRecordingPreparing()
+      state.finishControllerRecording()
+    }
+    try await assertBlockerDoesNotOutliveItsTake("an engine error") { state in
+      state.handleRecordingPreparing()
+      state.handleError(message: "capture_start_failed: controlled failure")
+    }
+    try await assertBlockerDoesNotOutliveItsTake("the warm-up watchdog") { state in
+      state.handleRecordingPreparing()
+      state.fireWarmupWatchdogForTests(generation: state.captureGeneration)
+    }
+    try await assertBlockerDoesNotOutliveItsTake("a terminal status") { state in
+      state.handleRecordingPreparing()
+      state.applyPresentationStatus(
+        readinessStatus(
+          kind: "admission_refused", code: "admission_calibration_unusable",
+          sessionId: "take-1", terminal: true))
+    }
+    try await assertBlockerDoesNotOutliveItsTake("closing the overlay") { state in
+      state.close()
+    }
+  }
+
   // MARK: Recovery — retained work is never implicitly evicted
 
   /// Edited A -> B -> clean B ends -> C. The old one-slot store replaced A's

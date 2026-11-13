@@ -2,7 +2,16 @@ import Foundation
 import OSLog
 import Observation
 
-/// The one Swift owner of "can a take be transcribed right now".
+/// The one Swift owner of acoustic-admission readiness: whether the
+/// controller's acoustic admission (`app/controller/admission.rs`) would let
+/// the next take's occurrences qualify. It is not a full answer to "can a take
+/// be transcribed right now"; two cases are outside it:
+/// - a fresh profile with no calibration while `seal_ledger_enabled` is false:
+///   admission then returns `Ok` without a calibration, so this store reads
+///   ready;
+/// - a missing Speech Recognition grant: the controller emits no admission
+///   code for it, so `admission_speech_recognition_unavailable`, which
+///   `AdmissionRefusalCopy` can word, never reaches this store.
 ///
 /// The controller's acoustic admission decides; this store only remembers the
 /// last verdict it was told about so three surfaces can say the same thing:
@@ -15,8 +24,12 @@ import Observation
 ///   `channel_admission_refused` and an `admission_refused` carrying a
 ///   calibration or seal code block it; `calibration_succeeded` clears a
 ///   calibration blocker only; both calibration outcomes re-read admission;
-/// - `refresh()`: one `admissionReadiness()` read, called at app start and
-///   when the tray panel opens.
+/// - `refresh()`: one `admissionReadiness()` read, called at app start, when
+///   the tray panel opens, after a Settings or Quick Settings write
+///   (`ConfigurationInvalidation.settingsWritten`), after a permission
+///   re-probe in Settings or setup, and when a take starts with no blocker
+///   status of its own while the verdict is blocked. Every call follows an
+///   event; there is no timer.
 @MainActor
 @Observable
 final class TranscriptionReadinessStore {
@@ -43,6 +56,16 @@ final class TranscriptionReadinessStore {
   /// Bumped by every applied verdict. A readiness read started before a newer
   /// verdict arrived is older evidence and is dropped.
   @ObservationIgnored private var revision: UInt64 = 0
+  /// The admission read whose answer the store is waiting for, or nil. Every
+  /// `refresh()` follows an event (a Settings write, a grant, a take start),
+  /// so the latest request asks the freshest question: a newer request
+  /// replaces this one, and an older read that finishes first is dropped
+  /// instead of recording an answer from before that event. Cleared when it
+  /// finishes. Set synchronously by `refresh()`, so a caller can tell whether
+  /// a read was requested without waiting for its asynchronous answer.
+  @ObservationIgnored private(set) var pendingRead: Task<Void, Never>?
+  /// Identifies `pendingRead`; bumped by every request.
+  @ObservationIgnored private var pendingReadID: UInt64 = 0
   @ObservationIgnored private let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
     category: "transcription-readiness")
@@ -79,23 +102,31 @@ final class TranscriptionReadinessStore {
     }
   }
 
-  /// Re-read the controller's admission once. Opens no stream.
+  /// Re-read the controller's admission once. Opens no stream. The answer is
+  /// recorded only if this is still the latest read requested and no newer
+  /// verdict arrived while it was in flight.
   @discardableResult
   func refresh() -> Task<Void, Never>? {
     guard let probe else { return nil }
     let startedAt = revision
-    return Task { [weak self] in
-      let verdict: CsAdmissionReadiness
+    pendingReadID &+= 1
+    let readID = pendingReadID
+    let read = Task { [weak self] in
+      let verdict: CsAdmissionReadiness?
       do {
         verdict = try await probe()
       } catch {
         self?.logger.error(
           "admission readiness read failed: \(error.localizedDescription, privacy: .public)")
-        return
+        verdict = nil
       }
-      guard let self, self.revision == startedAt else { return }
+      guard let self, self.pendingReadID == readID else { return }
+      self.pendingRead = nil
+      guard let verdict, self.revision == startedAt else { return }
       self.record(verdict.ready ? .ready : .blocked(code: verdict.code))
     }
+    pendingRead = read
+    return read
   }
 
   private func record(_ next: State) {

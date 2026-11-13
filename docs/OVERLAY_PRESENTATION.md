@@ -800,16 +800,35 @@ does not need changes to these owners.
 ### Transcription readiness notice
 
 `TranscriptionReadinessStore` (`macos/Codescribe/Core/`) is the one Swift
-owner of whether a take can be transcribed. It holds `ready` or `blocked` with
-the controller's admission code. `OverlayState.applyPresentationStatus` feeds
+owner of acoustic-admission readiness: whether the controller's acoustic
+admission would let a take's occurrences qualify. It holds `ready` or
+`blocked` with the controller's admission code. It is not a complete answer
+to whether a take can be transcribed; two cases are outside it and read as
+ready:
+
+- a fresh profile with no calibration while `seal_ledger_enabled` is false,
+  because admission then returns `Ok` without a calibration
+  (`app/controller/admission.rs`);
+- a missing Speech Recognition grant, because the controller emits no
+  admission code for it; `admission_speech_recognition_unavailable` exists
+  only as copy in `AdmissionRefusalCopy.swift` and in the Rust headline table.
+
+`OverlayState.applyPresentationStatus` feeds
 it: `transcription_unavailable`, `channel_admission_refused` and an
 `admission_refused` carrying a calibration or seal code block it,
 `calibration_succeeded` clears a calibration blocker only (a seal or device
 blocker stays until the controller's verdict changes), and both calibration
 outcomes re-read `admissionReadiness()`. A retired take's delayed status is
-old evidence and never reaches the store. It is also read at app start, when the tray panel
-opens and at the start of a take while it is blocked; it never polls, opens
-Settings or takes focus. Its surfaces read it with short copy derived from
+old evidence and never reaches the store. It is also re-read at app start,
+when the tray panel opens, after a Settings or Quick Settings write, after a
+permission re-probe in Settings or setup, and when a take starts with no
+blocker status of its own while the verdict is blocked: the controller
+publishes `transcription_unavailable` before the take's `started` on the same
+stream, so its absence means the blocker was likely repaired elsewhere (a
+microphone grant, a device, the Seal lane). That start triggers the re-read
+but does not clear the verdict by itself, because a conversation start and a
+lagged repaint reach `started` without the controller's admission. The store
+never polls, opens Settings or takes focus. Its surfaces read it with short copy derived from
 the code, never the Rust message. The copy names the action, not a cause the
 code does not prove: a refused or unusable stored calibration reads
 "Microphone needs recalibration", whatever made it unusable.
@@ -817,16 +836,26 @@ code does not prove: a refused or unusable stored calibration reads
 - the overlay footer chip (`OverlayWarningCopy.transcriptionUnavailable`,
   microphone owner, so its detail carries the calibration button) for as long
   as a take is live, since take start clears the toast and status card;
-- an overlay toast with the blocker headline when the status arrives and at
-  every take start while blocked;
+- an overlay toast with the blocker headline when the take's own
+  `transcription_unavailable` arrives, repeated at that take's first
+  `started` if the take-start reset cleared it. The toast is never shown from
+  the stored verdict: a take whose controller named no blocker gets no
+  toast, even while an older verdict is still blocked;
 - one tray row under the header that names the precise cause (the blocker
   headline, for example "Microphone calibration required") and is itself the
   action: it opens Settings › Audio at the readiness section, the same
   destination as the chip's button. Its text reads like every other row; only
-  the warning icon is coloured. While it shows, the header's status pill and
-  the generic status row are not drawn, so the menu says it once;
+  the warning icon is coloured. Readiness composes with the tray status
+  rather than covering it: `TrayStatusStore` stays the owner of the status
+  row, the pill and the tooltip, and takes the blocker as an input. A
+  warning status row (error, thermal throttling, hotkey conflict) names a
+  different cause and stays drawn above the readiness row; only a resting
+  pill ("Idle", "Done!") steps aside, because it would read as ready;
 - the status-bar item: one monochrome system warning symbol beside the mark,
-  and the same headline as tooltip and accessibility label. It shows also
+  and the blocker headline in the tooltip and accessibility label. The
+  headline replaces only the resting phrases ("Ready", "Done!"), the same
+  kinds whose pill steps aside; any other tray status keeps its own phrase
+  on the line above the headline. The warning shows also
   while a take records, because that take is the one at risk. It is read by
   its shape and takes the menu bar's own text colour, light or dark; it is
   never yellow, which means silence during a recording, and never terracotta.
