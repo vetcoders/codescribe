@@ -21,8 +21,13 @@
 #                       current branch. Local merges install before a push.
 #   --restart-server    restart this runtime's running Lab server, the way
 #                       Codescribe spawns it, so new Python is live.
-#   App settings are merged by Codescribe at launch, never by this installer.
+#   App settings are merged by the app at launch, never by this installer.
 #   HOME                          runtime dest ~/.x9bus/voice-lab
+#
+# Voice Lab serves one product per install. This installer hands setup.sh the
+# x9bus home, settings directory and keychain service, and refuses a Voice Lab
+# that cannot take them: an older setup.sh would install into another
+# product's home.
 #
 # 𝚅𝚒𝚋𝚎𝚌𝚛𝚊𝚏𝚝𝚎𝚍. with AI Agents by Vetcoders (c)2024-2026 LibraxisAI
 set -euo pipefail
@@ -30,9 +35,10 @@ set -euo pipefail
 VOICE_LAB_HTTPS="https://github.com/vetcoders/voice-lab.git"
 VOICE_LAB_SSH="git@github.com:vetcoders/voice-lab.git"
 REPO_URL="${VOICE_LAB_REPO_URL:-}"
-CACHE="${HOME}/.x9bus/src/voice-lab"
-RUNTIME="${HOME}/.x9bus/voice-lab"
-LAUNCHER="${HOME}/.x9bus/bin/voice-lab"
+PRODUCT_HOME="${HOME}/.x9bus"
+CACHE="${PRODUCT_HOME}/src/voice-lab"
+RUNTIME="${PRODUCT_HOME}/voice-lab"
+LAUNCHER="${PRODUCT_HOME}/bin/voice-lab"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CODESCRIBE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SIBLING="$(cd "${CODESCRIBE_ROOT}/.." && pwd)/voice-lab"
@@ -195,8 +201,13 @@ ensure_checkout() {
 run_setup() {
   local src="$1"
   [[ -x "${src}/setup.sh" ]] || fail "missing ${src}/setup.sh"
+  grep -q 'VOICE_LAB_PRODUCT_HOME' "${src}/setup.sh" ||
+    fail "${src}/setup.sh takes no product home; update vetcoders/voice-lab (nothing was installed)"
   echo "==> setup.sh → ${RUNTIME}"
-  INSTALL_PUBLIC_KEYS=1 \
+  VOICE_LAB_PRODUCT_HOME="$PRODUCT_HOME" \
+    VOICE_LAB_PRODUCT_APP_SUPPORT="${HOME}/Library/Application Support/x9bus" \
+    VOICE_LAB_PRODUCT_KEYCHAIN_SERVICE="app.vetcoders.x9bus" \
+    INSTALL_PUBLIC_KEYS=1 \
     INSTALL_SETTINGS=0 \
     SKIP_CODESCRIBE_CLONE=1 \
     "${src}/setup.sh"
@@ -205,6 +216,12 @@ run_setup() {
 verify_runtime() {
   [[ -f "${RUNTIME}/server.py" ]] || fail "runtime missing ${RUNTIME}/server.py"
   [[ -x "$LAUNCHER" ]] || fail "launcher missing ${LAUNCHER}"
+  local served
+  served="$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["home"])' \
+    "${RUNTIME}/product.json" 2>/dev/null)" ||
+    fail "runtime carries no readable ${RUNTIME}/product.json"
+  [[ "$served" == "$PRODUCT_HOME" ]] ||
+    fail "Voice Lab at ${RUNTIME} serves ${served}, not ${PRODUCT_HOME}"
   if [[ -f "${HOME}/.x9bus/config/dev/keys/sparkle-public.b64" ]]; then
     :
   elif [[ -f "${HOME}/.vibecrafted/secrets/codescribe/sparkle-public.b64" ]]; then

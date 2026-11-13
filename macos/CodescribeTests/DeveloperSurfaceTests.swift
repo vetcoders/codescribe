@@ -113,6 +113,30 @@ final class DeveloperSurfaceTests: XCTestCase {
     )
   }
 
+  /// Two products can each run a Voice Lab. Only the one installed for this
+  /// product's home is ours; another product's Lab on a candidate port is
+  /// foreign, like any other tool, so the app never opens its recordings.
+  func testOnlyAVoiceLabOfThisProductHomeIsOurs() {
+    let home = URL(fileURLWithPath: "/Users/someone/.x9bus", isDirectory: true)
+    XCTAssertTrue(
+      VoiceLabRuntime.servesThisProduct(
+        ["service": "voice-lab", "product_home": "/Users/someone/.x9bus"], productHome: home))
+    XCTAssertTrue(
+      VoiceLabRuntime.servesThisProduct(
+        ["service": "voice-lab", "product_home": "/Users/someone/.x9bus/"], productHome: home))
+    XCTAssertFalse(
+      VoiceLabRuntime.servesThisProduct(
+        ["service": "voice-lab", "product_home": "/Users/someone/.codescribe"], productHome: home))
+    XCTAssertFalse(
+      VoiceLabRuntime.servesThisProduct(["service": "voice-lab"], productHome: home),
+      "a Lab that does not say whom it serves is not ours")
+    XCTAssertFalse(
+      VoiceLabRuntime.servesThisProduct(
+        ["service": "screenscribe", "product_home": "/Users/someone/.x9bus"], productHome: home))
+    XCTAssertFalse(VoiceLabRuntime.servesThisProduct(nil, productHome: home))
+    XCTAssertEqual(VoiceLabRuntime.productHome.lastPathComponent, ".x9bus")
+  }
+
   func testVoiceLabSkipsAForeignPortInsteadOfRefusing() async {
     let candidates = Array(8765...8768)
     let screenscribeOn8765: (Int) async -> VoiceLabRuntime.PortState = {
