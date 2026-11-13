@@ -442,14 +442,24 @@ pub(crate) mod test_hub {
             let endpoint = format!("http://{}", listener.local_addr().unwrap());
             let requests = Arc::new(Mutex::new(Vec::new()));
             let stop = Arc::new(AtomicBool::new(false));
-            let commit = commit.to_string();
+            let commit: Arc<str> = Arc::from(commit);
+            let files = Arc::new(files);
             let worker = {
                 let requests = Arc::clone(&requests);
                 let stop = Arc::clone(&stop);
                 std::thread::spawn(move || {
                     while !stop.load(Ordering::SeqCst) {
                         match listener.accept() {
-                            Ok((stream, _)) => answer(stream, &commit, &files, &requests),
+                            // One thread per connection: a body one client is
+                            // slow to read never holds up another client.
+                            Ok((stream, _)) => {
+                                let commit = Arc::clone(&commit);
+                                let files = Arc::clone(&files);
+                                let requests = Arc::clone(&requests);
+                                std::thread::spawn(move || {
+                                    answer(stream, &commit, &files, &requests);
+                                });
+                            }
                             Err(_) => std::thread::sleep(Duration::from_millis(2)),
                         }
                     }
@@ -522,6 +532,8 @@ mod tests {
     use super::test_hub::{MockHub, Served};
     use super::*;
     use std::collections::HashMap;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, mpsc};
     use tempfile::TempDir;
 
     const COMMIT: &str = "41f01f3fe87f28c78e2fbf8b568835947dd65ed9";
@@ -809,5 +821,238 @@ mod tests {
             fs::read(other_snapshot.join("config.json")).unwrap(),
             b"older"
         );
+    }
+
+    const RACE_FILE: &str = "model.safetensors";
+    const RACE_SIZE: usize = 2 * 1024 * 1024;
+    /// The first transfer stops once this much of the body is on disk.
+    const RACE_FIRST_PAUSE: u64 = RACE_SIZE as u64 * 7 / 10;
+    /// The second transfer stops once this much of the body is on disk.
+    const RACE_SECOND_PAUSE: u64 = RACE_SIZE as u64 / 10;
+    /// Bound on every wait between the two transfers.
+    const RACE_STEP_TIMEOUT: Duration = Duration::from_secs(30);
+
+    /// Never zero, so a hole in the file cannot pass for content.
+    fn race_body() -> Vec<u8> {
+        (0..RACE_SIZE)
+            .map(|index| (index % 251) as u8 + 1)
+            .collect()
+    }
+
+    fn download_race_file(
+        endpoint: &str,
+        cache: &Path,
+        on_progress: &mut dyn FnMut(&str, u64, Option<u64>),
+        is_cancelled: &dyn Fn() -> bool,
+    ) -> Result<PathBuf> {
+        download_snapshot(
+            &HubDownload {
+                endpoint,
+                hub: cache,
+                repo: REPO,
+                revision: "main",
+                files: &[RACE_FILE],
+            },
+            &accept_everything(),
+            on_progress,
+            is_cancelled,
+        )
+    }
+
+    fn sha256_hex(bytes: &[u8]) -> String {
+        hex::encode(Sha256::digest(bytes))
+    }
+
+    /// Length, digest and the span of bytes that differ from `expected`.
+    fn describe_blob(bytes: Option<&[u8]>, expected: &[u8]) -> String {
+        let Some(bytes) = bytes else {
+            return "absent".to_string();
+        };
+        let span = bytes.len().max(expected.len());
+        let differs = |index: &usize| bytes.get(*index) != expected.get(*index);
+        let summary = format!("{} bytes, sha256 {}", bytes.len(), sha256_hex(bytes));
+        let (Some(first), Some(last)) = ((0..span).find(differs), (0..span).rev().find(differs))
+        else {
+            return format!("{summary}, identical to the served body");
+        };
+        let differing = &bytes[first.min(bytes.len())..(last + 1).min(bytes.len())];
+        format!(
+            "{summary}, differs in [{first}, {}), {} of those bytes are zero",
+            last + 1,
+            differing.iter().filter(|byte| **byte == 0).count()
+        )
+    }
+
+    /// Lets both transfers run to their end however the test leaves, so a
+    /// failed step never leaves a thread waiting.
+    struct ReleaseOnDrop {
+        abort: Arc<AtomicBool>,
+        second_paused: Option<mpsc::Sender<u64>>,
+        release_second: Option<mpsc::Sender<()>>,
+    }
+
+    impl Drop for ReleaseOnDrop {
+        fn drop(&mut self) {
+            self.abort.store(true, Ordering::SeqCst);
+            self.second_paused.take();
+            self.release_second.take();
+        }
+    }
+
+    /// Two downloads of one LFS file into one cache: the second starts while
+    /// the first has 70% of the body on disk, writes 10% of its own, and is
+    /// cancelled after the first has finished. Whatever lands in
+    /// `blobs/<etag>` must hash to the etag, and a later download must publish
+    /// bytes that do. `checks.file` accepts everything here, so this holds the
+    /// bytes in the cache to their etag, not the model to being loadable.
+    #[test]
+    fn concurrent_downloads_of_one_blob_never_publish_bytes_that_miss_the_etag() {
+        let body = race_body();
+        let served = Served::lfs(&body);
+        let etag = served.etag.clone();
+        let hub = MockHub::start(COMMIT, HashMap::from([(RACE_FILE, served)]));
+        let cache = TempDir::new().unwrap();
+
+        let abort = Arc::new(AtomicBool::new(false));
+        let cancel_second = Arc::new(AtomicBool::new(false));
+        let (first_paused_tx, first_paused_rx) = mpsc::channel::<u64>();
+        let (second_paused_tx, second_paused_rx) = mpsc::channel::<u64>();
+        let (release_second_tx, release_second_rx) = mpsc::channel::<()>();
+        let (first_done_tx, first_done_rx) = mpsc::channel();
+        let (second_done_tx, second_done_rx) = mpsc::channel();
+        let mut guard = ReleaseOnDrop {
+            abort: Arc::clone(&abort),
+            second_paused: Some(second_paused_tx),
+            release_second: Some(release_second_tx),
+        };
+
+        {
+            let (endpoint, cache, abort) = (
+                hub.endpoint.clone(),
+                cache.path().to_path_buf(),
+                Arc::clone(&abort),
+            );
+            std::thread::spawn(move || {
+                let mut paused = false;
+                let mut second_paused_at = None;
+                let result = download_race_file(
+                    &endpoint,
+                    &cache,
+                    &mut |_, done, _| {
+                        if !paused && done >= RACE_FIRST_PAUSE {
+                            paused = true;
+                            let _ = first_paused_tx.send(done);
+                            second_paused_at =
+                                second_paused_rx.recv_timeout(RACE_STEP_TIMEOUT).ok();
+                        }
+                    },
+                    &|| abort.load(Ordering::SeqCst),
+                );
+                let _ =
+                    first_done_tx.send((result.map_err(|e| format!("{e:#}")), second_paused_at));
+            });
+        }
+        let first_paused_at = first_paused_rx
+            .recv_timeout(RACE_STEP_TIMEOUT)
+            .expect("the first transfer never had 70% of the body on disk");
+
+        {
+            let (endpoint, cache, abort, cancel_second) = (
+                hub.endpoint.clone(),
+                cache.path().to_path_buf(),
+                Arc::clone(&abort),
+                Arc::clone(&cancel_second),
+            );
+            let second_paused_tx = guard.second_paused.take().unwrap();
+            std::thread::spawn(move || {
+                let mut paused = false;
+                let result = download_race_file(
+                    &endpoint,
+                    &cache,
+                    &mut |_, done, _| {
+                        if !paused && done >= RACE_SECOND_PAUSE {
+                            paused = true;
+                            let _ = second_paused_tx.send(done);
+                            // Released by the test dropping the sender, or by the timeout.
+                            let _ = release_second_rx.recv_timeout(RACE_STEP_TIMEOUT);
+                        }
+                    },
+                    &|| abort.load(Ordering::SeqCst) || cancel_second.load(Ordering::SeqCst),
+                );
+                let _ = second_done_tx.send(result.map_err(|e| format!("{e:#}")));
+            });
+        }
+
+        let (first_result, second_paused_at) = first_done_rx
+            .recv_timeout(RACE_STEP_TIMEOUT)
+            .expect("the first transfer did not finish");
+        cancel_second.store(true, Ordering::SeqCst);
+        guard.release_second.take();
+        let second_result = second_done_rx
+            .recv_timeout(RACE_STEP_TIMEOUT)
+            .expect("the second transfer did not finish");
+
+        let blob = cache
+            .path()
+            .join(repo_directory_name(REPO))
+            .join("blobs")
+            .join(&etag);
+        let on_disk = fs::read(&blob).ok();
+
+        let requests_before = hub.requests().len();
+        let again = download_race_file(&hub.endpoint, cache.path(), &mut |_, _, _| {}, &|| false);
+        let follow_up_requests = hub.requests()[requests_before..].to_vec();
+        let published = again
+            .as_ref()
+            .ok()
+            .and_then(|snapshot| fs::read(snapshot.join(RACE_FILE)).ok());
+
+        let report = format!(
+            "etag {etag}; first paused at {first_paused_at}, second paused at {second_paused_at:?}; \
+             first returned {first_result:?}; second returned {second_result:?}; \
+             blob after both: {}; follow-up returned {:?} after {follow_up_requests:?}; \
+             follow-up published: {}",
+            describe_blob(on_disk.as_deref(), &body),
+            again.as_ref().map_err(|e| format!("{e:#}")),
+            describe_blob(published.as_deref(), &body),
+        );
+        assert!(
+            second_paused_at.is_some(),
+            "the second transfer never wrote 10% while the first was paused: {report}"
+        );
+        if let Some(bytes) = &on_disk {
+            assert_eq!(sha256_hex(bytes), etag, "{report}");
+        }
+        assert_eq!(
+            published.as_deref().map(sha256_hex),
+            Some(etag.clone()),
+            "{report}"
+        );
+    }
+
+    /// The same two downloads one after the other keep a blob that hashes to
+    /// its etag.
+    #[test]
+    fn sequential_downloads_of_one_blob_keep_bytes_that_match_the_etag() {
+        let body = race_body();
+        let served = Served::lfs(&body);
+        let etag = served.etag.clone();
+        let hub = MockHub::start(COMMIT, HashMap::from([(RACE_FILE, served)]));
+        let cache = TempDir::new().unwrap();
+
+        let first =
+            download_race_file(&hub.endpoint, cache.path(), &mut |_, _, _| {}, &|| false).unwrap();
+        let second =
+            download_race_file(&hub.endpoint, cache.path(), &mut |_, _, _| {}, &|| false).unwrap();
+
+        assert_eq!(first, second);
+        let blob = cache
+            .path()
+            .join(repo_directory_name(REPO))
+            .join("blobs")
+            .join(&etag);
+        let on_disk = fs::read(&blob).unwrap();
+        assert_eq!(sha256_hex(&on_disk), etag);
+        assert_eq!(fs::read(first.join(RACE_FILE)).unwrap(), body);
     }
 }
