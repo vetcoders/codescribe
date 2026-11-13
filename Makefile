@@ -1218,7 +1218,7 @@ verify:
 	CODESCRIBE_TEST_DATA_DIR="$$CODESCRIBE_TEST_DATA_DIR" bash scripts/verify-test-home.sh; \
 	echo "=== Verify (ship-shaped artifacts contain no test fence) ==="; \
 	bash scripts/tests/test-isolation-not-shipped-test.sh; \
-	echo "=== Verify (Whisper model promotion) ==="; \
+	echo "=== Verify (Whisper model download script) ==="; \
 	bash scripts/tests/download-model-test.sh; \
 	echo "=== Verify (optional build model discovery) ==="; \
 	python3 scripts/tests/test_build_optional_model_discovery.py; \
