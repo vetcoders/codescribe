@@ -134,6 +134,76 @@ final class TranscriptionReadinessTests: XCTestCase {
     XCTAssertEqual(seal.actionTitle, "Open Audio settings")
   }
 
+  // MARK: Tray composition
+
+  private let allTrayKinds: [CsTrayStatusKind] = [
+    .starting, .idle, .listening, .processing, .success, .error, .thermal, .hotkeyConflict,
+  ]
+
+  /// Without a blocker the readiness input changes nothing; with one, only
+  /// "Ready" is withdrawn and every other status keeps its own phrase beside it.
+  func testMenuBarTooltipComposesReadinessWithTheTrayStatus() {
+    let blocker = "Microphone calibration required"
+
+    for kind in allTrayKinds {
+      let store = TrayStatusStore.preview(kind: kind)
+      XCTAssertEqual(
+        store.menuBarTooltip(transcriptionBlocker: nil), store.tooltip,
+        "no blocker leaves the tooltip as it was for \(kind)")
+    }
+
+    let idle = TrayStatusStore.preview(kind: .idle).menuBarTooltip(transcriptionBlocker: blocker)
+    XCTAssertTrue(idle.contains(blocker))
+    XCTAssertFalse(idle.contains("Ready"), "Ready would contradict the blocker")
+
+    let separate: [(CsTrayStatusKind, String)] = [
+      (.hotkeyConflict, "Hotkey conflict"),
+      (.error, "Backend unavailable!"),
+      (.thermal, "Thermal throttling"),
+      (.listening, "Recording..."),
+    ]
+    for (kind, phrase) in separate {
+      let tooltip = TrayStatusStore.preview(kind: kind)
+        .menuBarTooltip(transcriptionBlocker: blocker)
+      XCTAssertTrue(tooltip.contains(phrase), "\(kind) keeps its own phrase: \(tooltip)")
+      XCTAssertTrue(tooltip.contains(blocker), "\(kind) still names the blocker: \(tooltip)")
+    }
+  }
+
+  /// A resting pill would read as ready while takes cannot be transcribed, so
+  /// only idle and success step aside, and only while blocked.
+  func testHeaderPillStepsAsideOnlyForRestingKindsWhileBlocked() {
+    for kind in allTrayKinds {
+      let store = TrayStatusStore.preview(kind: kind)
+      XCTAssertTrue(
+        store.showsHeaderPill(transcriptionBlocked: false),
+        "\(kind) always shows its pill when nothing blocks transcription")
+      let restingKind = kind == .idle || kind == .success
+      XCTAssertEqual(
+        store.showsHeaderPill(transcriptionBlocked: true), !restingKind,
+        "\(kind) while blocked")
+    }
+  }
+
+  /// The tray view draws the status row from `showsDetailStatusRow` alone and
+  /// the notice row from the readiness owner, so a warning kind and a blocker
+  /// are both on screen. This checks what the view reads, not the render.
+  func testWarningStatusRowCoexistsWithTheReadinessNotice() {
+    let readiness = TranscriptionReadinessStore()
+    let model = TrayViewModel(readiness: readiness)
+    readiness.apply(
+      status(kind: "transcription_unavailable", code: "admission_calibration_missing"))
+    XCTAssertNotNil(model.transcriptionNotice)
+
+    for kind in [CsTrayStatusKind.hotkeyConflict, .error, .thermal] {
+      let store = TrayStatusStore.preview(kind: kind)
+      XCTAssertTrue(store.showsDetailStatusRow, "\(kind) keeps its row beside the notice")
+      XCTAssertTrue(
+        store.showsHeaderPill(transcriptionBlocked: model.transcriptionNotice != nil),
+        "\(kind) keeps its pill beside the notice")
+    }
+  }
+
   // MARK: Copy
 
   func testUnavailableHeadlineIsDerivedFromTheCode() {

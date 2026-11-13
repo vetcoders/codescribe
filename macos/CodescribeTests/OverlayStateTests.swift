@@ -7329,6 +7329,120 @@ final class OverlayStateTests: XCTestCase {
     XCTAssertTrue(state.recording, "a Settings calibration result does not end the take")
   }
 
+  // MARK: Transcription readiness — a started take settles from its own evidence
+
+  /// A readiness owner whose probe counts its reads and answers `verdict`.
+  private func countingReadiness(
+    verdict: CsAdmissionReadiness
+  ) -> (store: TranscriptionReadinessStore, reads: OSAllocatedUnfairLock<Int>) {
+    let reads = OSAllocatedUnfairLock(initialState: 0)
+    let store = TranscriptionReadinessStore(probe: {
+      reads.withLock { $0 += 1 }
+      return verdict
+    })
+    return (store, reads)
+  }
+
+  /// Long enough for a probe that was wrongly started to have been read.
+  private func letAnyProbeRun() async {
+    for _ in 0..<20 {
+      await Task.yield()
+      try? await Task.sleep(nanoseconds: 2_000_000)
+    }
+  }
+
+  /// A blocker repaired outside a calibration (a grant, a device, the Seal
+  /// lane) leaves the store blocked. A take the controller named no blocker
+  /// for shows no toast from that old verdict; the store is re-read once and
+  /// settles to ready.
+  func testStartedTakeWithoutItsOwnBlockerStatusRereadsTheVerdictAndShowsNoToast() async {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    state.readiness.apply(
+      readinessStatus(
+        kind: "admission_refused", code: "admission_seal_lane_disarmed", sessionId: nil,
+        terminal: true))
+    XCTAssertEqual(state.readiness.state, .blocked(code: "admission_seal_lane_disarmed"))
+
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+
+    XCTAssertNil(state.toast, "the stored verdict is not evidence about this take")
+    let settled = await waitUntil { state.readiness.state == .ready }
+    XCTAssertTrue(settled, "the re-read verdict settles the store")
+    XCTAssertEqual(reads.withLock { $0 }, 1, "exactly one admission read")
+    XCTAssertNil(state.toast)
+    XCTAssertTrue(state.recording)
+  }
+
+  /// The controller's `transcription_unavailable` for this take precedes its
+  /// `started` on the same stream: the toast names that take's own code and
+  /// nothing is re-read.
+  func testStartedTakeNamesItsOwnBlockerCodeWithoutReadingAdmission() async {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    let code = "admission_calibration_refused"
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: code, sessionId: "take-1", terminal: false))
+    state.handleRecordingPreparing()
+    XCTAssertNil(state.toast, "preparing precedes the take's own admission")
+    state.handleRecordingStarted()
+
+    XCTAssertEqual(state.toast, AdmissionRefusalCopy.unavailableHeadline(code: code))
+    await letAnyProbeRun()
+    XCTAssertEqual(reads.withLock { $0 }, 0, "a named blocker needs no re-read")
+    XCTAssertEqual(state.readiness.state, .blocked(code: code))
+  }
+
+  /// A repeated `started` for an open capture settles nothing a second time.
+  func testDuplicateStartedDoesNotReadAdmissionTwice() async {
+    var verdict = CsAdmissionReadiness.sampleMissing
+    verdict.code = "admission_seal_lane_disarmed"
+    let (store, reads) = countingReadiness(verdict: verdict)
+    let state = OverlayState(readiness: store)
+    state.readiness.apply(
+      readinessStatus(
+        kind: "admission_refused", code: "admission_seal_lane_disarmed", sessionId: nil,
+        terminal: true))
+
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    let firstRead = await waitUntil { reads.withLock { $0 } >= 1 }
+    XCTAssertTrue(firstRead)
+    state.handleRecordingStarted()
+    await letAnyProbeRun()
+
+    XCTAssertEqual(reads.withLock { $0 }, 1, "the duplicate started must not read again")
+    XCTAssertEqual(state.readiness.state, .blocked(code: "admission_seal_lane_disarmed"))
+  }
+
+  /// The blocker named for one take does not carry over: a capture that ended
+  /// before its `started` leaves nothing behind, so the next take with no
+  /// status of its own gets no toast from that old code and re-reads once.
+  func testBlockerNamedForOneTakeDoesNotToastTheNextTake() async {
+    let (store, reads) = countingReadiness(verdict: .sampleGranted)
+    let state = OverlayState(readiness: store)
+    let code = "admission_calibration_unusable"
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: code, sessionId: "take-1", terminal: false))
+    state.handleRecordingPreparing()
+    state.finishControllerRecording()
+    XCTAssertFalse(state.recording)
+
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+
+    XCTAssertNil(state.toast, "the previous take's blocker marker must not survive")
+    let settled = await waitUntil { state.readiness.state == .ready }
+    XCTAssertTrue(settled)
+    XCTAssertEqual(reads.withLock { $0 }, 1)
+    XCTAssertNil(state.toast)
+  }
+
   // MARK: Recovery — retained work is never implicitly evicted
 
   /// Edited A -> B -> clean B ends -> C. The old one-slot store replaced A's
