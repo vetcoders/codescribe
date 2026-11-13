@@ -176,6 +176,9 @@ struct AgentWidthModeButton: View {
 /// closes the card; the outside-click rule leaves this button to its action.
 struct AgentContextToggle: View {
   @ObservedObject var presenter: AgentContextCardPresenter
+  /// A narrow header keeps the action as an icon; its accessibility name and
+  /// tooltip still say Context.
+  var compact = false
   @FocusState private var isFocused: Bool
   @AccessibilityFocusState private var isAccessibilityFocused: Bool
 
@@ -186,9 +189,11 @@ struct AgentContextToggle: View {
     } label: {
       HStack(spacing: 5) {
         CSIconView(icon: .info, size: 12, weight: .medium)
-        Text(AgentContextPanelCopy.contextButton)
-          .font(CSFont.ui(12, .medium))
-          .lineLimit(1)
+        if !compact {
+          Text(AgentContextPanelCopy.contextButton)
+            .font(CSFont.ui(12, .medium))
+            .lineLimit(1)
+        }
       }
       .foregroundStyle(isOpen ? CSColor.chromeAccent : CSColor.secondaryInk)
       .padding(.horizontal, 8)

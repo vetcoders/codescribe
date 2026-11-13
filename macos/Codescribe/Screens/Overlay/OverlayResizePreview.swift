@@ -56,8 +56,19 @@ final class OverlayResizePreview {
     self.freezesMouse = freezesMouse
     self.restore = restore
     var backdropConfiguration: OverlayCanvasBackdropView.Configuration?
+    var headerChrome: OverlayResizePreviewHeaderChrome?
     let headers: [OverlayResizePreviewView.Header?] = windows.map { window in
       guard let view = window.contentView else { return nil }
+      // Read the live header's chrome before anything in the source is hidden
+      // for the capture. Its glass effect is absent from that capture; where
+      // an expanded header owns chrome, the preview rebuilds it for the band.
+      if capturesContent, !group, headerChrome == nil,
+        let anchor = OverlayHeaderChromeAnchorView.find(in: view),
+        !anchor.isHiddenOrHasHiddenAncestor, let policy = anchor.policy
+      {
+        headerChrome = OverlayResizePreviewHeaderChrome(
+          policy: policy, height: min(headerHeight, view.bounds.height))
+      }
       let backdrops = capturesContent ? OverlayCanvasBackdropView.all(in: view) : []
       if backdropConfiguration == nil { backdropConfiguration = backdrops.first?.configuration }
       let visibility = backdrops.map { ($0, $0.isHidden) }
@@ -134,7 +145,8 @@ final class OverlayResizePreview {
             || NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
           tintColor: nil)
       panel.contentView = OverlayResizePreviewContainer(
-        drawing: drawing, backdrop: OverlayCanvasBackdropView(configuration: configuration))
+        drawing: drawing, backdrop: OverlayCanvasBackdropView(configuration: configuration),
+        headerChrome: headerChrome)
     } else {
       panel.contentView = drawing
     }
@@ -172,16 +184,24 @@ final class OverlayResizePreview {
 
 /// Only the native background follows pointer geometry. The foreground keeps
 /// its captured pixels and the real source window/Markdown keeps its frame.
+/// The reading backdrop starts below the header; the header band has its own
+/// temporary chrome, so neither reading layer backs it.
 private final class OverlayResizePreviewContainer: NSView {
   private let drawing: OverlayResizePreviewView
   private let backdrop: OverlayCanvasBackdropView
+  private let headerChrome: OverlayResizePreviewHeaderChrome?
 
-  init(drawing: OverlayResizePreviewView, backdrop: OverlayCanvasBackdropView) {
+  init(
+    drawing: OverlayResizePreviewView, backdrop: OverlayCanvasBackdropView,
+    headerChrome: OverlayResizePreviewHeaderChrome?
+  ) {
     self.drawing = drawing
     self.backdrop = backdrop
+    self.headerChrome = headerChrome
     super.init(frame: .zero)
     wantsLayer = true
     addSubview(backdrop)
+    if let headerChrome { addSubview(headerChrome) }
     addSubview(drawing)
   }
 
@@ -200,6 +220,57 @@ private final class OverlayResizePreviewContainer: NSView {
   private func sizeLayers() {
     backdrop.frame = bounds
     drawing.frame = bounds
+    if let headerChrome {
+      let height = min(bounds.height, headerChrome.bandHeight)
+      headerChrome.frame = NSRect(
+        x: bounds.minX, y: bounds.maxY - height, width: bounds.width, height: height)
+    }
+  }
+}
+
+/// The expanded header's chrome for the length of one resize gesture: the
+/// live header's own surface (`OverlayHeaderChromeSurface`) under the policy
+/// it published, following the preview's width. Its lower edge is the join
+/// with the reading canvas, as in the live header. An earlier native
+/// approximation that reached below the band differed from the resting header
+/// near the join; why is unconfirmed. Only this material reflows during the
+/// gesture: it holds no content, and the source window and its Markdown are
+/// neither laid out nor captured again.
+final class OverlayResizePreviewHeaderChrome: NSView {
+  let policy: OverlayHeaderChromePolicy
+  let bandHeight: CGFloat
+  private let material: NSHostingView<OverlayHeaderChromeSurface>
+
+  init(policy: OverlayHeaderChromePolicy, height: CGFloat) {
+    self.policy = policy
+    bandHeight = height
+    material = NSHostingView(rootView: OverlayHeaderChromeSurface(policy: policy))
+    // A bare surface: no safe-area inset and no size negotiation with the
+    // panel, which the gesture alone resizes.
+    material.safeAreaRegions = []
+    material.sizingOptions = []
+    super.init(frame: .zero)
+    identifier = NSUserInterfaceItemIdentifier("overlay-resize-preview-header-chrome")
+    // The header's scheme, not the application's: the preview panel inherits
+    // the latter, and glass resolves its look from the appearance it sits in.
+    appearance = policy.appearance
+    wantsLayer = true
+    layer?.masksToBounds = true
+    addSubview(material)
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  override func setFrameSize(_ newSize: NSSize) {
+    super.setFrameSize(newSize)
+    material.frame = bounds
+  }
+
+  override func layout() {
+    super.layout()
+    material.frame = bounds
   }
 }
 

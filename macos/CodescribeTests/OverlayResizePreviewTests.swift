@@ -377,6 +377,168 @@ final class OverlayResizePreviewTests: XCTestCase {
     XCTAssertGreaterThan(addedArea.alphaComponent, 0.99)
   }
 
+  /// A source shaped like the expanded overlay: a header that owns its own
+  /// chrome over a reading canvas that starts below it.
+  private func expandedSource(
+    palette: OverlayAppearancePalette, mode: OverlayPresentationMode?, headerHeight: CGFloat,
+    scheme: ColorScheme = .light
+  ) -> (window: NSPanel, view: NSView) {
+    let source = NSHostingView(
+      rootView:
+        OverlayCanvasSurface(palette: palette, readingTopInset: headerHeight) {
+          VStack(spacing: 0) {
+            if let mode {
+              Color.clear.frame(maxWidth: .infinity).frame(height: headerHeight)
+                .modifier(OverlayControlGlass.header(for: mode))
+            } else {
+              Color.clear.frame(height: headerHeight)
+            }
+            Color.clear
+          }
+        }
+        .environment(\.colorScheme, scheme))
+    source.sizingOptions = []
+    let window = NSPanel(
+      contentRect: NSRect(x: 80, y: 80, width: 240, height: 200),
+      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.isOpaque = false
+    window.backgroundColor = .clear
+    window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+    window.contentView = source
+    source.layoutSubtreeIfNeeded()
+    return (window, source)
+  }
+
+  /// The preview's header chrome draws in the header's own scheme, whatever
+  /// the application's appearance is: both schemes are forced in turn, so one
+  /// of them is always the opposite of the ambient one.
+  func testPreviewHeaderChromeKeepsTheHeadersOwnAppearance() throws {
+    for scheme in [ColorScheme.dark, .light] {
+      let palette = OverlayAppearancePalette.resolve(scheme)
+      let (window, source) = expandedSource(
+        palette: palette, mode: .expanded, headerHeight: 40, scheme: scheme)
+      defer { window.close() }
+      let anchor = try XCTUnwrap(
+        OverlayHeaderChromeAnchorView.find(in: source), "the live header publishes its chrome")
+      XCTAssertEqual(anchor.policy?.dark, scheme == .dark)
+      XCTAssertEqual(anchor.policy?.cornerRadius, CSRadius.window)
+      let preview = OverlayResizePreview(
+        windows: [window], group: false, headerHeight: 40,
+        palette: palette, cornerRadius: CSRadius.window, capturesContent: true)
+      defer { preview.finish() }
+      preview.update(frame: NSRect(x: 80, y: 80, width: 420, height: 300))
+      let root = try XCTUnwrap(try previewDrawing().window?.contentView)
+      let chrome = try XCTUnwrap(previewHeaderChrome(in: root))
+      let expected: NSAppearance.Name = scheme == .dark ? .darkAqua : .aqua
+      XCTAssertEqual(chrome.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]), expected)
+      let material = try XCTUnwrap(chrome.subviews.first)
+      XCTAssertEqual(material.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]), expected)
+    }
+  }
+
+  private func previewHeaderChrome(in root: NSView) -> NSView? {
+    descendants(root).first { $0.identifier?.rawValue == "overlay-resize-preview-header-chrome" }
+  }
+
+  /// The expanded header's glass is not part of the frozen bitmap and the
+  /// reading material starts below the header, so the preview has to carry a
+  /// live chrome of its own for the header band, at every size of the gesture.
+  func testExpandedPreviewCarriesLiveChromeForTheHeaderBand() throws {
+    let palette = OverlayAppearancePalette.resolve(ColorScheme.light)
+    let headerHeight: CGFloat = 40
+    let (window, source) = expandedSource(
+      palette: palette, mode: .expanded, headerHeight: headerHeight)
+    let original = window.frame
+    let sourceBackdrop = try XCTUnwrap(OverlayCanvasBackdropView.all(in: source).first)
+    let wasHidden = sourceBackdrop.isHidden
+    let preview = OverlayResizePreview(
+      windows: [window], group: false, headerHeight: headerHeight,
+      palette: palette, cornerRadius: CSRadius.window, capturesContent: true)
+    // A failed expectation must not leave this preview on screen for the
+    // tests that follow; finishing twice is part of the contract.
+    defer {
+      preview.finish()
+      window.close()
+    }
+    XCTAssertEqual(sourceBackdrop.isHidden, wasHidden)
+
+    for size in [
+      NSSize(width: 600, height: 420), NSSize(width: 300, height: 240),
+      NSSize(width: 520, height: 300),
+    ] {
+      preview.update(frame: NSRect(origin: original.origin, size: size))
+      let drawing = try previewDrawing()
+      let root = try XCTUnwrap(drawing.window?.contentView)
+      let chrome = try XCTUnwrap(
+        previewHeaderChrome(in: root), "the header band has no material at \(size)")
+      XCTAssertEqual(
+        chrome.convert(chrome.bounds, to: root),
+        NSRect(
+          x: 0, y: root.bounds.maxY - headerHeight, width: root.bounds.width, height: headerHeight),
+        "the chrome covers exactly the header band at \(size)")
+      XCTAssertEqual(chrome.layer?.masksToBounds, true, "the band clips its material")
+      // The live header's glass ends at the join, and so does the preview's.
+      let material = try XCTUnwrap(
+        chrome.subviews.first as? NSHostingView<OverlayHeaderChromeSurface>,
+        "the band shows the live header's own surface")
+      XCTAssertEqual(material.frame, chrome.bounds, "the glass's lower edge is the join")
+      XCTAssertEqual(
+        material.rootView.policy, OverlayHeaderChromeAnchorView.find(in: source)?.policy)
+      let shape = material.rootView.policy.shape
+      XCTAssertEqual(shape.cornerRadii.topLeading, CSRadius.window)
+      XCTAssertEqual(shape.cornerRadii.topTrailing, CSRadius.window)
+      XCTAssertEqual(shape.cornerRadii.bottomLeading, 0, "the join with the canvas stays square")
+      XCTAssertEqual(shape.cornerRadii.bottomTrailing, 0)
+      // The reading layers still start below the header.
+      let backdrop = try XCTUnwrap(OverlayCanvasBackdropView.all(in: root).first)
+      XCTAssertFalse(backdrop === chrome)
+      let veil = try XCTUnwrap(backdrop.subviews.first)
+      XCTAssertEqual(veil.frame.maxY, backdrop.bounds.maxY - headerHeight)
+      let order = root.subviews
+      let backdropIndex = try XCTUnwrap(order.firstIndex(of: backdrop))
+      let chromeIndex = try XCTUnwrap(
+        order.firstIndex { $0 === chrome || chrome.isDescendant(of: $0) })
+      let drawingIndex = try XCTUnwrap(order.firstIndex(of: drawing))
+      XCTAssertLessThan(backdropIndex, chromeIndex)
+      XCTAssertLessThan(chromeIndex, drawingIndex, "the frozen foreground stays on top")
+      XCTAssertEqual(window.frame, original, "No per-pointer source/Markdown layout")
+    }
+    preview.finish()
+    preview.finish()
+    XCTAssertEqual(sourceBackdrop.isHidden, wasHidden)
+    XCTAssertEqual(window.alphaValue, 1)
+  }
+
+  /// Only a real expanded header owner brings chrome into the preview: a
+  /// reading inset alone, a mini header or header-only feedback add none.
+  func testPreviewAddsNoHeaderChromeWithoutAnExpandedHeaderOwner() throws {
+    let palette = OverlayAppearancePalette.resolve(ColorScheme.light)
+    for (mode, capturesContent) in [
+      (OverlayPresentationMode?.none, true), (.mini, true), (.midi, true), (.expanded, false),
+    ] {
+      let (window, _) = expandedSource(palette: palette, mode: mode, headerHeight: 40)
+      let preview = OverlayResizePreview(
+        windows: [window], group: false, headerHeight: 40,
+        palette: palette, cornerRadius: CSRadius.window, capturesContent: capturesContent)
+      defer {
+        preview.finish()
+        window.close()
+      }
+      preview.update(frame: NSRect(x: 80, y: 80, width: 420, height: 300))
+      let previews = NSApp.windows.filter(\.isVisible).compactMap(\.contentView)
+        .filter { root in descendants(root).contains { $0 is OverlayResizePreviewView } }
+      XCTAssertFalse(previews.isEmpty, "the preview is on screen")
+      for root in previews {
+        XCTAssertNil(
+          previewHeaderChrome(in: root),
+          "mode=\(String(describing: mode)) capturesContent=\(capturesContent)")
+      }
+      preview.finish()
+      window.close()
+    }
+  }
+
   private func descendants(_ view: NSView) -> [NSView] {
     [view] + view.subviews.flatMap { descendants($0) }
   }
