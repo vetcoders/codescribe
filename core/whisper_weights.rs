@@ -674,12 +674,6 @@ pub(crate) fn resolve_compatible_whisper_weights_path(
     }
 }
 
-/// Validate the config/weights generation used by warm-cache composition.
-pub(crate) fn validate_whisper_model_pair(path: &Path) -> Result<()> {
-    let architecture = load_whisper_architecture(&path.join("config.json"))?;
-    resolve_compatible_whisper_weights_path(path, architecture).map(|_| ())
-}
-
 /// Validate the complete safetensors structure without loading tensor data.
 pub(crate) fn validate_safetensors_file(path: &Path) -> Result<()> {
     read_validated_tensor_shapes(path).map(|_| ())
