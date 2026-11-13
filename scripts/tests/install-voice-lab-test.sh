@@ -176,10 +176,14 @@ make_pack() {
   cat >"$pack/setup.sh" <<EOF
 #!/bin/sh
 set -eu
-mkdir -p "\$HOME/.x9bus/voice-lab" "\$HOME/.x9bus/bin" "\$HOME/.vibecrafted/secrets/codescribe"
-echo ${label} > "\$HOME/.x9bus/voice-lab/server.py"
-echo '#!/bin/sh' > "\$HOME/.x9bus/bin/voice-lab"
-chmod 755 "\$HOME/.x9bus/bin/voice-lab"
+PRODUCT="\${VOICE_LAB_PRODUCT_HOME:-\$HOME/.codescribe}"
+mkdir -p "\$PRODUCT/voice-lab" "\$PRODUCT/bin" "\$HOME/.vibecrafted/secrets/codescribe"
+echo ${label} > "\$PRODUCT/voice-lab/server.py"
+printf '{"home": "%s", "app_support": "%s", "keychain_service": "%s"}\n' \\
+  "\$PRODUCT" "\${VOICE_LAB_PRODUCT_APP_SUPPORT:-}" "\${VOICE_LAB_PRODUCT_KEYCHAIN_SERVICE:-}" \\
+  > "\$PRODUCT/voice-lab/product.json"
+echo '#!/bin/sh' > "\$PRODUCT/bin/voice-lab"
+chmod 755 "\$PRODUCT/bin/voice-lab"
 echo sparkle > "\$HOME/.vibecrafted/secrets/codescribe/sparkle-public.b64"
 echo license > "\$HOME/.vibecrafted/secrets/codescribe/license-public.hex"
 echo ran-setup-${label}
@@ -195,6 +199,32 @@ out="$(CODESCRIBE_VOICE_LAB_SRC="$pack" "$INSTALL" 2>&1)"
 [[ "$(cat "$HOME/.x9bus/voice-lab/server.py")" == named ]] || { echo "runtime not installed: $out" >&2; exit 1; }
 [[ -x "$HOME/.x9bus/bin/voice-lab" ]] || { echo "launcher missing" >&2; exit 1; }
 [[ "$out" == *ran-setup-named* ]] || { echo "setup.sh did not run: $out" >&2; exit 1; }
+# The Lab is installed for x9bus: its identity names the x9bus home, settings
+# directory and keychain service, and nothing lands in another product's home.
+identity="$(cat "$HOME/.x9bus/voice-lab/product.json")"
+[[ "$identity" == *"\"home\": \"$HOME/.x9bus\""* &&
+  "$identity" == *"Application Support/x9bus"* &&
+  "$identity" == *"app.vetcoders.x9bus"* ]] || {
+  echo "Voice Lab identity is not the x9bus one: $identity" >&2
+  exit 1
+}
+[[ ! -e "$HOME/.codescribe" ]] || { echo "installer wrote into ~/.codescribe" >&2; exit 1; }
+
+# A Voice Lab whose setup.sh takes no product home is refused before it runs:
+# it would install into another product's home.
+legacy_home="$WORKDIR/home-legacy"
+legacy="$WORKDIR/legacy-pack"
+make_pack "$legacy" legacy
+printf '#!/bin/sh\nmkdir -p "$HOME/.codescribe/voice-lab"\necho ran-setup-legacy\n' >"$legacy/setup.sh"
+if out="$(HOME="$legacy_home" CODESCRIBE_VOICE_LAB_SRC="$legacy" "$INSTALL" 2>&1)"; then
+  echo "a setup.sh without a product home must be refused: $out" >&2
+  exit 1
+fi
+[[ "$out" == *"takes no product home"* && "$out" != *ran-setup-legacy* ]] || {
+  echo "expected a refusal before setup.sh ran: $out" >&2
+  exit 1
+}
+[[ ! -e "$legacy_home/.codescribe" ]] || { echo "refused install still wrote ~/.codescribe" >&2; exit 1; }
 [[ ! -e "$HOME/Library/Application Support/x9bus/settings.json" ]] || {
   echo "installer must not write app settings" >&2
   exit 1
