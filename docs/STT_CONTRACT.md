@@ -712,9 +712,11 @@ place is never downloaded again. The cache is shared with other Hugging Face
 clients, so the download only adds to it.
 
 The Whisper download listener also answers `is_cancelled`, polled between body
-chunks: a stopped transfer deletes its own unfinished blob
-(`<etag>.x9bus-incomplete`) and fails with the core cancellation marker, so the
-model stays not installed. A snapshot is linked only after every file has
+chunks: a stopped transfer deletes its own unfinished blob and fails with the
+core cancellation marker, so the model stays not installed. Every transfer
+writes a file of its own (`<etag>.<pid>-<nanos>-<n>.x9bus-incomplete`, created
+with `create_new`) and publishes it by renaming it to `blobs/<etag>`, so two
+downloads of one blob never write into or remove each other's file. A snapshot is linked only after every file has
 arrived and passed its checks.
 
 `whisper_model_status` validates the whole bundle, tokenizer included, so a
