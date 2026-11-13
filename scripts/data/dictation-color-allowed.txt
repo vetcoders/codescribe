@@ -1,0 +1,17 @@
+# Dictation colour: every source file that references terracotta (docs/DICTATION_COLOR.md).
+# Format: <count><TAB><path><TAB><consent><TAB><where the colour appears>
+# A file carries exactly <count> references; a file without a row carries none.
+# A new row or a higher count needs the consent of Monika or Maciej: write who
+# and when in <consent>. scripts/verify-dictation-color.py enforces the counts.
+5	macos/Codescribe/DesignSystem/Tokens.swift	in place before the rule, 2026-11-13	Definition of the colour and its label-strength variant; the single owner of the values.
+3	macos/Codescribe/DesignSystem/DesignGallery.swift	in place before the rule, 2026-11-13	Developer token gallery: the two swatches and the sample recording pill.
+1	macos/Codescribe/DesignSystem/Components.swift	in place before the rule, 2026-11-13	Default colour of ModeDot. Its one caller passes the take colour explicitly; the default should not stay terracotta.
+1	macos/Codescribe/Screens/Overlay/OverlayRecordingLight.swift	in place before the rule, 2026-11-13	Recording lamp during a dictation, steady or pulsing.
+1	macos/Codescribe/Screens/Overlay/OverlayState.swift	in place before the rule, 2026-11-13	OverlayTakeMode.color: the bar's colour for a dictation take (Stop control, brand dot).
+1	macos/Codescribe/Screens/Overlay/WaveformView.swift	in place before the rule, 2026-11-13	Waveform bars while a dictation is measured.
+2	macos/Codescribe/Screens/Overlay/OverlayCaret.swift	in place before the rule, 2026-11-13	Activity dash at the end of dictated text, fill and glow.
+1	macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift	in place before the rule, 2026-11-13	Overlay palette alias listeningStatus (label-strength variant).
+1	macos/Codescribe/Screens/Overlay/OverlayChannelStatusView.swift	in place before the rule, 2026-11-13	Mark on an open agent channel while the user speaks: the recording colour. Indigo is the agent's and shows when the agent speaks (Founder, 2026-11-13).
+2	macos/Codescribe/Screens/Tray/TrayMenuView.swift	in place before the rule, 2026-11-13	Tray menu record action while a dictation starts or runs.
+1	macos/Codescribe/Screens/Tray/TrayStatusStore.swift	in place before the rule, 2026-11-13	Tray menu status word while a dictation runs.
+3	macos/Codescribe/Screens/AgentChat/ChatComponents.swift	in place before the rule, 2026-11-13	Agent composer microphone while it records: fill, glyph and ring.
