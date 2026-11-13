@@ -117,22 +117,17 @@ struct TrayMenuView: View {
 
   /// Persistent while takes cannot be transcribed. One line says the precise
   /// cause and is the action that repairs it; while it shows, the generic
-  /// status pill and status row stay away so the menu says it once.
+  /// status pill and status row stay away so the menu says it once. The text
+  /// reads like every other row; only the warning icon carries the colour.
   private func transcriptionNoticeRow(_ notice: TranscriptionReadinessNotice) -> some View {
     let tint = Color(nsColor: CSPalette.modeProcessingLight)
     return TrayRow(
-      icon: .warning, iconColor: tint, title: notice.title, titleColor: tint,
-      titleWeight: .semibold
+      icon: .warning, iconColor: tint, title: notice.title, titleWeight: .semibold
     ) {
       viewModel.openTranscriptionRepair { openWindow.presentSettings() }
     }
     .accessibilityHint(notice.actionTitle)
     .accessibilityIdentifier("tray-transcription-repair")
-    .background(
-      RoundedRectangle(cornerRadius: CSRadius.chip, style: .continuous)
-        .fill(tint.opacity(0.10))
-    )
-    .padding(.horizontal, 5)
     .padding(.bottom, 3)
   }
 
