@@ -927,8 +927,20 @@ final class OverlayState {
   /// The blocker the controller named for the capture now starting. Its
   /// `transcription_unavailable` is published before the capture's `started`
   /// on the same ordered stream, so the first `started` knows whether this
-  /// take was admitted under a blocker. Cleared when that start is settled
-  /// and when the capture ends.
+  /// take was admitted under a blocker.
+  ///
+  /// It lives only from that status to the end of the take it names, and is
+  /// cleared at the three places a take is settled or let go:
+  /// - `settleTranscriptionReadinessForStartedTake()`, the take's first
+  ///   `started`;
+  /// - `finishControllerRecording()`, a stop;
+  /// - `abortRecordingSession()`, every abandonment (warm-up watchdog, start
+  ///   failure, engine error, terminal error, a status or transcript terminal
+  ///   that ends the capture), and `close()`.
+  /// None of them runs between the status and that take's `started`. Take
+  /// start (`preparing`) does not clear it, because the status may land on
+  /// either side of `preparing`; nor can it be keyed to the status's session
+  /// id, because the lifecycle callbacks carry none.
   @ObservationIgnored private var startingTakeTranscriptionBlocker: String?
   var errorMessage: String?
   /// Engine failure text is secondary detail, never the primary footer copy.
@@ -5788,6 +5800,7 @@ final class OverlayState {
     captureQualityIfEdited(action: "close")
     cancelWarmupWatchdog()
     cancelAutoHide()
+    startingTakeTranscriptionBlocker = nil
     pinReleaseArmed = false
     toastTask?.cancel()
     if recording, let engine {
@@ -6623,6 +6636,7 @@ final class OverlayState {
       !finalized && (recording || warmingUp || transcribing || audioReady || vadActive)
     cancelWarmupWatchdog()
     cancelAutoHide()
+    startingTakeTranscriptionBlocker = nil
     recording = false
     warmingUp = false
     transcribing = false
