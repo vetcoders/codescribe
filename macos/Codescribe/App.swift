@@ -230,6 +230,7 @@ struct CodescribeApp: App {
       licenseService: LicenseService.shared,
       configurationInvalidation: AppModel.shared.configurationInvalidation
     )
+    model.onPermissionsReprobed = { _ = AppModel.shared.readiness.refresh() }
     let delegate = appDelegate
     model.onApplyInterfaceLanguage = { [weak model] beforeTermination in
       let section = model?.section ?? .creator

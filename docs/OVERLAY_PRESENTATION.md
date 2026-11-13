@@ -793,9 +793,16 @@ it: `transcription_unavailable`, `channel_admission_refused` and an
 `calibration_succeeded` clears a calibration blocker only (a seal or device
 blocker stays until the controller's verdict changes), and both calibration
 outcomes re-read `admissionReadiness()`. A retired take's delayed status is
-old evidence and never reaches the store. It is also read at app start, when the tray panel
-opens and at the start of a take while it is blocked; it never polls, opens
-Settings or takes focus. Its surfaces read it with short copy derived from
+old evidence and never reaches the store. It is also re-read at app start,
+when the tray panel opens, after a Settings or Quick Settings write, after a
+permission re-probe in Settings or setup, and when a take starts with no
+blocker status of its own while the verdict is blocked: the controller
+publishes `transcription_unavailable` before the take's `started` on the same
+stream, so its absence means the blocker was likely repaired elsewhere (a
+microphone grant, a device, the Seal lane). That start triggers the re-read
+but does not clear the verdict by itself, because a conversation start and a
+lagged repaint reach `started` without the controller's admission. The store
+never polls, opens Settings or takes focus. Its surfaces read it with short copy derived from
 the code, never the Rust message. The copy names the action, not a cause the
 code does not prove: a refused or unusable stored calibration reads
 "Microphone needs recalibration", whatever made it unusable.
@@ -803,8 +810,11 @@ code does not prove: a refused or unusable stored calibration reads
 - the overlay footer chip (`OverlayWarningCopy.transcriptionUnavailable`,
   microphone owner, so its detail carries the calibration button) for as long
   as a take is live, since take start clears the toast and status card;
-- an overlay toast with the blocker headline when the status arrives and at
-  every take start while blocked;
+- an overlay toast with the blocker headline when the take's own
+  `transcription_unavailable` arrives, repeated at that take's first
+  `started` if the take-start reset cleared it. The toast is never shown from
+  the stored verdict: a take whose controller named no blocker gets no
+  toast, even while an older verdict is still blocked;
 - one tray row under the header that names the precise cause (the blocker
   headline, for example "Microphone calibration required") and is itself the
   action: it opens Settings › Audio at the readiness section, the same

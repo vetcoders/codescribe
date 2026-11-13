@@ -38,6 +38,7 @@ final class OnboardingWindowController {
       let model = OnboardingViewModel(engine: engine)
       model.onApplyInterfaceLanguage = applyInterfaceLanguage
       model.onFinished = { [weak self] in self?.close() }
+      model.onPermissionsReprobed = { _ = AppModel.shared.readiness.refresh() }
       let hosting = NSHostingController(rootView: OnboardingView(model: model))
       hosting.sizingOptions = []
       let window = NSWindow(contentViewController: hosting)

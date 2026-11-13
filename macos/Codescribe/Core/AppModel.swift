@@ -87,11 +87,14 @@ final class AppModel: ObservableObject {
         configurationInvalidation.recordingLifecycleChanged()
       }
     // The idle overlay projects the same canonical policy; it re-reads it
-    // through its own engine when Settings or Quick Settings writes.
+    // through its own engine when Settings or Quick Settings writes. A write
+    // can also move admission (the Seal lane, the input device), so the
+    // readiness owner re-reads the controller's verdict on the same edge.
     overlayPolicySink = configurationInvalidation.edges(excluding: self)
-      .sink { [overlay] edge in
+      .sink { [overlay, readiness] edge in
         guard edge == .settingsWritten else { return }
         overlay.state.canonicalConfigurationDidChange()
+        readiness.refresh()
       }
     // Channel 0's display name, read once here and after every Settings write.
     overlay.state.refreshSharedChannelName()

@@ -15,8 +15,12 @@ import Observation
 ///   `channel_admission_refused` and an `admission_refused` carrying a
 ///   calibration or seal code block it; `calibration_succeeded` clears a
 ///   calibration blocker only; both calibration outcomes re-read admission;
-/// - `refresh()`: one `admissionReadiness()` read, called at app start and
-///   when the tray panel opens.
+/// - `refresh()`: one `admissionReadiness()` read, called at app start, when
+///   the tray panel opens, after a Settings or Quick Settings write
+///   (`ConfigurationInvalidation.settingsWritten`), after a permission
+///   re-probe in Settings or setup, and when a take starts with no blocker
+///   status of its own while the verdict is blocked. Every call follows an
+///   event; there is no timer.
 @MainActor
 @Observable
 final class TranscriptionReadinessStore {
