@@ -643,6 +643,10 @@ pub struct CsSttLane {
     pub endpoint_wire_key: String,
     pub key_account: String,
     pub api_key_set: bool,
+    /// Whether this endpoint needs the lane's own key. False for an official
+    /// vendor (its signed-in account or vendor key serves) and for loopback;
+    /// with `api_key_set` it is the admission rule recording start applies.
+    pub key_required: bool,
 }
 
 /// Input-only secret: consumed into the Keychain bundle, never returned.
@@ -1698,6 +1702,13 @@ impl CodescribeConfig {
 
     pub fn stt_lanes(&self) -> Vec<CsSttLane> {
         let settings = UserSettings::load_projection();
+        // The lane owner decides whether an endpoint needs its own key, the
+        // rule `layer1_decision` admits with. Endpoint-only: no Keychain read.
+        let owner = Config {
+            stt_file_endpoint: settings.stt_file_endpoint.clone(),
+            stt_live_endpoint: settings.stt_live_endpoint.clone(),
+            ..Config::default()
+        };
         SttLane::ALL
             .into_iter()
             .map(|lane| CsSttLane {
@@ -1712,6 +1723,7 @@ impl CodescribeConfig {
                 endpoint_wire_key: lane.wire_key().into(),
                 key_account: lane.key_account().into(),
                 api_key_set: keychain::key_present(lane.key_account()),
+                key_required: owner.stt_lane(lane).is_some_and(|row| row.key_required()),
             })
             .collect()
     }

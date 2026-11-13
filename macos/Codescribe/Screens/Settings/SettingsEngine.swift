@@ -1205,7 +1205,8 @@ extension CsSttLane {
     endpoint: nil,
     endpointWireKey: "STT_FILE_ENDPOINT",
     keyAccount: "STT_FILE_API_KEY",
-    apiKeySet: false
+    apiKeySet: false,
+    keyRequired: false
   )
   /// Mirrors `SttLane::Live` (§B.0): the wss protocol ids.
   static let sampleLive = CsSttLane(
@@ -1216,7 +1217,8 @@ extension CsSttLane {
     endpoint: nil,
     endpointWireKey: "STT_LIVE_ENDPOINT",
     keyAccount: "STT_LIVE_API_KEY",
-    apiKeySet: false
+    apiKeySet: false,
+    keyRequired: false
   )
 }
 
