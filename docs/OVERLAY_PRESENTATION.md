@@ -808,12 +808,14 @@ code does not prove: a refused or unusable stored calibration reads
 - one tray row under the header that names the precise cause (the blocker
   headline, for example "Microphone calibration required") and is itself the
   action: it opens Settings › Audio at the readiness section, the same
-  destination as the chip's button. While it shows, the header's status pill
-  and the generic status row are not drawn, so the menu says it once;
-- the status-bar item: a steady warning dot and the same headline as tooltip
-  and accessibility label. The warning dot wins over the activity dot, also
-  while a take records, because that take is the one at risk. It does not
-  pulse.
+  destination as the chip's button. Its text reads like every other row; only
+  the warning icon is coloured. While it shows, the header's status pill and
+  the generic status row are not drawn, so the menu says it once;
+- the status-bar item: a small warning triangle in the dot's corner and the
+  same headline as tooltip and accessibility label. It replaces the activity
+  dot, also while a take records, because that take is the one at risk. It is
+  a shape and not another dot colour: yellow already means silence on the
+  bar. It does not pulse.
 
 Both kinds are passive in the overlay. `transcription_unavailable` never
 aborts, resets or finalizes the take that keeps recording.

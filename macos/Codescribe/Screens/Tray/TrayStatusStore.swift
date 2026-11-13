@@ -61,12 +61,58 @@ enum TrayStatusDotIcon {
     image.isTemplate = false
     return image
   }
+
+  /// Warning mark as a fraction of the glyph's smaller dimension. Larger than
+  /// the dot: a triangle needs the room to read as a triangle.
+  static let warningFraction: CGFloat = 0.56
+
+  /// The glyph with a warning triangle in the dot's corner. A shape, not a
+  /// colour: round dots mean activity or silence, the triangle means a problem.
+  static func compositeWarning(base: NSImage, glyphTint: NSColor? = nil) -> NSImage {
+    let image = NSImage(size: base.size, flipped: false) { rect in
+      base.draw(in: rect)
+      if let glyphTint {
+        glyphTint.set()
+        rect.fill(using: .sourceAtop)
+      }
+      let side = min(rect.width, rect.height) * warningFraction
+      let mark = CGRect(x: rect.maxX - side, y: rect.minY, width: side, height: side)
+      if let cg = NSGraphicsContext.current?.cgContext {
+        cg.saveGState()
+        cg.setBlendMode(.destinationOut)
+        cg.fillEllipse(in: mark.insetBy(dx: -ringWidth / 2, dy: -ringWidth / 2))
+        cg.restoreGState()
+      }
+      let configuration = NSImage.SymbolConfiguration(pointSize: side, weight: .bold)
+        .applying(.init(paletteColors: [.black, .systemYellow]))
+      if let symbol = NSImage(
+        systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?
+        .withSymbolConfiguration(configuration)
+      {
+        let scale = min(mark.width / symbol.size.width, mark.height / symbol.size.height)
+        let size = CGSize(width: symbol.size.width * scale, height: symbol.size.height * scale)
+        symbol.draw(
+          in: CGRect(
+            x: mark.midX - size.width / 2, y: mark.midY - size.height / 2,
+            width: size.width, height: size.height))
+      }
+      return true
+    }
+    image.isTemplate = false
+    return image
+  }
 }
 
 /// Menu-bar image for one tray status. Template glyphs adapt to appearance;
 /// the X9Bus bundle icon keeps its original color while activity dots update.
 enum MenuBarStatusImage {
-  static func make(base: NSImage, dot: NSColor?, rim: NSColor? = nil) -> NSImage {
+  static func make(
+    base: NSImage, dot: NSColor?, rim: NSColor? = nil, warning: Bool = false
+  ) -> NSImage {
+    if warning {
+      return TrayStatusDotIcon.compositeWarning(
+        base: base, glyphTint: base.isTemplate ? .labelColor : nil)
+    }
     guard base.isTemplate else {
       guard let dot else { return base }
       return TrayStatusDotIcon.composite(base: base, dot: dot, rim: rim)

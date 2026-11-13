@@ -1238,16 +1238,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     // Unread replies stay in the tooltip.
     button.imagePosition = .imageOnly
     button.title = ""
-    // While takes cannot be transcribed the steady warning dot wins over the
-    // activity dot, also during a recording: that take is the one at risk. The
-    // tray row names the cause and is the action.
+    // While takes cannot be transcribed a warning triangle takes the dot's
+    // corner, also during a recording: that take is the one at risk. It is a
+    // shape, not another dot colour, so it cannot be read as silence. The tray
+    // row names the cause and is the action.
     let activityDot = trayStatus.menuBarDotColor.map(NSColor.init)
     let needsAttention = model.readiness.isBlocked
     if let base = statusItemImage() {
       button.image = MenuBarStatusImage.make(
         base: base,
-        dot: needsAttention ? NSColor.systemYellow : activityDot,
-        rim: needsAttention ? nil : trayStatus.menuBarDotRim.map(NSColor.init)
+        dot: activityDot,
+        rim: trayStatus.menuBarDotRim.map(NSColor.init),
+        warning: needsAttention
       )
     } else {
       button.image = nil
