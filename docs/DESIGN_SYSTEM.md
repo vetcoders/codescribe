@@ -384,8 +384,8 @@ the current name, mark, palette and interface.
 
 ## Bus markers
 
-One meaning, one sign, one colour. Four questions, each answered in its own
-place:
+Four questions, each answered in its own place with its own sign, so that no
+single dot has to mean several things:
 
 | Question                         | Answer                                                            |
 | -------------------------------- | ----------------------------------------------------------------- |
@@ -393,6 +393,11 @@ place:
 | Am I speaking to this agent now? | indigo on the wave, the chip's circle and the dot before the name |
 | Do I have a new message from it? | a sign in primary text **after** the name or in the chip's corner |
 | What happened to my message?     | receipts and words beside the message, never a dot by the name    |
+
+This chapter says how each state looks and what it tells the user. How a
+state is computed — thresholds, timing, the conditions of an acknowledgement —
+belongs to the bus contract
+([`OVERLAY_PRESENTATION.md`](OVERLAY_PRESENTATION.md)) and the code.
 
 ### Presence dot
 
@@ -406,7 +411,7 @@ changes width.
 | Look                         | Means                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------- |
 | filled green                 | connected — expect a reaction                                                               |
-| green with "!" inside        | stalled: alive, but no read acknowledgement for 10 min                                      |
+| green with "!" inside        | stalled: connected, but not picking up a message that waits for it                          |
 | "zzz" (system symbol, muted) | asleep under the moon: messages wait in its inbox                                           |
 | empty ring (muted)           | disconnected: listener gone; new messages are rejected                                      |
 | "?" in a circle (muted)      | no presence data                                                                            |
@@ -416,7 +421,9 @@ changes width.
 
 **Moon and stall are different things.** The moon is your
 choice ("Do not disturb"): the agent sleeps, messages wait. A stall is a
-problem: the agent is alive, without the moon, and not acknowledging reads.
+problem: the agent is connected, without the moon, and a message that waits
+for it stays unacknowledged. Disconnected is neither: the listener is gone,
+the row is dimmed and shows the empty ring.
 **"zzz" appears only with the moon on**, never for a stall — everywhere: dot,
 card, status glyph.
 
@@ -453,8 +460,13 @@ never opens the conversation or touches the microphone.
 
 ### A message's fate
 
-- ✓ — copy accepted; ✓✓ Delivered — grey, thin.
-- ✓✓ Read — primary text, heavier stroke, plus the word.
+- ✓ — copy accepted.
+- ✓✓ **Delivered** — grey, thin: the message reached the agent.
+- ✓✓ **Acknowledged** — primary text, heavier stroke, plus the word: the
+  agent confirmed that it received the message. The word is "Acknowledged",
+  not "Read"; it says nothing about what the agent did with the message.
+- Delivered and Acknowledged differ in weight and ink and by the word, never
+  by colour alone.
 - No sign by the name; in words under the preview: Held (countdown in the
   bubble). Dotted circle: no acknowledgement. In words: "Skipped: off channel
   0", "Could not send to the Agent".
