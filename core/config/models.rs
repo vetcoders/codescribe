@@ -634,19 +634,8 @@ fn display_with_home_tilde(path: &Path) -> String {
 }
 
 /// Snapshot whether Whisper is embedded, already on disk, or still needs download.
-///
-/// Reading the status is also where a `.partial` left next to a model that is
-/// now complete is dropped: this is the one call that runs whenever a surface
-/// showing the model appears, and the `.partial` convention is owned here.
 pub fn whisper_model_status() -> WhisperModelStatus {
     let embedded = crate::stt::whisper::embedded::is_embedded_available();
-    let manager = ModelManager::new().ok();
-    if let Some(manager) = &manager {
-        let default_dir = manager.get_model_path(DEFAULT_MODEL);
-        if is_complete_whisper_model_dir(&default_dir) {
-            remove_partial_files(&default_dir);
-        }
-    }
     let path = resolve_runtime_whisper_model_path(None)
         .ok()
         .map(|p| p.display().to_string());
@@ -1153,26 +1142,6 @@ where
             error
         }
     })
-}
-
-/// Remove every `*.partial` file directly inside `dir`.
-///
-/// Only regular files are touched: a directory that happens to carry the
-/// suffix is somebody else's artifact and is left where it is. Failures are
-/// logged, never fatal — a leftover partial costs disk, not correctness.
-fn remove_partial_files(dir: &Path) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().is_some_and(|suffix| suffix == "partial")
-            && entry.file_type().is_ok_and(|kind| kind.is_file())
-            && let Err(err) = fs::remove_file(&path)
-        {
-            tracing::warn!(error = %err, "remove stale partial {}", path.display());
-        }
-    }
 }
 
 fn validate_model_file(filename: &str, path: &Path) -> Result<()> {
@@ -2298,33 +2267,6 @@ mod tests {
         assert!(is_whisper_download_cancelled(&error), "{error:#}");
         assert_eq!(fs::read_dir(&home.hub).unwrap().count(), 0);
         assert!(!whisper_model_status().available);
-    }
-
-    /// Reading the status drops a `.partial` stranded next to a complete model.
-    #[test]
-    #[serial]
-    fn whisper_model_status_drops_a_partial_left_next_to_a_complete_model() {
-        let temp_dir = TempDir::new().unwrap();
-        let models_dir = temp_dir.path().join("models");
-        let model = models_dir.join(DEFAULT_MODEL);
-        create_complete_whisper_model(&model);
-        let stale = model.join("weights.safetensors.partial");
-        fs::write(&stale, b"half a download").unwrap();
-        let foreign_directory = model.join("tokenizer.json.partial");
-        fs::create_dir(&foreign_directory).unwrap();
-
-        let _models_dir = EnvGuard::set("CODESCRIBE_MODELS_DIR", &models_dir);
-        let _env_override = EnvGuard::remove("CODESCRIBE_MODEL_PATH");
-        let _hf_cache = EnvGuard::remove("CODESCRIBE_HF_CACHE");
-
-        let status = whisper_model_status();
-
-        assert!(status.available);
-        assert!(!stale.exists(), "a stale partial must be dropped");
-        assert!(
-            foreign_directory.is_dir(),
-            "only regular partial files are removed"
-        );
     }
 
     /// Status surface advertises default model id, repo, and size-hint shape.
