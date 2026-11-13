@@ -538,12 +538,11 @@ async fn refused_ordinary_admission_keeps_the_open_channel_and_mints_no_receipt(
     );
 }
 
-/// Founder, 2026-11-13: three voice messages on channel 0 were recorded,
-/// recognised and then dropped without a word, because the microphone
-/// calibration had expired an hour earlier. A message that can never be
-/// committed must not open the microphone at all: the chord is refused before
-/// the recorder, the overlay receives the typed admission status with the
-/// blocker's code and action, and nothing reaches any bus.
+/// Incident 2026-11-13: voice messages on channel 0 were recorded, recognised
+/// and dropped without a word after the microphone calibration expired. A
+/// chord whose message cannot be committed is refused before the recorder:
+/// the interface receives one typed status naming only the refused attempt,
+/// with the blocker's code and action, and nothing reaches any bus.
 #[tokio::test]
 #[serial]
 async fn a_channel_message_that_cannot_qualify_is_refused_aloud_before_the_microphone() {
@@ -589,7 +588,15 @@ async fn a_channel_message_that_cannot_qualify_is_refused_aloud_before_the_micro
     }
     assert_eq!(statuses.len(), 1, "one explanation for one refused chord");
     let status = &statuses[0];
-    assert_eq!(status.kind, PresentationStatusKind::AdmissionRefused);
+    assert_eq!(status.kind, PresentationStatusKind::ChannelAdmissionRefused);
+    assert!(
+        status
+            .session_id
+            .as_deref()
+            .is_some_and(|id| id.starts_with("agent-channel-3-refused-")),
+        "the status names the refused attempt, never a capture"
+    );
+    assert_eq!(status.message, blocker.action(), "action only, no diagnostics");
     assert_eq!(status.code, "admission_calibration_unusable");
     assert!(status.message.contains(&blocker.action()));
     assert!(status.is_error);
@@ -598,10 +605,7 @@ async fn a_channel_message_that_cannot_qualify_is_refused_aloud_before_the_micro
 
     let feedback = channel_refusal_feedback(3, &error, ChannelOpenMode::Live, true);
     assert_eq!(feedback.cue, Some("Basso"), "a refused chord is audible");
-    assert_eq!(
-        feedback.cursor_label.as_deref(),
-        Some("microphone needs calibration")
-    );
+    assert_eq!(feedback.cursor_label, None, "the interface owns the words");
 }
 
 /// The agent's own close policy keeps running while dictation shares the

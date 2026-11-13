@@ -618,6 +618,35 @@ mod tests {
         assert_eq!(grant.device_name, "Fixture Mic");
     }
 
+    /// A process that outlives its calibration: the one settings generation
+    /// sealed while the profile was valid refuses once the admission clock
+    /// passes the boundary. No reload, restart or second profile is involved.
+    #[test]
+    #[serial]
+    fn a_profile_expires_under_the_same_sealed_snapshot_as_the_clock_advances() {
+        let _tmp = isolated_data_dir();
+        let measured_at = 10_000;
+        let profile = EnergyCalibrationProfile::derive(
+            &fixture_receipt("Fixture Mic"),
+            measured_at,
+            SOURCE_SYNTHETIC_FIXTURE,
+        )
+        .unwrap();
+        EnergyCalibrationArtifact::record_profile(&energy_calibration_path(), profile, measured_at)
+            .unwrap();
+        let sealed = snapshot();
+        let last_valid = measured_at + ENERGY_CALIBRATION_MAX_AGE_MS;
+        evaluate_admission_readiness_at(&sealed, capture("Fixture Mic"), ARMED, last_valid)
+            .expect("valid while the process starts");
+        let blocker =
+            evaluate_admission_readiness_at(&sealed, capture("Fixture Mic"), ARMED, last_valid + 1)
+                .unwrap_err();
+        assert!(
+            matches!(blocker, AdmissionBlocker::CalibrationUnusable { .. }),
+            "the verdict a channel chord and a dictation start act on: {blocker:?}"
+        );
+    }
+
     #[test]
     #[serial]
     fn expired_calibration_refuses_with_recalibration_as_the_only_action() {

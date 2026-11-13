@@ -594,6 +594,8 @@ impl CsPresentationStatusEvent {
     pub(crate) fn from_projection(event: &PresentationStatusProjection) -> Self {
         let kind = match event.kind {
             PresentationStatusKind::AdmissionRefused => "admission_refused",
+            PresentationStatusKind::TranscriptionUnavailable => "transcription_unavailable",
+            PresentationStatusKind::ChannelAdmissionRefused => "channel_admission_refused",
             PresentationStatusKind::CalibrationSucceeded => "calibration_succeeded",
             PresentationStatusKind::CalibrationFailed => "calibration_failed",
             PresentationStatusKind::FormattingDegraded => "formatting_degraded",

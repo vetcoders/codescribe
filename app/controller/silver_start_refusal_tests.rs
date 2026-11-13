@@ -155,3 +155,60 @@ async fn failed_start_cleanup_does_not_mistake_stale_tray_paint_for_an_active_ta
         let _ = badge_generation;
     }
 }
+
+/// Calibration and seal blockers do not refuse the physical capture of an
+/// ordinary take. The user is still told, once, through the typed status that
+/// says what is unavailable without claiming the recording was refused.
+#[tokio::test]
+#[serial_test::serial]
+async fn a_start_that_cannot_qualify_says_transcription_is_unavailable_without_refusing_capture() {
+    use crate::presentation::status_projection::PresentationStatusKind;
+
+    let _restore = TrayRestore::capture();
+    let blocker = admission::AdmissionBlocker::CalibrationUnusable {
+        device_name: "Fixture Microphone".into(),
+        reason: "calibration expired: measured at 1, admission clock 2".into(),
+    };
+    let controller = RecordingController::new_without_keychain();
+    let mut events = controller.event_broadcast.subscribe();
+    controller.install_test_start_admission(Err(blocker.clone()));
+    // Whether the fixture host then opens a device is not this test's claim.
+    let _ = controller
+        .start_toggle_recording(false, CaptureTurnIntent::HandsFree)
+        .await;
+    controller.clear_test_start_admission();
+
+    let mut statuses = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        if let IpcEventPayload::PresentationStatus { json } = event.payload {
+            statuses.push(
+                serde_json::from_str::<PresentationStatusProjection>(&json)
+                    .expect("valid typed status projection"),
+            );
+        }
+    }
+    let unavailable: Vec<_> = statuses
+        .iter()
+        .filter(|status| status.kind == PresentationStatusKind::TranscriptionUnavailable)
+        .collect();
+    assert_eq!(unavailable.len(), 1, "told once: {statuses:?}");
+    let status = unavailable[0];
+    assert_eq!(status.code, blocker.code());
+    assert_eq!(status.message, blocker.action());
+    assert!(!status.message.contains("measured at"), "no raw diagnostics");
+    assert!(!status.terminal, "capture is not refused by this status");
+    assert!(
+        status
+            .session_id
+            .as_deref()
+            .is_some_and(|id| !id.is_empty())
+    );
+    assert!(
+        !statuses
+            .iter()
+            .any(|status| status.kind == PresentationStatusKind::AdmissionRefused
+                && status.code == blocker.code()),
+        "a continuing capture is never reported as refused"
+    );
+    controller.reset().await;
+}

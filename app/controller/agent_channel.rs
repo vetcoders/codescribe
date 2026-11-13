@@ -890,12 +890,15 @@ pub(crate) fn channel_refusal_feedback(
     if !matches!(mode, ChannelOpenMode::Live) {
         return ChannelRefusalFeedback::NONE;
     }
-    // A chord refused by acoustic admission is a refused user action too. The
-    // overlay card carries the explanation; the pointer names what to do.
-    if let Some(blocker) = error.downcast_ref::<super::admission::AdmissionBlocker>() {
+    // A chord refused by acoustic admission is a refused user action too: it
+    // is audible. The interface owns its words; no label is minted here.
+    if error
+        .downcast_ref::<super::admission::AdmissionBlocker>()
+        .is_some()
+    {
         return ChannelRefusalFeedback {
             cue: Some(CHANNEL_REFUSAL_SOUND),
-            cursor_label: hold_indicator.then(|| admission_refusal_label(blocker).to_string()),
+            cursor_label: None,
         };
     }
     if !vacant {
@@ -904,18 +907,6 @@ pub(crate) fn channel_refusal_feedback(
     ChannelRefusalFeedback {
         cue: Some(CHANNEL_REFUSAL_SOUND),
         cursor_label: hold_indicator.then(|| channel_refusal_label(digit)),
-    }
-}
-
-/// Three words, like every pointer label: the preview keeps only the last three.
-fn admission_refusal_label(blocker: &super::admission::AdmissionBlocker) -> &'static str {
-    use super::admission::AdmissionBlocker;
-    match blocker {
-        AdmissionBlocker::CalibrationMissing { .. }
-        | AdmissionBlocker::CalibrationRefused { .. }
-        | AdmissionBlocker::CalibrationNoProfileForDevice { .. }
-        | AdmissionBlocker::CalibrationUnusable { .. } => "microphone needs calibration",
-        _ => "recording not ready",
     }
 }
 
@@ -1501,9 +1492,9 @@ impl RecordingController {
         let bound = resolve_digit(digit, binding_file).map_err(refusal)?;
         // A channel take's only product is a committed message. When acoustic
         // admission cannot qualify one, the chord is refused here, before the
-        // recorder, with the same typed status as any other refused start:
-        // an hour of recognised and silently dropped messages is the failure
-        // this precondition exists to prevent (Founder, 2026-11-13).
+        // recorder. The status names this refused attempt only: it carries no
+        // capture identity, so a take that is live elsewhere keeps its
+        // presentation.
         if matches!(mode, ChannelOpenMode::Live) {
             let verdict = match self.installed_start_admission() {
                 Some(verdict) => Some(verdict),
@@ -1512,10 +1503,13 @@ impl RecordingController {
             };
             if let Some(Err(blocker)) = verdict {
                 tracing::error!("channel {digit} open refused (acoustic admission): {blocker}");
-                Self::broadcast_admission_refusal(
+                Self::broadcast_presentation_status(
                     &self.event_broadcast,
-                    Some(format!("agent-channel-{digit}-{}", uuid::Uuid::new_v4())),
-                    &blocker,
+                    &crate::presentation::status_projection::PresentationStatusProjection::channel_admission_refused(
+                        format!("agent-channel-{digit}-refused-{}", uuid::Uuid::new_v4()),
+                        blocker.code(),
+                        blocker.action(),
+                    ),
                 );
                 return Err(anyhow::Error::new(blocker));
             }
