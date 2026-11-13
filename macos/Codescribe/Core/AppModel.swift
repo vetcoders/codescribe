@@ -662,9 +662,13 @@ final class OverlayController: ObservableObject {
       size = NSSize(
         width: clamped.width, height: max(clamped.height, DictationOverlayWindow.minSize.height))
     }
+    // The saved origin is the placement strip's. Containment is checked on
+    // the frame that is drawn (below), as a drag checks it: clamping the
+    // wider strip here moved a mini parked at the screen edge on every show.
+    let restored = state.freeMotion ? OverlayPlacement.restoredOrigin(size: size, on: nil) : nil
     let origin: NSPoint?
     if state.freeMotion {
-      origin = OverlayPlacement.restoredOrigin(size: size, on: screen) ?? panel.frame.origin
+      origin = restored ?? panel.frame.origin
     } else {
       origin = OverlayPlacement.origin(for: state.placementAnchor, size: size, on: screen)
     }
@@ -680,9 +684,14 @@ final class OverlayController: ObservableObject {
       return
     }
     // The placement strip's upper-right corner is the shared pin.
-    let frame = NSRect(
+    var frame = NSRect(
       x: origin.x + size.width - drawn.width, y: origin.y + size.height - drawn.height,
       width: drawn.width, height: drawn.height)
+    // Only a restored origin is brought on screen; a panel that never saved
+    // one stays where its owner put it, as before.
+    if restored != nil, let visible = screen?.visibleFrame {
+      frame.origin = OverlayPlacement.clampOrigin(frame.origin, size: drawn, in: visible)
+    }
     OverlayPresentationTrace.shared.record(
       .placementApplied, mode: state.presentationMode, frame: panel.frame, target: frame,
       note: state.freeMotion ? "free_motion" : "anchor=\(state.placementAnchor)")
