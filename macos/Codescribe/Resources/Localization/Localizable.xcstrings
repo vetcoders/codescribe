@@ -11380,17 +11380,6 @@
         }
       }
     },
-    "Microphone calibration expired" : {
-      "comment" : "Short notice: the stored microphone calibration is no longer valid",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kalibracja mikrofonu wygasła"
-          }
-        }
-      }
-    },
     "Microphone calibration required" : {
       "comment" : "Admission refusal when microphone calibration is missing",
       "localizations" : {
@@ -11409,6 +11398,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mikrofon zamknięty"
+          }
+        }
+      }
+    },
+    "Microphone needs recalibration" : {
+      "comment" : "Short notice: the stored microphone calibration cannot be used, for any reason",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymagana ponowna kalibracja mikrofonu"
           }
         }
       }

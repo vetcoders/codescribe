@@ -6774,7 +6774,17 @@ final class OverlayState {
   /// receipts, or product actions in Swift — and it may only close the capture
   /// its own identity addresses.
   func applyPresentationStatus(_ event: CsPresentationStatusEvent) {
-    readiness.apply(event)
+    // A retired take's delayed status is old evidence: it may not block the
+    // shared readiness verdict after a repair, any more than it may repaint.
+    // A refused channel attempt carries a fresh id and is never retired.
+    if let sessionID = event.sessionId, !sessionID.isEmpty,
+      retiredProjectionSessions.contains(sessionID),
+      event.kind == "transcription_unavailable" || event.kind == "admission_refused"
+    {
+      if event.kind == "transcription_unavailable" { return }
+    } else {
+      readiness.apply(event)
+    }
     if event.kind == "transcription_unavailable" {
       applyTranscriptionUnavailable(event)
       return
@@ -6896,9 +6906,6 @@ final class OverlayState {
   /// before the take's start callback, whose reset clears the toast, so the
   /// take start repeats it (`announceTranscriptionReadiness`).
   private func applyTranscriptionUnavailable(_ event: CsPresentationStatusEvent) {
-    if let sessionID = event.sessionId, retiredProjectionSessions.contains(sessionID) {
-      return
-    }
     showToast(AdmissionRefusalCopy.unavailableHeadline(code: event.code))
   }
 

@@ -13,8 +13,8 @@ import Observation
 /// Inputs, and nothing else:
 /// - presentation statuses: `transcription_unavailable`,
 ///   `channel_admission_refused` and an `admission_refused` carrying a
-///   calibration or seal code block it; `calibration_succeeded` clears it;
-///   both calibration outcomes re-read admission;
+///   calibration or seal code block it; `calibration_succeeded` clears a
+///   calibration blocker only; both calibration outcomes re-read admission;
 /// - `refresh()`: one `admissionReadiness()` read, called at app start and
 ///   when the tray panel opens.
 @MainActor
@@ -36,6 +36,9 @@ final class TranscriptionReadinessStore {
     "admission_seal_lane_disarmed", "admission_seal_vad_unavailable",
   ])
 
+  /// Called after the verdict changes, for a surface that is not a SwiftUI
+  /// view (the status-bar item).
+  @ObservationIgnored var onChange: (() -> Void)?
   @ObservationIgnored private let probe: Probe?
   /// Bumped by every applied verdict. A readiness read started before a newer
   /// verdict arrived is older evidence and is dropped.
@@ -65,7 +68,9 @@ final class TranscriptionReadinessStore {
     case "admission_refused" where Self.blockingRefusalCodes.contains(event.code):
       record(.blocked(code: event.code))
     case "calibration_succeeded":
-      record(.ready)
+      // A calibration proves the calibration, nothing else: a seal or device
+      // blocker stays up until the controller's own verdict says otherwise.
+      if let code = blockedCode, AdmissionCode.calibration.contains(code) { record(.ready) }
       refresh()
     case "calibration_failed":
       refresh()
@@ -95,6 +100,8 @@ final class TranscriptionReadinessStore {
 
   private func record(_ next: State) {
     revision &+= 1
-    if state != next { state = next }
+    guard state != next else { return }
+    state = next
+    onChange?()
   }
 }

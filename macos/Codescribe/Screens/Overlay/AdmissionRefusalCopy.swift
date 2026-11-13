@@ -78,9 +78,10 @@ enum AdmissionRefusalCopy {
     case "admission_calibration_refused", "admission_calibration_unusable":
       return String(
         localized: LocalizedStringResource(
-          "Microphone calibration expired",
+          "Microphone needs recalibration",
           locale: locale,
-          comment: "Short notice: the stored microphone calibration is no longer valid"))
+          comment:
+            "Short notice: the stored microphone calibration cannot be used, for any reason"))
     default:
       return headline(
         code: code, fallback: transcriptionUnavailable(locale: locale), locale: locale)

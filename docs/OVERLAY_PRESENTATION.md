@@ -790,11 +790,15 @@ owner of whether a take can be transcribed. It holds `ready` or `blocked` with
 the controller's admission code. `OverlayState.applyPresentationStatus` feeds
 it: `transcription_unavailable`, `channel_admission_refused` and an
 `admission_refused` carrying a calibration or seal code block it,
-`calibration_succeeded` clears it, and both calibration outcomes re-read
-`admissionReadiness()`. It is also read at app start, when the tray panel
+`calibration_succeeded` clears a calibration blocker only (a seal or device
+blocker stays until the controller's verdict changes), and both calibration
+outcomes re-read `admissionReadiness()`. A retired take's delayed status is
+old evidence and never reaches the store. It is also read at app start, when the tray panel
 opens and at the start of a take while it is blocked; it never polls, opens
-Settings or takes focus. Three surfaces read it with short copy derived from
-the code, never the Rust message:
+Settings or takes focus. Its surfaces read it with short copy derived from
+the code, never the Rust message. The copy names the action, not a cause the
+code does not prove: a refused or unusable stored calibration reads
+"Microphone needs recalibration", whatever made it unusable.
 
 - the overlay footer chip (`OverlayWarningCopy.transcriptionUnavailable`,
   microphone owner, so its detail carries the calibration button) for as long
@@ -803,7 +807,9 @@ the code, never the Rust message:
   every take start while blocked;
 - the tray row "Transcription unavailable" under the header, with one action
   that opens Settings › Audio at the readiness section, the same destination
-  as the chip's button.
+  as the chip's button;
+- the status-bar item: with no activity dot showing, a steady warning dot and
+  the tooltip phrase "Transcription unavailable". It does not pulse.
 
 Both kinds are passive in the overlay. `transcription_unavailable` never
 aborts, resets or finalizes the take that keeps recording.

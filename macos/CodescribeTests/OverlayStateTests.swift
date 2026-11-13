@@ -7237,6 +7237,44 @@ final class OverlayStateTests: XCTestCase {
     XCTAssertEqual(statusCallbacks, 1)
   }
 
+  /// A retired take's delayed status is old evidence. After the calibration
+  /// was repaired it may neither block the shared readiness verdict (tray,
+  /// chip, status-bar mark) nor toast; a fresh channel refusal still does.
+  func testRetiredTakesLateStatusCannotBlockReadinessAfterARepair() {
+    let state = OverlayState()
+    let code = "admission_calibration_unusable"
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    projectSessionText(
+      "pierwsze nagranie", sessionId: "take-A", sequence: 1, to: state, terminal: true)
+    state.finishControllerRecording()
+    state.handleRecordingPreparing()
+    state.handleRecordingStarted()
+    projectSessionText("drugie nagranie", sessionId: "take-B", sequence: 2, to: state)
+    XCTAssertEqual(
+      state.statusAddressing(
+        for: readinessStatus(
+          kind: "transcription_unavailable", code: code, sessionId: "take-A", terminal: false)),
+      .retiredSession)
+    XCTAssertEqual(state.readiness.state, .ready)
+    let toastBefore = state.toast
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "transcription_unavailable", code: code, sessionId: "take-A", terminal: false))
+
+    XCTAssertEqual(state.readiness.state, .ready, "old evidence never blocks the shared verdict")
+    XCTAssertEqual(state.toast, toastBefore)
+    XCTAssertNil(state.footerWarning)
+
+    state.applyPresentationStatus(
+      readinessStatus(
+        kind: "channel_admission_refused", code: code,
+        sessionId: "agent-channel-3-refused-2", terminal: true))
+    XCTAssertEqual(
+      state.readiness.state, .blocked(code: code), "a fresh refusal is current evidence")
+  }
+
   /// The status may land before the take's start callbacks, whose reset
   /// clears the toast; the chip comes from the readiness owner and the take
   /// start names the blocker again. Capture is never ended.

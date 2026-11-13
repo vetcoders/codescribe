@@ -1221,6 +1221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
       button.target = self
     }
     statusItem = item
+    model.readiness.onChange = { [weak self] in self?.applyStatusItemStatus() }
     trayStatus.onChange = { [weak self] status in
       guard let self else { return }
       self.model.overlay.handleIndicatorModeChange(status.indicatorMode)
@@ -1237,18 +1238,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     // Unread replies stay in the tooltip.
     button.imagePosition = .imageOnly
     button.title = ""
+    // An activity dot wins. With none, a steady warning dot marks takes that
+    // cannot be transcribed; the tray row explains it and carries the action.
+    let activityDot = trayStatus.menuBarDotColor.map(NSColor.init)
+    let needsAttention = activityDot == nil && model.readiness.isBlocked
     if let base = statusItemImage() {
       button.image = MenuBarStatusImage.make(
         base: base,
-        dot: trayStatus.menuBarDotColor.map(NSColor.init),
-        rim: trayStatus.menuBarDotRim.map(NSColor.init)
+        dot: needsAttention ? NSColor.systemYellow : activityDot,
+        rim: needsAttention ? nil : trayStatus.menuBarDotRim.map(NSColor.init)
       )
     } else {
       button.image = nil
     }
     syncStatusItemPulse()
     button.contentTintColor = nil
-    let tooltip = trayStatus.tooltip
+    let tooltip: String
+    if model.readiness.isBlocked {
+      let phrase = AdmissionRefusalCopy.transcriptionUnavailable(
+        locale: InterfaceLanguage.preferred(from: Bundle.main.preferredLocalizations).locale)
+      tooltip = String(
+        localized: "X9Bus - \(phrase)",
+        comment: "Menu bar tooltip; X9Bus is the product name, %@ is a status phrase")
+    } else {
+      tooltip = trayStatus.tooltip
+    }
     button.toolTip =
       hasUnreadAgentUpdate
       ? String(

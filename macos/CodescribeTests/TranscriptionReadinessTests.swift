@@ -29,8 +29,8 @@ final class TranscriptionReadinessTests: XCTestCase {
     let store = TranscriptionReadinessStore()
     XCTAssertEqual(store.state, .ready)
 
-    store.apply(status(kind: "transcription_unavailable", code: "admission_seal_vad_unavailable"))
-    XCTAssertEqual(store.state, .blocked(code: "admission_seal_vad_unavailable"))
+    store.apply(status(kind: "transcription_unavailable", code: "admission_calibration_unusable"))
+    XCTAssertEqual(store.state, .blocked(code: "admission_calibration_unusable"))
 
     store.apply(status(kind: "calibration_succeeded", code: "calibration_succeeded"))
     XCTAssertEqual(store.state, .ready)
@@ -42,6 +42,27 @@ final class TranscriptionReadinessTests: XCTestCase {
     store.apply(status(kind: "admission_refused", code: "admission_speech_recognition_unavailable"))
     XCTAssertEqual(
       store.state, .ready, "a refusal outside calibration and seal is not a readiness notice")
+  }
+
+  /// A calibration proves the calibration only. A speech-detection blocker
+  /// stays up through a successful calibration, and through the re-read while
+  /// the controller still reports it.
+  func testCalibrationSuccessNeverClearsABlockerItDoesNotRepair() async {
+    var verdict = CsAdmissionReadiness.sampleMissing
+    verdict.code = "admission_seal_vad_unavailable"
+    let vadBlocked = verdict
+    let store = TranscriptionReadinessStore(probe: { vadBlocked })
+    store.apply(status(kind: "transcription_unavailable", code: "admission_seal_vad_unavailable"))
+    var changes = 0
+    store.onChange = { changes += 1 }
+
+    store.apply(status(kind: "calibration_succeeded", code: "calibration_succeeded"))
+    XCTAssertEqual(
+      store.state, .blocked(code: "admission_seal_vad_unavailable"),
+      "never ready between the calibration and the controller's verdict")
+    await store.refresh()?.value
+    XCTAssertEqual(store.state, .blocked(code: "admission_seal_vad_unavailable"))
+    XCTAssertEqual(changes, 0, "the surfaces were never told it was ready")
   }
 
   func testRefreshReadsAdmissionWithoutPolling() async {
@@ -115,10 +136,10 @@ final class TranscriptionReadinessTests: XCTestCase {
     for code in ["admission_calibration_refused", "admission_calibration_unusable"] {
       XCTAssertEqual(
         AdmissionRefusalCopy.unavailableHeadline(code: code, locale: en),
-        "Microphone calibration expired")
+        "Microphone needs recalibration")
       XCTAssertEqual(
         AdmissionRefusalCopy.unavailableHeadline(code: code, locale: pl),
-        "Kalibracja mikrofonu wygasła")
+        "Wymagana ponowna kalibracja mikrofonu")
     }
     for code in ["admission_calibration_missing", "admission_calibration_no_profile"] {
       XCTAssertEqual(
