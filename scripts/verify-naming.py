@@ -37,7 +37,8 @@ appear in anything compiled or bundled into the app (docs/NAMING.md, section
 
 Usage:
   scripts/verify-naming.py --base origin/main   ratchet against a ref
-  scripts/verify-naming.py --base-env           ratchet against $L10N_BASE
+  scripts/verify-naming.py --base-env           ratchet against $NAMING_BASE,
+                                                else $L10N_BASE
   scripts/verify-naming.py --strict             fail on any violation at all
   scripts/verify-naming.py --list               print every violation found
 
@@ -257,7 +258,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Product-name spelling gate.")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--base", help="git ref no file may be worse than")
-    mode.add_argument("--base-env", action="store_true", help="read the ref from $L10N_BASE")
+    mode.add_argument("--base-env", action="store_true", help="read the ref from $NAMING_BASE, else $L10N_BASE")
     mode.add_argument("--strict", action="store_true", help="fail on any violation")
     mode.add_argument("--list", action="store_true", help="print every violation")
     args = parser.parse_args()
@@ -285,7 +286,9 @@ def main() -> int:
             print(f"verify-naming: FAILED - redirect domain in binary sources; see {RULE}")
         return 1 if redirect or (args.strict and total) else 0
 
-    ref = os.environ.get("L10N_BASE", "") if args.base_env else args.base
+    # NAMING_BASE, when set, names a base for this gate alone; CI sets it for
+    # a branch push, which is measured against the branch's previous tip.
+    ref = (os.environ.get("NAMING_BASE") or os.environ.get("L10N_BASE", "")) if args.base_env else args.base
     base = resolve_base(root, ref)
     renamed = renames_since(root, base)
 

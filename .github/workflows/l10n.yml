@@ -89,6 +89,23 @@ jobs:
             printf 'L10N_BASE=origin/%s\n' "$BASE_REF" >> "$GITHUB_ENV"
           fi
 
+          # The naming gate asks whether a change made any file worse. For a
+          # push to a branch other than main the change is the push itself, so
+          # its base is the branch's previous tip: main is the wrong yardstick
+          # for a branch stacked on work main does not have yet. A branch's
+          # first push has no previous tip (and a rewritten one may be gone);
+          # that push is not measured here, and its pull request run, which
+          # measures against the pull request's base, is.
+          if [[ "$EVENT_NAME" == push && "$REF_NAME" != main ]]; then
+            if [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ && "$BEFORE_SHA" != "$zero" ]] &&
+              git fetch --no-tags --depth=1 origin "$BEFORE_SHA"; then
+              printf 'NAMING_BASE=%s\n' "$BEFORE_SHA" >> "$GITHUB_ENV"
+            else
+              printf 'NAMING_UNMEASURED=1\n' >> "$GITHUB_ENV"
+              echo "::notice::verify-naming: no previous tip for this branch push; the pull request run measures it"
+            fi
+          fi
+
       - name: Verify catalog localization contracts
         run: make verify-l10n-catalog
 
@@ -96,6 +113,7 @@ jobs:
         run: make verify-l10n-bridge
 
       - name: Verify no file gained a product-name spelling docs/NAMING.md forbids
+        if: env.NAMING_UNMEASURED != '1'
         run: make verify-naming
 
       - name: Prepare compiler localization extraction

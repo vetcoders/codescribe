@@ -72,6 +72,11 @@ file with the same file at the branch a cut merges into (`L10N_BASE`, default
   the file it was renamed from);
 - an unreadable base refuses; it never passes.
 
+In CI a pull request is measured against its base branch and a push to `main`
+against the commit before it. A push to any other branch is measured against
+that branch's previous tip; a branch's first push has none and is measured
+when its pull request opens.
+
 The count can therefore only go down. `python3 scripts/verify-naming.py --list`
 prints what is left; the burn-down is finished when
 `python3 scripts/verify-naming.py --strict` passes.
