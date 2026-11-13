@@ -40,10 +40,14 @@ final class OverlayIntercomMetadataTests: XCTestCase {
       let contextHeight = header + metadata + 6
       XCTAssertEqual(metrics.cardContent(width: width, cardHeight: contextHeight - 0.5), .header)
       XCTAssertEqual(metrics.cardContent(width: width, cardHeight: contextHeight), .context)
-      // The lightweight preview needs one prose line and its route. Input
-      // remains a later tier with the complete message renderer's own budget.
+      // The lightweight preview needs three prose lines and its route
+      // (032cbc10). Input remains a later tier with the complete message
+      // renderer's own budget.
+      let previewLines = CGFloat(OverlayIntercomWidgetLayout.minimumCompactPreviewBodyLines)
       let previewHeight =
-        body + metadata
+        previewLines * body
+        + (previewLines - 1) * OverlayIntercomWidgetLayout.compactPreviewBodyLineSpacing
+        + metadata
         + 2 * OverlayIntercomWidgetLayout.compactPreviewVerticalPadding
         + OverlayIntercomWidgetLayout.compactPreviewSpacing
       let firstPreviewHeight = contextHeight + previewHeight

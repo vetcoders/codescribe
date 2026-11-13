@@ -11,16 +11,25 @@ final class OverlayIntercomConversationAdmissionTests: XCTestCase {
   // reveals header -> context -> messages -> input as its size permits.
   // Monika, 2026-11-07: the 13 pt text / content-sized mini bar is the contract.
   // The card is as tall as the first readable preview needs (context strip,
-  // one body line at `bodyFontSize`, its route line and the preview's padding),
-  // so it stays below the composer gate at every scale; a fixed height tuned
-  // to the old 10 pt body no longer fits one line at 0.8.
+  // three body lines at `bodyFontSize` since 032cbc10, its route line and the
+  // preview's padding), so it stays below the composer gate at every scale.
   func testGroupedCardBelowComposerGateRendersOnlyLatestPreview() throws {
-    // The title row never shrinks below 30 pt and the context strip sits under
-    // it again (6ca5ea7e3), so at scale 0.8 a 100 pt fixture is an 80 pt card:
-    // 34 pt left of the 36 pt a one-line preview needs. 120 pt admits the
-    // preview at every scale and stays below the composer gate.
+    // The height comes from the product's own admission numbers, so a change
+    // of the preview minimum moves this fixture with it instead of leaving a
+    // constant that admits nothing. `renderCard` multiplies by the scale;
+    // 1 pt absorbs the round trip.
     for scale in [CGFloat(0.8), 1, 1.6] {
-      try renderCard(scale: scale, height: 120, expectsComposer: false)
+      let type = IntercomPreviewTypography.measured(scale: scale)
+      let lines = CGFloat(OverlayIntercomWidgetLayout.minimumCompactPreviewBodyLines)
+      let admitted =
+        OverlayIntercomWidgetLayout.controlHeight(scale: scale)
+        + OverlayIntercomWidgetLayout.contextStripHeight(scale: scale)
+        + lines * (type.lineHeight + OverlayIntercomWidgetLayout.compactPreviewBodyLineSpacing)
+        - OverlayIntercomWidgetLayout.compactPreviewBodyLineSpacing
+        + type.metadataLineHeight
+        + 2 * OverlayIntercomWidgetLayout.compactPreviewVerticalPadding
+        + OverlayIntercomWidgetLayout.compactPreviewSpacing
+      try renderCard(scale: scale, height: (admitted + 1) / scale, expectsComposer: false)
     }
   }
 
@@ -115,7 +124,18 @@ final class OverlayIntercomConversationAdmissionTests: XCTestCase {
     // offscreen scale renders under the suite's per-test time ceiling.
     request.recognitionLevel = .fast
     request.usesLanguageCorrection = false
-    try VNImageRequestHandler(cgImage: cgImage).perform([request])
+    // The offscreen bitmap is 1x: at scale 0.8 the 13 pt body is about ten
+    // pixels tall and fast recognition reads "Latest" as "Late8t". Reading an
+    // enlarged copy keeps the fast mode and its time budget.
+    let enlarged = try XCTUnwrap(
+      CGContext(
+        data: nil, width: cgImage.width * 3, height: cgImage.height * 3, bitsPerComponent: 8,
+        bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    enlarged.interpolationQuality = .high
+    enlarged.draw(
+      cgImage, in: CGRect(x: 0, y: 0, width: cgImage.width * 3, height: cgImage.height * 3))
+    try VNImageRequestHandler(cgImage: try XCTUnwrap(enlarged.makeImage())).perform([request])
     let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(
       separator: " ")
     XCTAssertEqual(

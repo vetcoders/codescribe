@@ -357,8 +357,11 @@ final class OverlayAgentRosterLayoutTests: XCTestCase {
     // Hover moves no row out of the column and adds no preview line; the
     // icon square names its agent in the hint panel instead.
     XCTAssertFalse(card.contains("hovered"))
-    XCTAssertTrue(card.contains("showsHint: !expanded && !detached"))
-    XCTAssertTrue(card.contains("!hasInlinePreview"))
+    XCTAssertTrue(
+      card.contains("showsHint: OverlayIntercomWidgetLayout.showsRosterMessageHint("))
+    XCTAssertTrue(
+      card.contains(
+        "expanded: expanded, detached: detached, hasInlinePreview: hasInlinePreview)"))
     let cardBody = try sourceSection(
       "OverlayIntercomWidget.swift",
       from: "let expanded = controller.presentation.expanded.contains(identity)",
