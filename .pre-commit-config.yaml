@@ -80,6 +80,14 @@ repos:
         always_run: true
         stages: [pre-commit, pre-push]
 
+      - id: verify-dictation-color
+        name: dictation colour
+        entry: scripts/git-hooks/embargo-guard.sh verify-dictation-color -- make verify-dictation-color
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit, pre-push]
+
   # Prettier for non-Rust files (pre-commit stage)
   - repo: https://github.com/pre-commit/mirrors-prettier
     rev: v2.7.1
