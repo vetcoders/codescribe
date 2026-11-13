@@ -1238,10 +1238,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     // Unread replies stay in the tooltip.
     button.imagePosition = .imageOnly
     button.title = ""
-    // While takes cannot be transcribed a warning triangle takes the dot's
-    // corner, also during a recording: that take is the one at risk. It is a
-    // shape, not another dot colour, so it cannot be read as silence. The tray
-    // row names the cause and is the action.
+    // While takes cannot be transcribed a warning symbol stands beside the
+    // mark, also during a recording: that take is the one at risk. It is a
+    // monochrome shape, so it cannot be read as the yellow silence dot, and
+    // the mark and its dot stay as they are. The tray row names the cause and
+    // is the action.
     let activityDot = trayStatus.menuBarDotColor.map(NSColor.init)
     let needsAttention = model.readiness.isBlocked
     if let base = statusItemImage() {
@@ -1277,12 +1278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
   /// Owed Agent words pulse the glyph's dot like the pointer dot: opacity
   /// 0.4–1.0 on a ~1.3 s sine, repainted only while the pulse is due.
   private func syncStatusItemPulse() {
-    // The readiness warning owns the corner while it shows: no pulse repaints
-    // a dot over the triangle.
-    guard
-      MenuBarStatusImage.pulseIsDue(
-        pulses: trayStatus.menuBarDotPulses, warning: model.readiness.isBlocked)
-    else {
+    guard trayStatus.menuBarDotPulses else {
       statusItemPulse?.cancel()
       statusItemPulse = nil
       return
@@ -1296,8 +1292,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         // State can change during the sleep. A loop that ends on its own
         // clears its handle, so the next sync can start a new one.
         guard
-          MenuBarStatusImage.pulseIsDue(
-            pulses: self.trayStatus.menuBarDotPulses, warning: self.model.readiness.isBlocked),
+          self.trayStatus.menuBarDotPulses,
           let button = self.statusItem?.button,
           let base = self.statusItemImage(),
           let dot = self.trayStatus.menuBarDotColor
@@ -1306,9 +1301,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
           return
         }
         phase += 0.5
+        // Each pulse frame keeps the readiness warning beside the mark.
         button.image = MenuBarStatusImage.make(
           base: base,
-          dot: NSColor(dot).withAlphaComponent(0.7 + 0.3 * sin(phase))
+          dot: NSColor(dot).withAlphaComponent(0.7 + 0.3 * sin(phase)),
+          warning: self.model.readiness.isBlocked
         )
       }
     }

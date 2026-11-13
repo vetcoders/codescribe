@@ -61,44 +61,57 @@ enum TrayStatusDotIcon {
     image.isTemplate = false
     return image
   }
+}
 
-  /// Warning mark as a fraction of the glyph's smaller dimension. Larger than
-  /// the dot: a triangle needs the room to read as a triangle.
-  static let warningFraction: CGFloat = 0.56
+/// The readiness warning beside the menu bar mark.
+///
+/// It owns its symbol, size and tint and treats the mark as a finished
+/// picture: the mark is drawn untouched at its own size and the warning takes
+/// extra width to its right. Replacing the application's mark therefore needs
+/// no change here, and no status logic knows what the mark looks like.
+///
+/// The warning is one system symbol in the menu bar's own text colour, light
+/// or dark. It is read by its shape: colour in the bar stays with the activity
+/// dot, where yellow means silence during a recording.
+enum MenuBarWarningIndicator {
+  static let symbolName = "exclamationmark.triangle.fill"
+  /// Symbol box as a fraction of the mark's height.
+  static let heightFraction: CGFloat = 0.72
+  /// Clear space between the mark and the warning, in points.
+  static let gap: CGFloat = 2
 
-  /// The glyph with a warning triangle in the dot's corner. A shape, not a
-  /// colour: round dots mean activity or silence, the triangle means a problem.
-  static func compositeWarning(base: NSImage, glyphTint: NSColor? = nil) -> NSImage {
-    let image = NSImage(size: base.size, flipped: false) { rect in
-      base.draw(in: rect)
-      if let glyphTint {
-        glyphTint.set()
-        rect.fill(using: .sourceAtop)
-      }
-      let side = min(rect.width, rect.height) * warningFraction
-      let mark = CGRect(x: rect.maxX - side, y: rect.minY, width: side, height: side)
-      if let cg = NSGraphicsContext.current?.cgContext {
-        cg.saveGState()
-        cg.setBlendMode(.destinationOut)
-        cg.fillEllipse(in: mark.insetBy(dx: -ringWidth / 2, dy: -ringWidth / 2))
-        cg.restoreGState()
-      }
-      let configuration = NSImage.SymbolConfiguration(pointSize: side, weight: .bold)
-        .applying(.init(paletteColors: [.black, .systemYellow]))
-      if let symbol = NSImage(
-        systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?
-        .withSymbolConfiguration(configuration)
-      {
-        let scale = min(mark.width / symbol.size.width, mark.height / symbol.size.height)
-        let size = CGSize(width: symbol.size.width * scale, height: symbol.size.height * scale)
-        symbol.draw(
-          in: CGRect(
-            x: mark.midX - size.width / 2, y: mark.midY - size.height / 2,
-            width: size.width, height: size.height))
+  static func appended(to mark: NSImage) -> NSImage {
+    let side = (mark.size.height * heightFraction).rounded()
+    let configuration = NSImage.SymbolConfiguration(pointSize: side, weight: .semibold)
+    guard
+      side > 0,
+      let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
+        .withSymbolConfiguration(configuration),
+      symbol.size.width > 0, symbol.size.height > 0
+    else { return mark }
+    let scale = min(side / symbol.size.width, side / symbol.size.height)
+    let drawn = CGSize(
+      width: (symbol.size.width * scale).rounded(.up),
+      height: (symbol.size.height * scale).rounded(.up))
+    let markSize = mark.size
+    let template = mark.isTemplate
+    let size = NSSize(width: markSize.width + gap + drawn.width, height: markSize.height)
+    let image = NSImage(size: size, flipped: false) { rect in
+      mark.draw(in: CGRect(origin: .zero, size: markSize))
+      let frame = CGRect(
+        x: markSize.width + gap, y: (rect.height - drawn.height) / 2,
+        width: drawn.width, height: drawn.height)
+      symbol.draw(in: frame)
+      // A template result is tinted by the menu bar. Beside a coloured mark
+      // the symbol takes the label colour at draw time, which resolves against
+      // the bar's appearance.
+      if !template {
+        NSColor.labelColor.set()
+        frame.fill(using: .sourceAtop)
       }
       return true
     }
-    image.isTemplate = false
+    image.isTemplate = template
     return image
   }
 }
@@ -106,19 +119,16 @@ enum TrayStatusDotIcon {
 /// Menu-bar image for one tray status. Template glyphs adapt to appearance;
 /// the X9Bus bundle icon keeps its original color while activity dots update.
 enum MenuBarStatusImage {
-  /// The dot's pulse repaints the corner every 100 ms. It runs only while the
-  /// status pulses and no warning mark holds that corner.
-  static func pulseIsDue(pulses: Bool, warning: Bool) -> Bool {
-    pulses && !warning
-  }
-
+  /// The mark with its activity dot, and the readiness warning beside it when
+  /// `warning` is set. The two are drawn by separate owners.
   static func make(
     base: NSImage, dot: NSColor?, rim: NSColor? = nil, warning: Bool = false
   ) -> NSImage {
-    if warning {
-      return TrayStatusDotIcon.compositeWarning(
-        base: base, glyphTint: base.isTemplate ? .labelColor : nil)
-    }
+    let mark = mark(base: base, dot: dot, rim: rim)
+    return warning ? MenuBarWarningIndicator.appended(to: mark) : mark
+  }
+
+  private static func mark(base: NSImage, dot: NSColor?, rim: NSColor?) -> NSImage {
     guard base.isTemplate else {
       guard let dot else { return base }
       return TrayStatusDotIcon.composite(base: base, dot: dot, rim: rim)

@@ -811,11 +811,17 @@ code does not prove: a refused or unusable stored calibration reads
   destination as the chip's button. Its text reads like every other row; only
   the warning icon is coloured. While it shows, the header's status pill and
   the generic status row are not drawn, so the menu says it once;
-- the status-bar item: a small warning triangle in the dot's corner and the
-  same headline as tooltip and accessibility label. It replaces the activity
-  dot, also while a take records, because that take is the one at risk. It is
-  a shape and not another dot colour: yellow already means silence on the
-  bar. It does not pulse.
+- the status-bar item: one monochrome system warning symbol beside the mark,
+  and the same headline as tooltip and accessibility label. It shows also
+  while a take records, because that take is the one at risk. It is read by
+  its shape and takes the menu bar's own text colour, light or dark; it is
+  never yellow, which means silence during a recording, and never terracotta.
+  The mark and its activity dot are not covered, cut or resized: the warning
+  uses extra width to the right, and the dot keeps its colours and its pulse.
+  `MenuBarWarningIndicator` draws the warning and `TrayStatusDotIcon` the mark
+  with its dot; neither knows the other's shape, so a new mark needs no change
+  to the warning or to the status logic. The tray row keeps the system orange
+  on its icon.
 
 Both kinds are passive in the overlay. `transcription_unavailable` never
 aborts, resets or finalizes the take that keeps recording.

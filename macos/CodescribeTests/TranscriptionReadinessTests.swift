@@ -118,7 +118,8 @@ final class TranscriptionReadinessTests: XCTestCase {
   }
 
   func testTrayNoticeCopyInBothLanguages() {
-    let calibration = TranscriptionReadinessNotice(code: "admission_calibration_unusable", locale: en)
+    let calibration = TranscriptionReadinessNotice(
+      code: "admission_calibration_unusable", locale: en)
     XCTAssertEqual(calibration.title, "Microphone needs recalibration")
     XCTAssertEqual(calibration.actionTitle, "Calibrate microphone")
 
@@ -175,26 +176,148 @@ final class TranscriptionReadinessTests: XCTestCase {
     XCTAssertFalse(chip.sentence.localizedCaseInsensitiveContains("failed"))
   }
 
-  /// A pulsing agent dot repaints the menu bar corner; while the readiness
-  /// warning holds that corner the pulse must not run, and it resumes after.
-  func testWarningMarkStopsTheMenuBarPulseAndReadyResumesIt() {
-    XCTAssertFalse(MenuBarStatusImage.pulseIsDue(pulses: true, warning: true))
-    XCTAssertTrue(MenuBarStatusImage.pulseIsDue(pulses: true, warning: false))
-    XCTAssertFalse(MenuBarStatusImage.pulseIsDue(pulses: false, warning: false))
-    XCTAssertFalse(MenuBarStatusImage.pulseIsDue(pulses: false, warning: true))
-  }
+  // MARK: - Menu bar warning indicator
 
-  /// The warning mark is drawn instead of a dot and yields a different image.
-  func testWarningMarkIsNotADot() throws {
-    let base = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
-      NSColor.black.setFill()
+  /// A mark that is one opaque colour, standing in for any application icon.
+  private func coloredMark(_ color: NSColor, side: CGFloat = 18) -> NSImage {
+    let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+      color.setFill()
       rect.fill()
       return true
     }
-    let dotted = MenuBarStatusImage.make(base: base, dot: .systemYellow)
-    let warned = MenuBarStatusImage.make(base: base, dot: .systemYellow, warning: true)
-    XCTAssertNotEqual(
-      try XCTUnwrap(dotted.tiffRepresentation), try XCTUnwrap(warned.tiffRepresentation))
+    image.isTemplate = false
+    return image
+  }
+
+  /// A template glyph that fills only part of its box.
+  private func templateMark(side: CGFloat = 18) -> NSImage {
+    let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+      NSColor.black.setFill()
+      NSBezierPath(ovalIn: rect.insetBy(dx: 3, dy: 3)).fill()
+      return true
+    }
+    image.isTemplate = true
+    return image
+  }
+
+  /// The image at one pixel per point, drawn under `appearance`.
+  private func pixels(
+    _ image: NSImage, appearance name: NSAppearance.Name = .aqua
+  ) throws -> NSBitmapImageRep {
+    let rep = try XCTUnwrap(
+      NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: Int(image.size.width.rounded(.up)),
+        pixelsHigh: Int(image.size.height.rounded(.up)), bitsPerSample: 8, samplesPerPixel: 4,
+        hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0,
+        bitsPerPixel: 0))
+    rep.size = image.size
+    let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: rep))
+    try XCTUnwrap(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
+      NSGraphicsContext.saveGraphicsState()
+      NSGraphicsContext.current = context
+      image.draw(in: CGRect(origin: .zero, size: image.size))
+      NSGraphicsContext.restoreGraphicsState()
+    }
+    return rep
+  }
+
+  private struct Pixel: Equatable {
+    let red: Int
+    let green: Int
+    let blue: Int
+    let alpha: Int
+  }
+
+  private func pixel(_ rep: NSBitmapImageRep, _ x: Int, _ y: Int) -> Pixel {
+    var raw = [Int](repeating: 0, count: 4)
+    rep.getPixel(&raw, atX: x, y: y)
+    return Pixel(red: raw[0], green: raw[1], blue: raw[2], alpha: raw[3])
+  }
+
+  /// Columns that hold any ink, as a closed range, or nil for an empty image.
+  private func inkColumns(_ rep: NSBitmapImageRep, from start: Int) -> ClosedRange<Int>? {
+    let columns = (start..<rep.pixelsWide).filter { x in
+      (0..<rep.pixelsHigh).contains { y in pixel(rep, x, y).alpha > 0 }
+    }
+    guard let first = columns.first, let last = columns.last else { return nil }
+    return first...last
+  }
+
+  /// Without a warning the image is the mark exactly as it was made.
+  func testNoWarningLeavesTheMenuBarMarkAsItWas() throws {
+    for base in [coloredMark(.systemBlue), coloredMark(.systemPurple, side: 22)] {
+      let plain = MenuBarStatusImage.make(base: base, dot: nil)
+      XCTAssertEqual(plain.size, base.size)
+      XCTAssertEqual(
+        try XCTUnwrap(plain.tiffRepresentation), try XCTUnwrap(base.tiffRepresentation))
+    }
+  }
+
+  /// The warning takes its own width to the right of the mark. Every pixel of
+  /// the mark, activity dot included, is the pixel it was without the warning,
+  /// whatever the mark is.
+  func testWarningStandsBesideTheMarkAndLeavesEveryMarkPixelAlone() throws {
+    let marks: [(NSImage, NSColor?)] = [
+      (coloredMark(.systemBlue), nil),
+      (coloredMark(.systemPurple, side: 22), .systemRed),
+      (templateMark(), nil),
+      (templateMark(), .systemYellow),
+    ]
+    for (base, dot) in marks {
+      let plain = try pixels(MenuBarStatusImage.make(base: base, dot: dot))
+      let warnedImage = MenuBarStatusImage.make(base: base, dot: dot, warning: true)
+      let warned = try pixels(warnedImage)
+      XCTAssertEqual(warned.pixelsHigh, plain.pixelsHigh)
+      XCTAssertGreaterThan(warned.pixelsWide, plain.pixelsWide)
+      for x in 0..<plain.pixelsWide {
+        for y in 0..<plain.pixelsHigh where pixel(plain, x, y) != pixel(warned, x, y) {
+          XCTFail("mark pixel (\(x), \(y)) changed under the warning")
+          return
+        }
+      }
+      let gap = Int(MenuBarWarningIndicator.gap)
+      for x in plain.pixelsWide..<(plain.pixelsWide + gap) {
+        for y in 0..<warned.pixelsHigh {
+          XCTAssertEqual(pixel(warned, x, y).alpha, 0, "the gap beside the mark stays clear")
+        }
+      }
+      let ink = try XCTUnwrap(inkColumns(warned, from: plain.pixelsWide + gap))
+      XCTAssertGreaterThanOrEqual(ink.count, 8, "the symbol is wide enough to read as a shape")
+    }
+  }
+
+  /// The warning carries no hue: beside a coloured mark it is the label
+  /// colour of the appearance it is drawn under, dark ink on a light bar and
+  /// light ink on a dark one; beside a template mark the whole image stays a
+  /// template for the menu bar to tint.
+  func testWarningIsMonochromeAndFollowsTheAppearance() throws {
+    let warned = MenuBarStatusImage.make(
+      base: coloredMark(.systemBlue), dot: .systemYellow, warning: true)
     XCTAssertFalse(warned.isTemplate)
+    var brightness: [NSAppearance.Name: Int] = [:]
+    for name in [NSAppearance.Name.aqua, .darkAqua] {
+      let rep = try pixels(warned, appearance: name)
+      let start = 18 + Int(MenuBarWarningIndicator.gap)
+      var inked = 0
+      var sum = 0
+      for x in start..<rep.pixelsWide {
+        for y in 0..<rep.pixelsHigh {
+          let p = pixel(rep, x, y)
+          guard p.alpha > 200 else { continue }
+          XCTAssertLessThanOrEqual(
+            max(p.red, p.green, p.blue) - min(p.red, p.green, p.blue), 12,
+            "warning pixel (\(x), \(y)) is tinted")
+          inked += 1
+          sum += (p.red + p.green + p.blue) / 3
+        }
+      }
+      XCTAssertGreaterThan(inked, 20, "the symbol was drawn")
+      brightness[name] = sum / max(inked, 1)
+    }
+    XCTAssertLessThan(try XCTUnwrap(brightness[.aqua]), 90)
+    XCTAssertGreaterThan(try XCTUnwrap(brightness[.darkAqua]), 165)
+
+    let template = MenuBarStatusImage.make(base: templateMark(), dot: nil, warning: true)
+    XCTAssertTrue(template.isTemplate)
   }
 }
