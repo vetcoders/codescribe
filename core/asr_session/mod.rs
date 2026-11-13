@@ -110,22 +110,22 @@ pub fn layer1_decision(
     snapshot: &crate::config::RuntimeSettingsSnapshot,
 ) -> (Layer1Decision, Layer1DecisionReceipt) {
     let (decision, receipt) = layer1_decision_with_factory(snapshot, |snapshot, authorization| {
-        let values = snapshot.values();
-        let endpoint = values
-            .stt_live_endpoint
-            .as_deref()
-            .filter(|value| !value.trim().is_empty())
+        // The live lane row owns both questions: whether an address exists and
+        // whether that address still owes a key. A vendor origin (its account
+        // or vendor key resolves when the socket opens) and a loopback address
+        // owe none, so they arm with an empty key row.
+        let lane = snapshot
+            .values()
+            .stt_lane(crate::stt::SttLane::Live)
             .ok_or("live_endpoint_missing")?;
-        let key = values
-            .stt_live_api_key
-            .as_deref()
-            .filter(|value| !value.trim().is_empty())
-            .ok_or("live_key_missing")?;
+        if lane.key_missing() {
+            return Err("live_key_missing");
+        }
         // This baseline speaks the Voice Lab live WebSocket directly. The
         // connection is constructed from the loader's live lane, never env or the
         // file-upload lane. Construction is dormant; open starts its worker.
-        let connection =
-            GatewayConnection::new(endpoint, key).map_err(|_| "live_connection_invalid")?;
+        let connection = GatewayConnection::new(lane.endpoint, lane.api_key.unwrap_or_default())
+            .map_err(|_| "live_connection_invalid")?;
         let limits = CloudSessionLimits {
             // Capture is native-rate, not necessarily 16 kHz: retain the
             // bounded 200 ms frame budget through 192 kHz capture/replay.
