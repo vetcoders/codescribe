@@ -61,4 +61,83 @@ enum AdmissionRefusalCopy {
       return fallback
     }
   }
+
+  private static var interfaceLocale: Locale {
+    InterfaceLanguage.preferred(from: Bundle.main.preferredLocalizations).locale
+  }
+
+  /// Short headline for a take that keeps recording while nothing it says can
+  /// be committed (`transcription_unavailable`), and for the reason a channel
+  /// message was refused. It never says recording failed.
+  static func unavailableHeadline(code: String) -> String {
+    unavailableHeadline(code: code, locale: interfaceLocale)
+  }
+
+  static func unavailableHeadline(code: String, locale: Locale) -> String {
+    switch code {
+    case "admission_calibration_refused", "admission_calibration_unusable":
+      return String(
+        localized: LocalizedStringResource(
+          "Microphone calibration expired",
+          locale: locale,
+          comment: "Short notice: the stored microphone calibration is no longer valid"))
+    default:
+      return headline(
+        code: code, fallback: transcriptionUnavailable(locale: locale), locale: locale)
+    }
+  }
+
+  static func transcriptionUnavailable(locale: Locale) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "Transcription unavailable",
+        locale: locale,
+        comment: "Settings health footer, sentence case"))
+  }
+
+  /// Headline for a voice message to an agent channel that was refused before
+  /// the microphone opened: nothing was recorded and nothing was sent.
+  static func messageNotSent() -> String {
+    messageNotSent(locale: interfaceLocale)
+  }
+
+  static func messageNotSent(locale: Locale) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "Message not sent",
+        locale: locale,
+        comment: "A voice message to an agent was refused before recording started"))
+  }
+
+  /// The repair action for a blocker code. Calibration codes name the action;
+  /// every other code opens the same readiness section of Settings › Audio.
+  static func repairAction(code: String, locale: Locale) -> String {
+    if AdmissionCode.calibration.contains(code) {
+      return String(localized: LocalizedStringResource("Calibrate microphone", locale: locale))
+    }
+    return String(
+      localized: LocalizedStringResource(
+        "Open Audio settings",
+        locale: locale,
+        comment: "Open Settings › Audio from setup to repair recording readiness"))
+  }
+}
+
+/// The tray's persistent notice while transcription is unavailable.
+struct TranscriptionReadinessNotice: Equatable {
+  let code: String
+  let title: String
+  let actionTitle: String
+
+  init(code: String, locale: Locale) {
+    self.code = code
+    title = AdmissionRefusalCopy.transcriptionUnavailable(locale: locale)
+    actionTitle = AdmissionRefusalCopy.repairAction(code: code, locale: locale)
+  }
+
+  init(code: String) {
+    self.init(
+      code: code,
+      locale: InterfaceLanguage.preferred(from: Bundle.main.preferredLocalizations).locale)
+  }
 }

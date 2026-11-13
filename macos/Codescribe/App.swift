@@ -715,6 +715,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     prepareTranscriptHistoryStorage()
     prepareMaxConsultation()
     prewarmRecordingController()
+    // The tray row and the overlay chip must be truthful before the first take.
+    model.readiness.refresh()
     do {
       idleRestartCoordinator = try IdleRestartCoordinator(
         root: URL(fileURLWithPath: hotkeys.idleRestartDirectory()),

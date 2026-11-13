@@ -783,6 +783,35 @@ Below the UI, `RecordingController` owns the microphone,
 `app/presentation/transcript_bus.rs` observes committed events. A design change
 does not need changes to these owners.
 
+### Transcription readiness notice
+
+`TranscriptionReadinessStore` (`macos/Codescribe/Core/`) is the one Swift
+owner of whether a take can be transcribed. It holds `ready` or `blocked` with
+the controller's admission code. `OverlayState.applyPresentationStatus` feeds
+it: `transcription_unavailable`, `channel_admission_refused` and an
+`admission_refused` carrying a calibration or seal code block it,
+`calibration_succeeded` clears it, and both calibration outcomes re-read
+`admissionReadiness()`. It is also read at app start, when the tray panel
+opens and at the start of a take while it is blocked; it never polls, opens
+Settings or takes focus. Three surfaces read it with short copy derived from
+the code, never the Rust message:
+
+- the overlay footer chip (`OverlayWarningCopy.transcriptionUnavailable`,
+  microphone owner, so its detail carries the calibration button) for as long
+  as a take is live, since take start clears the toast and status card;
+- an overlay toast with the blocker headline when the status arrives and at
+  every take start while blocked;
+- the tray row "Transcription unavailable" under the header, with one action
+  that opens Settings › Audio at the readiness section, the same destination
+  as the chip's button.
+
+Both kinds are passive in the overlay. `transcription_unavailable` never
+aborts, resets or finalizes the take that keeps recording.
+`channel_admission_refused` names a refused attempt, not a capture: a live
+take or a document on the canvas keeps its text, mode, draft, microphone phase
+and countdown, and gets a "Message not sent" toast; an empty canvas shows a
+short status card that hides itself.
+
 ## Requirements that survive a new skin
 
 - On the Agents surface, the compact agent rail and its reveal button are

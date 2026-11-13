@@ -18,6 +18,9 @@ struct TrayMenuView: View {
   var body: some View {
     VStack(spacing: 0) {
       statusHeader
+      if let notice = viewModel.transcriptionNotice {
+        transcriptionNoticeRow(notice)
+      }
       if trayStatus.showsDetailStatusRow {
         trayStatusRow
       }
@@ -105,6 +108,38 @@ struct TrayMenuView: View {
     .background(
       RoundedRectangle(cornerRadius: CSRadius.chip, style: .continuous)
         .fill(trayStatus.color.opacity(0.10))
+    )
+    .padding(.horizontal, 5)
+    .padding(.bottom, 3)
+  }
+
+  /// Persistent while takes cannot be transcribed: what is wrong, and the one
+  /// action that repairs it. Not hidden in a disclosure or a footer.
+  private func transcriptionNoticeRow(_ notice: TranscriptionReadinessNotice) -> some View {
+    let tint = Color(nsColor: CSPalette.modeProcessingLight)
+    return VStack(spacing: 0) {
+      HStack(spacing: 7) {
+        CSIconView(icon: .warning, size: 11, weight: .bold, color: tint)
+        Text(notice.title)
+          .font(CSFont.ui(12, .semibold))
+          .foregroundStyle(tint)
+          .lineLimit(1)
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, 11)
+      .padding(.top, 7)
+      .padding(.bottom, 2)
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("tray-transcription-unavailable")
+
+      TrayRow(icon: .mic, iconColor: tint, title: notice.actionTitle, scale: .child) {
+        viewModel.openTranscriptionRepair { openWindow.presentSettings() }
+      }
+      .accessibilityIdentifier("tray-transcription-repair")
+    }
+    .background(
+      RoundedRectangle(cornerRadius: CSRadius.chip, style: .continuous)
+        .fill(tint.opacity(0.10))
     )
     .padding(.horizontal, 5)
     .padding(.bottom, 3)

@@ -31,6 +31,9 @@ final class AppModel: ObservableObject {
   let chat: AgentChatStore
   let overlay: OverlayController
   let tray: TrayViewModel
+  /// The one transcription-readiness owner: the overlay feeds it presentation
+  /// statuses; the overlay chip and the tray row read it.
+  let readiness: TranscriptionReadinessStore
   let recordingMedia = RecordingMediaDucker()
   /// The one invalidation scope for already-open configuration projections
   /// (Settings window, tray Quick Settings). Carries edges, never values.
@@ -58,11 +61,18 @@ final class AppModel: ObservableObject {
       mcpAdmin: RealMCPAdminEngine()
     )
     self.chat = chat
-    self.overlay = OverlayController(engine: ControllerDictationEngine(), composer: chat)
+    let readiness = TranscriptionReadinessStore(probe: {
+      try await CodescribeHotkeys().admissionReadiness()
+    })
+    self.readiness = readiness
+    self.overlay = OverlayController(
+      state: OverlayState(readiness: readiness), engine: ControllerDictationEngine(),
+      composer: chat)
     let configurationInvalidation = ConfigurationInvalidation()
     self.configurationInvalidation = configurationInvalidation
     self.tray = TrayViewModel(
-      engine: RealTrayEngine(), configurationInvalidation: configurationInvalidation)
+      engine: RealTrayEngine(), configurationInvalidation: configurationInvalidation,
+      readiness: readiness)
     // The composer is a gesture-only adapter over RecordingController. Right
     // Option, composer mic, Dictation, and Formatting share one recorder/STT.
     chat.dictation = RealComposerDictation(store: chat)

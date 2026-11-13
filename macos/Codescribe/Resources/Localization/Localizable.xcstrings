@@ -11182,6 +11182,17 @@
         }
       }
     },
+    "Message not sent" : {
+      "comment" : "A voice message to an agent was refused before recording started",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie wysłano wiadomości"
+          }
+        }
+      }
+    },
     "Message the Agent" : {
       "localizations" : {
         "pl" : {
@@ -11365,6 +11376,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kalibracja mikrofonu"
+          }
+        }
+      }
+    },
+    "Microphone calibration expired" : {
+      "comment" : "Short notice: the stored microphone calibration is no longer valid",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalibracja mikrofonu wygasła"
           }
         }
       }
@@ -15608,6 +15630,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można rozpocząć nagrywania"
+          }
+        }
+      }
+    },
+    "Recording continues, but transcription is unavailable." : {
+      "comment" : "Overlay notice while a take records that cannot be transcribed",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nagrywanie trwa, ale transkrypcja jest niedostępna."
           }
         }
       }
@@ -25295,6 +25328,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pomiar niedostępny"
+          }
+        }
+      }
+    },
+    "message not sent" : {
+      "comment" : "Overlay status pill: a voice message to an agent was refused",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie wysłano wiadomości"
           }
         }
       }
