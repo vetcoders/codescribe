@@ -1269,6 +1269,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         localized: "\(tooltip) - Agent reply ready",
         comment: "Menu bar tooltip while an unread agent reply waits; %@ is the status tooltip")
       : tooltip
+    // The glyph and its dot carry no text; assistive tech reads the same
+    // phrase, so the warning is never color alone.
+    button.setAccessibilityLabel(button.toolTip)
   }
 
   /// Owed Agent words pulse the glyph's dot like the pointer dot: opacity
