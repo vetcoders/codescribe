@@ -41,8 +41,8 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
 - `docs/ENV_REGISTRY.toml` — every environment variable the app reads.
 - `docs/LOCALIZATION.md` — String Catalogs and UI copy rules.
 - `docs/DESIGN_SYSTEM.md` — the design system: colour, type, spacing, motion,
-  controls, the wordmark and the mark, bus markers, interface language and the
-  open decisions. Work within it freely; changing a rule or departing from
+  controls, the wordmark and the mark, bus markers and interface language.
+  Work within it freely; changing a rule or departing from
   one needs the consent of Monika or Maciej, and the document is updated when
   a rule changes.
 - `docs/DICTATION_COLOR.md` — terracotta is the colour of dictation only; the
