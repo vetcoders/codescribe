@@ -87,11 +87,11 @@ In the app always use the token, never a hex value.
 
 ### Accent — `CSColor.chromeAccent`
 
-The accent marks selection, keyboard focus and the one primary action of a
-view. System controls take it by themselves (sidebar selection, switches, the
+The accent marks selection, keyboard focus and the primary action of a view,
+where there is one. System controls take it by themselves (sidebar selection, switches, the
 focus outline); the app's own controls take it through
 `csAction(prominent: true)`, `csChoice(selected: true)` and `CSProgressBar`. A
-view has one accented action, not several.
+view has at most one accented action.
 
 Exception: the selected conversation in the bus is neutral (`Color.primary` at
 12 %), because the accent could blend into voice and presence colours.
@@ -276,8 +276,9 @@ Source: `macos/Codescribe/DesignSystem/Components.swift`.
 - **Row and card actions** (Copy text, Open in Lab): native small bordered
   buttons, no brand colour, no custom face.
 - **Flow actions** (wizard Back / Skip / Continue, model download):
-  `csAction()`, exactly one `csAction(prominent: true)` per view; only it
-  wears the accent.
+  `csAction()`, at most one `csAction(prominent: true)` per view; only it
+  wears the accent. A view that needs no primary action has none — do not add
+  prominence to satisfy the rule.
 - **Choice:** `csChoice(selected:)`. **Link in prose:** `csLink()`.
 - **Switches:** the small macOS switch in the accent, labelled by its row.
   Multi-select lists: native checkbox.
@@ -286,10 +287,15 @@ Source: `macos/Codescribe/DesignSystem/Components.swift`.
 - **Focus:** `csFocusOutline()` — a thin outline in the accent, following
   the control's shape, only for keyboard navigation in the active window
   (`CSFocusPolicy`). It must be clearly visible; see
-  [Spacing and shape](#spacing-and-shape) for its weight. A click releases focus; text fields keep it. Never just
+  [Spacing and shape](#spacing-and-shape) for its weight. Keyboard focus
+  behaves as macOS does — which controls take focus on a click and on Tab,
+  Full Keyboard Access included — with no rule of our own on top. Never
   disable the focus effect.
 - **Hover on message actions** changes only the text colour (secondary →
-  primary), no fill, no tooltip.
+  primary), no fill.
+- **Tooltips and names:** a button with a clear text label may go without a
+  tooltip; an icon-only or ambiguous control has one. Every action has a name
+  for VoiceOver, whatever it looks like.
 - **State:** the glyph is the whole signal — a thin check (good), a warning
   sign, an error sign, an empty circle (saved, untested). The line beside it
   is plain secondary text. `StatusPill` is for live state only; `CSStatusBadge`
@@ -305,10 +311,11 @@ Source: `macos/Codescribe/DesignSystem/CSIcon.swift`.
   for blocked or failed, the check in secondary text, decoration in secondary
   or tertiary. Raw `Image(systemName:)` calls still exist — move each to a
   role when the file is touched.
-- **Exception:** text glyphs in the overlay header: ✦ agent list, ❖ assigned
-  agent, and in its place ␆ (agent acknowledged) and ⚠︎ (status unavailable).
-  The transcription control is the SF Symbol `note.text`,
-  selected neutrally like the pin.
+- **Other glyphs need consent.** A character that is not an SF Symbol is a
+  departure: it must be legible at its size in both appearances and carry a
+  VoiceOver name, and it needs the consent of Monika or Maciej.
+- The transcription control is the SF Symbol `note.text`, selected neutrally
+  like the pin.
 - No emoji in the interface; no custom icon font.
 
 ## Wordmark and mark
