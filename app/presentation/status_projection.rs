@@ -211,13 +211,19 @@ mod tests {
             "admission_calibration_unusable",
             "Re-run Calibrate microphone in Settings › Audio.",
         );
-        assert_eq!(status.kind, PresentationStatusKind::TranscriptionUnavailable);
+        assert_eq!(
+            status.kind,
+            PresentationStatusKind::TranscriptionUnavailable
+        );
         assert_eq!(status.code, "admission_calibration_unusable");
         assert_eq!(status.headline, "Transcription unavailable");
         assert!(!status.terminal, "capture continues");
         assert!(status.is_error);
         assert_ne!(status.status_label, "recording blocked");
-        assert!(!status.message.contains("measured at"), "no raw diagnostics");
+        assert!(
+            !status.message.contains("measured at"),
+            "no raw diagnostics"
+        );
     }
 
     #[test]

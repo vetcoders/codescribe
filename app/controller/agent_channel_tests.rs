@@ -596,7 +596,11 @@ async fn a_channel_message_that_cannot_qualify_is_refused_aloud_before_the_micro
             .is_some_and(|id| id.starts_with("agent-channel-3-refused-")),
         "the status names the refused attempt, never a capture"
     );
-    assert_eq!(status.message, blocker.action(), "action only, no diagnostics");
+    assert_eq!(
+        status.message,
+        blocker.action(),
+        "action only, no diagnostics"
+    );
     assert_eq!(status.code, "admission_calibration_unusable");
     assert!(status.message.contains(&blocker.action()));
     assert!(status.is_error);

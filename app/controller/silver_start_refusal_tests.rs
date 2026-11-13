@@ -195,7 +195,10 @@ async fn a_start_that_cannot_qualify_says_transcription_is_unavailable_without_r
     let status = unavailable[0];
     assert_eq!(status.code, blocker.code());
     assert_eq!(status.message, blocker.action());
-    assert!(!status.message.contains("measured at"), "no raw diagnostics");
+    assert!(
+        !status.message.contains("measured at"),
+        "no raw diagnostics"
+    );
     assert!(!status.terminal, "capture is not refused by this status");
     assert!(
         status
@@ -204,10 +207,10 @@ async fn a_start_that_cannot_qualify_says_transcription_is_unavailable_without_r
             .is_some_and(|id| !id.is_empty())
     );
     assert!(
-        !statuses
-            .iter()
-            .any(|status| status.kind == PresentationStatusKind::AdmissionRefused
-                && status.code == blocker.code()),
+        !statuses.iter().any(
+            |status| status.kind == PresentationStatusKind::AdmissionRefused
+                && status.code == blocker.code()
+        ),
         "a continuing capture is never reported as refused"
     );
     controller.reset().await;
