@@ -255,9 +255,16 @@ def restart(
     if quit_only:
         return {"status": "quit_idle", "old_pid": old_pid, "native_receipt": receipt}
     carried = carried_environment()
-    launched = launch_new_generation(launch, carried)
-    if launched.returncode not in (None, 0):
-        raise Refusal("new_generation_launch_failed")
+    # LaunchServices can still hold the exiting generation for a moment after
+    # its process is gone and refuse the launch (measured twice on 2026-11-13:
+    # refused right after the exit, accepted by hand seconds later). The launch
+    # is repeated inside the same deadline; the user is never left without the app
+    # because of that moment.
+    wait_until(
+        lambda: launch_new_generation(launch, carried).returncode in (None, 0),
+        max(deadline, time.monotonic() + 10),
+        "new_generation_launch_failed",
+    )
 
     def new_generation():
         for candidate in supported(root, launch, pids(app, launch) - {old_pid}):

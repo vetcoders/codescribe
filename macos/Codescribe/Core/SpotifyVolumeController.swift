@@ -21,6 +21,10 @@ actor SpotifyVolumeController {
     let original: Int32
     let target: Int32
     var lastApplied: Int32
+    /// What the player answered after the last write. Spotify answers one
+    /// less than the value it was given (31 reads back as 30), so ownership
+    /// is checked against its answer, not against the value sent.
+    var reported: Int32?
   }
 
   private let recoveryURL: URL
@@ -106,9 +110,10 @@ actor SpotifyVolumeController {
     for step in 1...10 {
       guard request == revision, !Task.isCancelled, let held = lease else { return .unchanged }
       let observed = try access.volume(pid: held.application.pid)
-      guard observed == held.lastApplied else {
+      let expected = held.reported ?? held.lastApplied
+      guard observed == expected else {
         note(
-          "action=spotify-volume-override expected=\(held.lastApplied) observed=\(observed) "
+          "action=spotify-volume-override expected=\(expected) observed=\(observed) "
             + "step=\(step) restoring=\(restoring)")
         // The user or another volume owner moved it. Their value wins, both
         // during the ramp and when Stop or normal application shutdown arrives.
@@ -126,7 +131,23 @@ actor SpotifyVolumeController {
         (Double(initial.lastApplied) + Double(target - initial.lastApplied) * eased).rounded())
       if next != held.lastApplied {
         try access.setVolume(next, pid: held.application.pid)
+        var answer = try access.volume(pid: held.application.pid)
+        guard abs(answer - next) <= 1 else {
+          note(
+            "action=spotify-volume-override expected=\(next) observed=\(answer) "
+              + "step=\(step) restoring=\(restoring)")
+          clearLease()
+          overridden = true
+          return .manualOverride
+        }
+        if restoring, next == target, answer < target, target < 100 {
+          // The listener's own volume is given back as the player reports it,
+          // or every recording would leave it one lower.
+          try access.setVolume(target + (target - answer), pid: held.application.pid)
+          answer = try access.volume(pid: held.application.pid)
+        }
         lease?.lastApplied = next
+        lease?.reported = answer
         do { try saveLease() }
         catch {
           // A full disk may stop lowering, but must not prevent an already
