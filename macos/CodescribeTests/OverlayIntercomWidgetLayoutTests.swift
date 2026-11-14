@@ -681,13 +681,19 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
           let metrics = IntercomHeaderMetrics(agentCount: count, scale: scale)
           let minimum = metrics.minimumWidth(paging: paging)
           XCTAssertTrue(metrics.content(width: minimum, paging: paging).showsCount)
-          XCTAssertEqual(metrics.audioWidth, 2 * Layout.controlHeight(scale: scale) + 6)
+          let flatSlot = round(OverlayAgentAudioControls.flatControlWidth * scale)
+          XCTAssertEqual(
+            metrics.audioWidth, 2 * flatSlot + IntercomHeaderMetrics.clusterSpacing)
+          XCTAssertGreaterThanOrEqual(
+            metrics.spacerWidth, IntercomHeaderMetrics.spacerMinimum * max(1, scale),
+            "the header always reserves a real center drag and fold handle")
           let controls =
-            metrics.groupWidth + metrics.audioWidth + metrics.countWidth
+            metrics.groupWidth + IntercomHeaderMetrics.clusterSpacing + metrics.countWidth
+            + 2 * IntercomHeaderMetrics.spacing + metrics.spacerWidth
+            + (paging
+              ? 2 * (metrics.pagingControlWidth + IntercomHeaderMetrics.clusterSpacing) : 0)
+            + metrics.audioWidth + IntercomHeaderMetrics.clusterSpacing + metrics.closeWidth
             + 2 * IntercomHeaderContent(showsCount: true).horizontalInset
-            + IntercomHeaderMetrics.spacerMinimum
-            + CGFloat(paging ? 5 : 3) * IntercomHeaderMetrics.spacing
-            + (paging ? 2 * metrics.pagingControlWidth : 0)
           XCTAssertGreaterThanOrEqual(minimum, controls)
         }
       }

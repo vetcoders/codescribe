@@ -27,14 +27,16 @@ struct IntercomHeaderContent: Equatable {
 /// The header's actual children, measured independently of agent-row chrome.
 /// Audio, mailbox and dock hit regions never yield to optional text.
 struct IntercomHeaderMetrics: Equatable {
-  static let spacing: CGFloat = 8
-  static let spacerMinimum: CGFloat = 4
+  static let spacing: CGFloat = 6
+  static let clusterSpacing: CGFloat = 2
+  static let spacerMinimum: CGFloat = 28
   let groupWidth: CGFloat
   let controlHeight: CGFloat
   let audioWidth: CGFloat
   let closeWidth: CGFloat
   let countWidth: CGFloat
   let pagingControlWidth: CGFloat
+  let spacerWidth: CGFloat
 
   init(agentCount: Int, scale: CGFloat) {
     let mono = CSFont.nsMono(10 * scale)
@@ -42,24 +44,26 @@ struct IntercomHeaderMetrics: Equatable {
       ceil((text as NSString).size(withAttributes: [.font: font]).width)
     }
     controlHeight = OverlayIntercomWidgetLayout.controlHeight(scale: scale)
-    groupWidth = controlHeight
-    // Two diameter hit squares. The flat pair pins glyphs inward with a 2pt
-    // gap; this slot still budgets the previous 6pt so header width holds.
-    audioWidth = 2 * controlHeight + 6
+    groupWidth = round(26 * scale)
+    let flatAudioSlot = round(OverlayAgentAudioControls.flatControlWidth * scale)
+    audioWidth = 2 * flatAudioSlot + Self.clusterSpacing
     closeWidth = 20 * max(1, scale)
-    countWidth = textWidth(agentCount.formatted(), font: mono)
+    countWidth = max(
+      round(14 * scale),
+      textWidth(agentCount.formatted(), font: mono) + round(6 * scale))
     pagingControlWidth = 16 * max(1, scale)
+    spacerWidth = Self.spacerMinimum * max(1, scale)
   }
 
   func width(showsCount: Bool, paging: Bool) -> CGFloat {
     let content = IntercomHeaderContent(showsCount: showsCount)
-    // One dots menu, audio and close; optional count and two pagers.
-    let children = 3 + (showsCount ? 2 : 0) + (paging ? 2 : 0)
+    let leadingCluster = groupWidth + (showsCount ? Self.clusterSpacing + countWidth : 0)
+    let trailingCluster =
+      (paging ? 2 * (pagingControlWidth + Self.clusterSpacing) : 0)
+      + audioWidth + Self.clusterSpacing + closeWidth
     return ceil(
-      groupWidth + audioWidth + closeWidth + 2 * content.horizontalInset
-        + CGFloat(children - 1) * Self.spacing
-        + (showsCount ? countWidth + Self.spacerMinimum : 0)
-        + (paging ? 2 * pagingControlWidth : 0))
+      leadingCluster + 2 * Self.spacing + spacerWidth + trailingCluster
+        + 2 * content.horizontalInset)
   }
 
   func minimumWidth(paging: Bool) -> CGFloat {

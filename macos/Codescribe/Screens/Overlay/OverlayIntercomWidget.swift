@@ -1810,103 +1810,106 @@ private struct OverlayIntercomHeader: View {
     let content = metrics.content(
       width: controller.groupWidth, paging: controller.headerNeedsPaging)
     HStack(spacing: IntercomHeaderMetrics.spacing) {
-      Menu {
-        intercomMenuActions(broadcast: broadcast, inbox: inbox)
-      } label: {
-        Image(OverlayIntercomMenuMark.assetName)
-          .resizable()
-          .frame(width: round(15 * scale), height: round(15 * scale))
-          .frame(width: metrics.groupWidth, height: metrics.controlHeight)
-          .contentShape(Rectangle())
-      }
-      .menuStyle(.borderlessButton)
-      .menuIndicator(.hidden)
-      .fixedSize()
-      .opacity(0.01)
-      .frame(width: metrics.groupWidth, height: metrics.controlHeight)
-      .overlay {
-        OverlayIntercomMenuMark(
-          scale: scale,
-          hovered: isMenuHovered,
-          active: intercomAudioActive,
-          palette: palette,
-          reduceMotion: reduceMotion
+      HStack(spacing: IntercomHeaderMetrics.clusterSpacing) {
+        Menu {
+          intercomMenuActions(broadcast: broadcast, inbox: inbox)
+        } label: {
+          Image(OverlayIntercomMenuMark.assetName)
+            .resizable()
+            .frame(width: round(15 * scale), height: round(15 * scale))
+            .frame(width: metrics.groupWidth, height: metrics.controlHeight)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .opacity(0.01)
+        .frame(width: metrics.groupWidth, height: metrics.controlHeight)
+        .overlay {
+          OverlayIntercomMenuMark(
+            scale: scale,
+            hovered: isMenuHovered,
+            active: intercomAudioActive,
+            palette: palette,
+            reduceMotion: reduceMotion
+          )
+          .allowsHitTesting(false)
+        }
+        .overlay(alignment: .topTrailing) {
+          if [inbox, broadcast].compactMap({ $0 }).contains(where: {
+            state.unreadReplies(in: $0) > 0
+          }) {
+            Circle().fill(palette.primaryText.color).frame(width: 4, height: 4)
+              .padding(.top, round(4 * scale))
+              .padding(.trailing, round(2 * scale))
+              .allowsHitTesting(false)
+              .accessibilityHidden(true)
+          }
+        }
+        .onHover { isMenuHovered = $0 }
+        // Body ink at rest, a few tones above the muted controls beside it
+        // at rest; the hover brightens it like every other glyph.
+        .conversationActionHover(
+          restingColor: palette.bodyText.color, hoverColor: palette.primaryText.color
         )
-        .allowsHitTesting(false)
-      }
-      .overlay(alignment: .topTrailing) {
-        if [inbox, broadcast].compactMap({ $0 }).contains(where: {
-          state.unreadReplies(in: $0) > 0
-        }) {
-          Circle().fill(palette.primaryText.color).frame(width: 4, height: 4)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        .accessibilityLabel("Intercom menu")
+        .accessibilityIdentifier("overlay-intercom-menu")
+        .help("Intercom menu")
+        if content.showsCount {
+          Button {
+            if let broadcast { controller.openMailbox(broadcast.id) }
+          } label: {
+            Text(verbatim: chips.count.formatted()).csMono(10)
+              .scaleEffect(isCountHovered ? 1.24 : 1.0)
+              .animation(.easeOut(duration: 0.14), value: isCountHovered)
+              .frame(width: metrics.countWidth, height: metrics.controlHeight)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .disabled(broadcast == nil)
+          .onHover { isCountHovered = $0 }
+          .conversationActionHover(
+            restingColor: palette.mutedText.color, hoverColor: palette.primaryText.color
+          )
+          .accessibilityLabel(String(localized: "Shared conversation"))
+          .accessibilityValue(Text(verbatim: chips.count.formatted()))
+          .accessibilityIdentifier("overlay-intercom-header-count")
+          .help(String(localized: "Shared conversation"))
         }
       }
-      .onHover { isMenuHovered = $0 }
-      // Body ink at rest, a few tones above the muted controls beside it
-      // at rest; the hover brightens it like every other glyph.
-      .conversationActionHover(
-        restingColor: palette.bodyText.color, hoverColor: palette.primaryText.color
-      )
-      .accessibilityLabel("Intercom menu")
-      .accessibilityIdentifier("overlay-intercom-menu")
-      .help("Intercom menu")
-      .background {
-        if !content.showsCount { OverlayResizeAnchor() }
-      }
-      if content.showsCount {
-        Spacer(minLength: IntercomHeaderMetrics.spacerMinimum)
-          .background(OverlayResizeAnchor())
+      Spacer(minLength: metrics.spacerWidth)
+        .background(OverlayResizeAnchor())
+      HStack(spacing: IntercomHeaderMetrics.clusterSpacing) {
+        if controller.headerNeedsPaging {
+          Button("Previous agents", systemImage: "chevron.up") { controller.scrollGroup(-1) }
+            .labelStyle(.iconOnly).buttonStyle(.plain).disabled(!controller.hasPrevious)
+            .frame(width: metrics.pagingControlWidth)
+          Button("Next agents", systemImage: "chevron.down") { controller.scrollGroup(1) }
+            .labelStyle(.iconOnly).buttonStyle(.plain).disabled(!controller.hasNext)
+            .frame(width: metrics.pagingControlWidth)
+        }
+        OverlayIntercomAudioControls(
+          state: state, conversation: broadcast, digit: "0", palette: palette,
+          open: broadcast.map { state.conversationMicrophoneOpen($0) } ?? false,
+          speaking: broadcast?.replySpeaking == true
+        )
+        .frame(width: metrics.audioWidth)
         Button {
-          if let broadcast { controller.openMailbox(broadcast.id) }
+          controller.closeIntercom()
         } label: {
-          Text(verbatim: chips.count.formatted()).csMono(10)
-            .scaleEffect(isCountHovered ? 1.24 : 1.0)
-            .animation(.easeOut(duration: 0.14), value: isCountHovered)
-            .frame(width: metrics.countWidth, height: metrics.controlHeight)
+          Image(systemName: "xmark")
+            .font(.system(size: 10 * scale, weight: .semibold))
+            .frame(width: metrics.closeWidth, height: metrics.controlHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(broadcast == nil)
-        .onHover { isCountHovered = $0 }
         .conversationActionHover(
           restingColor: palette.mutedText.color, hoverColor: palette.primaryText.color
         )
-        .accessibilityLabel(String(localized: "Shared conversation"))
-        .accessibilityValue(Text(verbatim: chips.count.formatted()))
-        .accessibilityIdentifier("overlay-intercom-header-count")
-        .help(String(localized: "Shared conversation"))
+        .accessibilityLabel(String(localized: "Close"))
+        .accessibilityIdentifier("overlay-intercom-close")
+        .help(String(localized: "Close"))
       }
-      if controller.headerNeedsPaging {
-        Button("Previous agents", systemImage: "chevron.up") { controller.scrollGroup(-1) }
-          .labelStyle(.iconOnly).buttonStyle(.plain).disabled(!controller.hasPrevious)
-          .frame(width: metrics.pagingControlWidth)
-        Button("Next agents", systemImage: "chevron.down") { controller.scrollGroup(1) }
-          .labelStyle(.iconOnly).buttonStyle(.plain).disabled(!controller.hasNext)
-          .frame(width: metrics.pagingControlWidth)
-      }
-      OverlayIntercomAudioControls(
-        state: state, conversation: broadcast, digit: "0", palette: palette,
-        open: broadcast.map { state.conversationMicrophoneOpen($0) } ?? false,
-        speaking: broadcast?.replySpeaking == true
-      )
-      .frame(width: metrics.audioWidth)
-      Button {
-        controller.closeIntercom()
-      } label: {
-        Image(systemName: "xmark")
-          .font(.system(size: 10 * scale, weight: .semibold))
-          .frame(width: metrics.closeWidth, height: metrics.controlHeight)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .conversationActionHover(
-        restingColor: palette.mutedText.color, hoverColor: palette.primaryText.color
-      )
-      .accessibilityLabel(String(localized: "Close"))
-      .accessibilityIdentifier("overlay-intercom-close")
-      .help(String(localized: "Close"))
     }
     .foregroundStyle(palette.mutedText.color)
     .padding(.horizontal, content.horizontalInset)

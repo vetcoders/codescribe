@@ -581,21 +581,25 @@ struct OverlayAgentAudioControls: View {
   /// the composer's material, so their glyphs take the same muted ink as the
   /// header's instead of the system button's label.
   static let rosterDiameter: CGFloat = 24
+  /// Flat controls sit directly on a bar or card without a circle of their own.
+  /// A 22pt hit width centers the 12pt glyph with ~5pt on each side so adjacent
+  /// controls share a uniform gap without projecting invisible hit targets into
+  /// neighboring drag surfaces.
+  static let flatControlWidth: CGFloat = 22
   private var controlScale: CGFloat { broadcast && broadcastEmphasis ? Self.broadcastScale : 1 }
   private var glyphSize: CGFloat {
     (diameter.map { min(24, max(12, $0 * 0.42)) } ?? 12) * controlScale
   }
-  /// Flat Intercom slots are the full hit square. Glass roster slots stay the
-  /// small glyph box and let the chrome frame center them.
+  /// Flat Intercom slots keep the bar's height and a compact centered width.
+  /// Glass roster slots stay the small glyph box and let the chrome frame center them.
   private var glyphBox: CGFloat {
     let base = chrome ? Self.controlFrame : (diameter ?? Self.controlFrame)
     return base * controlScale
   }
-
-  /// Keep the flat pair close without pressing the symbols against each other.
-  /// At the usual 30pt hit square, each symbol retreats 4pt from the shared edge.
-  private var flatPairInset: CGFloat {
-    chrome || shared ? 0 : glyphBox * (4.0 / 30.0)
+  private var controlWidth: CGFloat {
+    if chrome || shared { return glyphBox }
+    let scale = diameter.map { $0 / 30.0 } ?? 1
+    return round(Self.flatControlWidth * scale) * controlScale
   }
 
   /// The broadcast row speaks through a left-facing outline megaphone; agent
@@ -689,11 +693,11 @@ struct OverlayAgentAudioControls: View {
               isActive: Self.microphoneActivityActive(
                 open: open, renderVisible: renderVisible, reduceMotion: reduceMotion)
             )
-            .padding(.trailing, flatPairInset)
             .frame(
-              width: glyphBox, height: glyphBox,
-              alignment: chrome ? .center : .trailing
+              width: controlWidth, height: glyphBox,
+              alignment: .center
             )
+            .contentShape(Rectangle())
             .opacity(glyphOpacity)
         }
         .modifier(
@@ -724,11 +728,11 @@ struct OverlayAgentAudioControls: View {
           )
           .font(.system(size: glyphSize, weight: .semibold))
           .symbolEffect(.variableColor.iterative, isActive: speakingNow && !reduceMotion)
-          .padding(.leading, flatPairInset)
           .frame(
-            width: glyphBox, height: glyphBox,
-            alignment: chrome ? .center : .leading
+            width: controlWidth, height: glyphBox,
+            alignment: .center
           )
+          .contentShape(Rectangle())
           .opacity(glyphOpacity)
         }
         // Violet means speech is playing; enabled playback alone rests neutral.
@@ -752,11 +756,11 @@ struct OverlayAgentAudioControls: View {
         Button(action: panel.action) {
           Image(systemName: panel.symbol)
             .font(.system(size: glyphSize, weight: .semibold))
-            .padding(.leading, flatPairInset)
             .frame(
-              width: glyphBox, height: glyphBox,
-              alignment: chrome ? .center : .leading
+              width: controlWidth, height: glyphBox,
+              alignment: .center
             )
+            .contentShape(Rectangle())
             .opacity(glyphOpacity)
         }
         .modifier(
