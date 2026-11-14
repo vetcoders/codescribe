@@ -278,6 +278,10 @@ install-app: install-voice-lab
 	fi; \
 	echo "Installing to /Applications ..."; \
 	mkdir -p /Applications; \
+	STALE_APP=$$(ls /Applications 2>/dev/null | grep -ix '$(CODESCRIBE_APP_NAME)\.app' | grep -vx '$(CODESCRIBE_APP_NAME)\.app' | head -n 1 || true); \
+	if [ -n "$$STALE_APP" ]; then \
+		mv "/Applications/$$STALE_APP" "/Applications/$(CODESCRIBE_APP_NAME).app"; \
+	fi; \
 	rsync -a --delete "$$APP_SRC/" "/Applications/$(CODESCRIBE_APP_NAME).app/"
 	@if [ "$(CODESCRIBE_CODESIGN_IDENTITY)" = "-" ]; then \
 		echo "Codesigning ad-hoc (no stable signing identity found in keychain)."; \

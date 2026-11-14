@@ -1102,24 +1102,38 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
   }
 
   private func payloadFiles(root: URL) throws -> Set<String> {
+    let canonicalRoot =
+      (try? root.resourceValues(forKeys: [.canonicalPathKey]))?.canonicalPath
+      .map { URL(fileURLWithPath: $0, isDirectory: true).standardizedFileURL }
+      ?? root.resolvingSymlinksInPath().standardizedFileURL
     guard
       let enumerator = fileManager.enumerator(
-        at: root,
-        includingPropertiesForKeys: [.isRegularFileKey],
+        at: canonicalRoot,
+        includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
         options: []
       )
     else {
       throw AgentBridgeInstallationError.invalidManifest("payload cannot be enumerated")
     }
     var result = Set<String>()
-    let rootManifest = root.appendingPathComponent("manifest.json").standardizedFileURL
+    let rootManifest = canonicalRoot.appendingPathComponent("manifest.json").standardizedFileURL
+    let prefix = canonicalRoot.path + "/"
     for case let file as URL in enumerator {
-      let values = try file.resourceValues(forKeys: [.isRegularFileKey])
-      guard values.isRegularFile == true, file.standardizedFileURL != rootManifest else {
+      let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+      if values.isSymbolicLink == true {
+        throw AgentBridgeInstallationError.invalidManifest("symlink refused in payload")
+      }
+      guard values.isRegularFile == true else {
         continue
       }
-      let prefix = root.standardizedFileURL.path + "/"
-      let absolute = file.standardizedFileURL.path
+      let canonicalFile =
+        (try? file.resourceValues(forKeys: [.canonicalPathKey]))?.canonicalPath
+        .map { URL(fileURLWithPath: $0).standardizedFileURL }
+        ?? file.resolvingSymlinksInPath().standardizedFileURL
+      guard canonicalFile != rootManifest else {
+        continue
+      }
+      let absolute = canonicalFile.path
       guard absolute.hasPrefix(prefix) else {
         throw AgentBridgeInstallationError.invalidManifest("payload escaped its resource root")
       }

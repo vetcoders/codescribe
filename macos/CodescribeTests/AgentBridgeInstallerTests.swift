@@ -2025,6 +2025,39 @@ final class AgentBridgeInstallerTests: XCTestCase {
   private func sha256(_ data: Data) -> String {
     SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
   }
+
+  func testPayloadVerificationCanonicalizesCaseMismatchedBundlePathAndRefusesSymlinks() throws {
+    let generated = try makePayload()
+    let container = scratch.appendingPathComponent(
+      "SampleApp.app/Contents/Resources", isDirectory: true)
+    try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
+    let actualPayload = container.appendingPathComponent("agent-bridge", isDirectory: true)
+    try FileManager.default.moveItem(at: generated, to: actualPayload)
+    // On case-insensitive APFS, an existing app bundle directory whose on-disk
+    // case differs from the argv path previously failed payloadFiles(root:) with
+    // "payload escaped its resource root".
+    let lowercaseAddressedRoot = scratch.appendingPathComponent(
+      "sampleapp.app/Contents/Resources/agent-bridge", isDirectory: true)
+    if FileManager.default.fileExists(atPath: lowercaseAddressedRoot.path) {
+      let home = scratch.appendingPathComponent("case-mismatch-home", isDirectory: true)
+      let installer = RealAgentBridgeInstaller(
+        resourceRoot: lowercaseAddressedRoot, homeDirectory: home, environment: [:])
+      XCTAssertTrue(installer.status().payloadAvailable)
+      _ = try installer.installRuntime()
+    }
+
+    let outside = scratch.appendingPathComponent("escaped-secret.txt")
+    try Data("outside".utf8).write(to: outside)
+    try FileManager.default.createSymbolicLink(
+      at: actualPayload.appendingPathComponent("escaped-link.txt"),
+      withDestinationURL: outside)
+    let symlinkInstaller = RealAgentBridgeInstaller(
+      resourceRoot: actualPayload,
+      homeDirectory: scratch.appendingPathComponent("symlink-payload-home", isDirectory: true),
+      environment: [:])
+    XCTAssertFalse(symlinkInstaller.status().payloadAvailable)
+    XCTAssertThrowsError(try symlinkInstaller.installRuntime())
+  }
 }
 
 /// Test-only I/O fault injection. Immutable configuration retains FileManager's
