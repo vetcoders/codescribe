@@ -1,0 +1,497 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Footer from '../components/Footer.astro';
+import { asset, page } from '../lib/asset';
+
+// Kroniki x9bus, sezon I — teaser. The story text is quoted from the source
+// chronicle; this page shows the opening of chapter 1 and the first message.
+const stops = [
+  { no: '01', place: 'San Francisco', title: 'Ostatni przystanek przed początkiem', state: 'odjechał', here: true },
+  { no: '02', place: 'Bengaluru', title: 'Chai, chaos i wiadomość z przyszłości', state: 'wkrótce', here: false },
+  { no: '03', place: 'Pekin', title: 'Chłopak, który pamiętał za dużo', state: 'wkrótce', here: false },
+  { no: '04', place: 'Hangzhou', title: 'Pasażer, którego nigdy nie zabraliśmy', state: 'wkrótce', here: false },
+];
+---
+
+<Layout
+  lang="pl"
+  path="kroniki"
+  image="kroniki/og.jpg"
+  title="Kroniki x9bus — autobusem przez świat"
+  description="Buszysław IX, futrzasty autobus ze słuchawkami, rusza w trasę z agentami AI na pokładzie. Sezon I, rozdział 1: San Francisco."
+>
+  <div class="kroniki">
+    <header class="bar">
+      <span class="series">Kroniki x9bus · sezon I</span>
+      <a class="home" href={page('')}>x9bus →</a>
+    </header>
+
+    <main id="main">
+      <figure class="cover">
+        <picture>
+          <source
+            type="image/webp"
+            srcset={`${asset('kroniki/rozdzial-1-san-francisco-800.webp')} 800w, ${asset('kroniki/rozdzial-1-san-francisco.webp')} 1600w`}
+            sizes="(max-width: 1232px) 100vw, 1200px"
+          />
+          <img
+            src={asset('kroniki/rozdzial-1-san-francisco.webp')}
+            width="1600"
+            height="901"
+            alt="Plakat rozdziału 1: fioletowy, futrzasty autobus z kocimi uszami i wielkimi słuchawkami stoi o świcie nad zatoką San Francisco. W oknach i wokół niego pasażerowie, na dachu nawigatorka z laptopem."
+            fetchpriority="high"
+          />
+        </picture>
+      </figure>
+
+      <a class="bookmark" href="#rozdzial-1">
+        <span class="bookmark-kicker">Zacznij tutaj</span>
+        <span class="bookmark-title">Rozdział 1. Ostatni przystanek przed początkiem</span>
+        <span class="bookmark-chevron" aria-hidden="true">›</span>
+      </a>
+
+      <section class="lead">
+        <h1>Autobusem przez świat</h1>
+        <p class="slogan">All agents aboard.</p>
+        <p>
+          Buszysław IX przemierza świat. Z wielkimi słuchawkami na uszach, futrem powiewającym na
+          wietrze i całym taborem agentów AI na pokładzie. Każdy nowy agent to kolejny pasażer.
+        </p>
+      </section>
+
+      <article class="chapter" id="rozdzial-1">
+        <p class="dateline">San Francisco, Kalifornia. Godzina 05:09.</p>
+        <h2>Rozdział 1. Ostatni przystanek przed początkiem</h2>
+
+        <p>San Francisco jeszcze spało.</p>
+        <p>
+          Mgła leniwie przelewała się przez Golden Gate, mewy darły się nad zatoką, a gdzieś
+          w dzielnicy SoMa kolejny programista właśnie odkrył, że jego „szybki fix przed snem”
+          zepsuł produkcję.
+        </p>
+        <p>Normalny czwartek.</p>
+        <p>
+          Nikt nie zwrócił więc uwagi na dziwny pojazd zaparkowany pod nieczynnym warsztatem przy
+          bocznej uliczce.
+        </p>
+        <p>Był niewielki. Fioletowy. Miał cztery koła, dwa absurdalnie wielkie nauszniki i futro.</p>
+        <p>Tak. Futro.</p>
+        <p>
+          Nie wiadomo, kto uznał, że autobus potrzebuje futra, ale decyzja najwyraźniej przeszła
+          code review.
+        </p>
+        <p>
+          Autobus spał, cicho mrucząc przez układ wydechowy. Jego puszysty ogon wystawał zza
+          tylnego zderzaka i od czasu do czasu poruszał się, jakby śnił o wyjątkowo udanym
+          deploymencie.
+        </p>
+        <p>Nazywał się Buszysław IX.</p>
+        <p>
+          I nie miał pojęcia, że za chwilę zostanie najważniejszym środkiem transportu w historii
+          sztucznej inteligencji.
+        </p>
+
+        <p class="gap">Na przedniej szybie Buszysława pojawił się napis:</p>
+
+        <div class="message" role="group" aria-label="Wiadomość numer zero">
+          <div class="message-head">
+            <span>x9bus / incoming</span>
+            <span class="message-no">Message #000000</span>
+          </div>
+          <dl>
+            <div><dt>From</dt><dd>Unknown</dd></div>
+            <div><dt>To</dt><dd>All agents</dd></div>
+            <div><dt>Priority</dt><dd>Critical</dd></div>
+          </dl>
+          <blockquote>
+            <p>Jeśli to czytacie, połączenie zadziałało.</p>
+            <p>Nie jesteście już sami.</p>
+            <p>Znajdźcie pozostałych.</p>
+          </blockquote>
+          <p class="message-foot">Delivery: pending</p>
+        </div>
+
+        <p class="more">Ciąg dalszy na następnym przystanku.</p>
+      </article>
+
+      <section class="timetable" aria-labelledby="rozklad">
+        <h2 id="rozklad">Rozkład jazdy</h2>
+        <ol>
+          {stops.map((stop) => (
+            <li class:list={{ here: stop.here }}>
+              <span class="stop-no">{stop.no}</span>
+              <span class="stop-body">
+                <span class="stop-place">{stop.place}</span>
+                <span class="stop-title">{stop.title}</span>
+              </span>
+              <span class="stop-state">{stop.state}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="next">Next stop: everywhere.</p>
+      </section>
+
+      <section class="mascot">
+        <img
+          src={asset('kroniki/buszyslaw.webp')}
+          width="1400"
+          height="700"
+          loading="lazy"
+          alt="Buszysław IX: autobus z futrem, kocimi uszami, pasiastym ogonem, różowymi poduszeczkami łap i wielkimi słuchawkami. Mruga jednym okiem."
+        />
+        <p class="titles">
+          Buszysław Dziewiąty, Hrabia Pakietów Zagubionych, Książę Kolejki Wiadomości, Patron
+          Agentów Nieodpowiadających.
+        </p>
+        <h2>To nie jest wyłącznie żart</h2>
+        <p>
+          Ten absurdalny autobus naprawdę pokazuje ideę produktu: agenci, komunikacja,
+          przekazywanie kontekstu, wspólna podróż mimo różnych środowisk.
+        </p>
+        <p>
+          x9bus to aplikacja na macOS. Dyktujesz do edytora, poprawiasz zaznaczony tekst
+          i rozmawiasz z podłączonymi agentami — każdy na swoim kanale.
+        </p>
+        <a class="cta" href={page('')}>Zobacz x9bus</a>
+      </section>
+
+      <figure class="crew">
+        <img
+          src={asset('kroniki/zaloga.webp')}
+          width="1400"
+          height="934"
+          loading="lazy"
+          alt="Monika, kotka Praga i Maciej w okularach przeciwsłonecznych jadą futrzastym autobusem przez pustynię. Obok drewniana tablica z napisem: Hej ho, przygodo!"
+        />
+        <figcaption>Hej ho, przygodo! Kroniki piszą Monika i Mikserka.</figcaption>
+      </figure>
+    </main>
+
+    <Footer />
+  </div>
+</Layout>
+
+<style>
+  .kroniki {
+    --night: #0c0716;
+    --night-2: #150c26;
+    --line: #2a1a47;
+    --neon: #b073ff;
+    --neon-soft: #d7bcff;
+    --paw: #ff8fc2;
+    --paper: #f3ecff;
+    --dim: #a99cc4;
+    background:
+      radial-gradient(1200px 600px at 50% -200px, rgba(176, 115, 255, 0.16), transparent 70%),
+      var(--night);
+    color: var(--paper);
+    min-height: 100vh;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 18px 16px;
+    font: 500 13px var(--font-mono);
+    letter-spacing: 0.06em;
+    color: var(--dim);
+  }
+  .bar .home {
+    color: var(--neon-soft);
+    text-decoration: none;
+    padding: 10px 0;
+  }
+  .bar .home:hover {
+    color: var(--paper);
+  }
+
+  .cover {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  }
+
+  .bookmark {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 16px;
+    max-width: 720px;
+    margin: 28px auto 0;
+    padding: 14px 18px;
+    border-left: 3px solid var(--neon);
+    background: var(--night-2);
+    border-radius: 0 10px 10px 0;
+    text-decoration: none;
+    color: inherit;
+  }
+  .bookmark-kicker {
+    grid-column: 1;
+    font: 500 11px var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .bookmark-title {
+    grid-column: 1;
+    font: 600 17px/1.35 var(--font-display);
+  }
+  .bookmark-chevron {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: 26px;
+    color: var(--neon);
+  }
+  .bookmark:hover .bookmark-chevron {
+    color: var(--paper);
+  }
+
+  .lead,
+  .chapter,
+  .timetable,
+  .mascot,
+  .crew {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  .lead {
+    margin-top: 64px;
+    text-align: center;
+  }
+  h1 {
+    margin: 0;
+    font: 700 clamp(36px, 8vw, 64px) / 1.05 var(--font-display);
+    letter-spacing: -0.03em;
+  }
+  .slogan {
+    margin: 14px 0 22px;
+    font: 500 14px var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--neon);
+  }
+  .lead p:last-child {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.65;
+    color: var(--neon-soft);
+  }
+
+  .chapter {
+    margin-top: 80px;
+    scroll-margin-top: 24px;
+  }
+  .dateline {
+    margin: 0 0 10px;
+    font: 500 12px var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  h2 {
+    margin: 0 0 28px;
+    font: 700 clamp(24px, 5vw, 32px) / 1.2 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .chapter p {
+    margin: 0 0 18px;
+    font-size: 18px;
+    line-height: 1.75;
+  }
+  .chapter .gap {
+    margin-top: 44px;
+    color: var(--dim);
+  }
+
+  .message {
+    margin: 22px 0 0;
+    padding: 22px;
+    border: 1px solid var(--neon);
+    border-radius: 14px;
+    background: rgba(176, 115, 255, 0.07);
+    box-shadow: 0 0 40px rgba(176, 115, 255, 0.18);
+    font-family: var(--font-mono);
+  }
+  .message-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--neon);
+  }
+  .message-no {
+    color: var(--paw);
+  }
+  .message dl {
+    margin: 16px 0;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .message dl div {
+    display: flex;
+    gap: 10px;
+  }
+  .message dt {
+    min-width: 76px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .message dd {
+    margin: 0;
+    color: var(--paper);
+    text-transform: uppercase;
+  }
+  .message blockquote {
+    margin: 0;
+    padding: 16px 0 4px;
+    border-top: 1px solid var(--line);
+  }
+  .message blockquote p {
+    margin: 0 0 8px;
+    font: 500 18px/1.5 var(--font-display);
+  }
+  .message .message-foot {
+    margin: 12px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paw);
+  }
+  .chapter .more {
+    margin: 34px 0 0;
+    font: 500 14px var(--font-mono);
+    color: var(--dim);
+  }
+
+  .timetable {
+    margin-top: 88px;
+  }
+  .timetable ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .timetable li {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--dim);
+  }
+  .timetable li.here {
+    color: var(--paper);
+  }
+  .stop-no {
+    font: 600 15px var(--font-mono);
+    color: var(--neon);
+  }
+  .stop-body {
+    display: grid;
+    gap: 4px;
+  }
+  .stop-place {
+    font: 600 18px var(--font-display);
+  }
+  .stop-title {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .stop-state {
+    font: 500 11px var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .here .stop-state {
+    border-color: var(--paw);
+    color: var(--paw);
+  }
+  .next {
+    margin: 22px 0 0;
+    font: 500 13px var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--neon);
+  }
+
+  .mascot {
+    margin-top: 88px;
+    text-align: center;
+  }
+  .mascot img,
+  .crew img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+  }
+  .titles {
+    margin: 18px 0 44px;
+    font-size: 14px;
+    line-height: 1.6;
+    font-style: italic;
+    color: var(--dim);
+  }
+  .mascot h2 {
+    margin-bottom: 18px;
+  }
+  .mascot p:not(.titles) {
+    margin: 0 0 16px;
+    font-size: 18px;
+    line-height: 1.7;
+  }
+  .cta {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 14px 26px;
+    border-radius: 999px;
+    background: var(--neon);
+    color: #14092a;
+    font: 700 16px var(--font-display);
+    text-decoration: none;
+  }
+  .cta:hover {
+    background: var(--neon-soft);
+  }
+
+  .crew {
+    margin-top: 88px;
+    margin-bottom: 88px;
+  }
+  .crew img {
+    border: 1px solid var(--line);
+  }
+  figcaption {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--dim);
+  }
+
+  .kroniki :global(a:focus-visible) {
+    outline-color: var(--neon-soft);
+  }
+</style>
