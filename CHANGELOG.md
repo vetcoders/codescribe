@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+No changes recorded yet.
+
+## [0.18.1] - 2026-11-14
+
+Source changes in preparation; validation and distribution have separate receipts.
+
 ### Added
 
 - Composer: the readline chords a terminal user reaches for work in both composers, the Agent Chat window and the Intercom card. **Ctrl+J** breaks the line without sending (like Shift+Return), **Ctrl+U** deletes back to the start of the line, **Ctrl+W** deletes the word before the caret, **Option+B** / **Option+F** move the caret a word back / forward and **Option+D** deletes the word after it, **Ctrl+\_** undoes typing. macOS already answered Ctrl+A/E/F/B/N/P/D/H/K/Y/T/O and Option+Delete in every text field; these seven were unbound (Option+B/F/D typed ∫ ƒ ∂). Each chord runs the system text-editing command, so undo, selection and input methods behave as before; composing text (IME) is never interrupted, and Polish Pro diacritics (Option+A/C/E/L/N/O/S/Z/X) are untouched.
@@ -197,6 +203,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The conversation composer's editor, clip view and scroll view keep explicit synchronous drawing boundaries, preventing ancestor layer flattening from sending TextKit drawing into the worker/main-thread lock inversion captured during editor resize. Native runtime acceptance remains separate from the source repair.
 - Rerunning the wizard keeps custom mode shortcuts; a preset is written only when you pick one.
 
+<!-- release-notes:0.18.1:start -->
+
+Source history: 2169 commits; [complete inventory](docs/releases/0.18.1-commits.json). Squash headings describe intermediate work and may include later revisions.
+
+<!-- release-boundary: 0.18.1 a5a662e276fe71daa6ca625dabb2eac190f22780 -->
+<!-- release-notes:0.18.1:end -->
+
 ## [0.18.0] - 2026-10-20
 
 Source changes in preparation; validation and distribution have separate receipts.
@@ -205,7 +218,7 @@ Source changes in preparation; validation and distribution have separate receipt
 
 Source history: 245 commits; [complete inventory](docs/releases/0.18.0-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.18.0 6aede4c05da926a940a1f0151b736d9742fd7817 -->
+<!-- release-boundary: 0.18.0 6eb7fe7bdc9778c231c8b201a9190301e156f973 -->
 <!-- release-notes:0.18.0:end -->
 
 ## [0.17.2] - Unreleased
@@ -225,7 +238,7 @@ Source changes in preparation. This is not a published release.
 
 Source history: 2 commits; [complete inventory](docs/releases/0.17.2-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.17.2 4ced05b743ad18d5da2249a089d2f0f9a1dbf719 -->
+<!-- release-boundary: 0.17.2 31a8769024c460bf9abf17e6c7e15f7153efe33e -->
 <!-- release-notes:0.17.2:end -->
 
 ## [0.17.1] - 2026-10-19
@@ -331,7 +344,7 @@ Validation and distribution have separate receipts.
 
 Source history: 291 commits; [complete inventory](docs/releases/0.17.1-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.17.1 c55f8bc4d9faee2231ff7dff11e19e76cef4daca -->
+<!-- release-boundary: 0.17.1 a9b2e053e4d86bb9ddcba011ff914524c925a69f -->
 <!-- release-notes:0.17.1:end -->
 
 ## [0.17.0] - 2026-10-16
@@ -480,7 +493,7 @@ Source history: 291 commits; [complete inventory](docs/releases/0.17.1-commits.j
 
 Source history: 287 commits; [complete inventory](docs/releases/0.17.0-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.17.0 96a98319c4010f8a1df714af2c60a49eb2fce9db -->
+<!-- release-boundary: 0.17.0 96128bc57af58d5d47072084e1096db5c60b8244 -->
 <!-- release-notes:0.17.0:end -->
 
 ## [0.16.1] - 2026-10-08
@@ -513,7 +526,7 @@ regressions below; installation receipts are recorded separately. No public rele
 
 Source history: 3 commits; [complete inventory](docs/releases/0.16.1-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.16.1 29836579ef87e453e50c8cd9d429cf580f4f79f7 -->
+<!-- release-boundary: 0.16.1 c44ed36b39d3dd0ec361b3074b26af5f9be27140 -->
 <!-- release-notes:0.16.1:end -->
 
 ## Release reality

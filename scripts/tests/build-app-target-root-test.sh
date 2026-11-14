@@ -237,8 +237,8 @@ else:
 passed = failed = 0
 
 def run_case(base, profile, layout, mode="success", skip=False, signing_identity="fixture-identity",
-             app_name="x9bus", bundle_id="app.vetcoders.x9bus", marketing_version="0.18.1",
-             build_version="0.18.1", icon_name="X9busAppIcon"):
+             app_name="x9bus", bundle_id="app.vetcoders.x9bus", marketing_version="9.8.7",
+             build_version="9.8.7", icon_name="X9busAppIcon"):
     global passed, failed
     label = f"{profile}/{layout}/{mode}" + ("/bindings-only" if skip else "")
     if signing_identity == "-":
@@ -282,8 +282,6 @@ def run_case(base, profile, layout, mode="success", skip=False, signing_identity
     env = {"PATH": str(tools) + ":" + str(Path(sys.executable).parent) + ":/usr/bin:/bin", "HOME": str(case / "home"), "CARGO_HOME": str(case / "cargo-home"), "TMPDIR": str(case / "tmp"), "FIXTURE_SPEC": str(spec_path), "CODESCRIBE_EMBED_EMBEDDER": "1", "CODESCRIBE_CODESIGN_IDENTITY": signing_identity, "CODESCRIBE_LOCAL_INSTALL": "inherited-must-be-cleared", "CODESCRIBE_VOICE_LAB_SRC": str(case / "absent-voice-lab"),
             "CODESCRIBE_APP_NAME": app_name, "CODESCRIBE_EXECUTABLE_NAME": app_name,
             "CODESCRIBE_DISPLAY_NAME": app_name, "CODESCRIBE_BUNDLE_ID": bundle_id,
-            "CODESCRIBE_APP_MARKETING_VERSION": marketing_version,
-            "CODESCRIBE_APP_BUILD_VERSION": build_version,
             "CODESCRIBE_APP_ICON_NAME": icon_name}
     if layout in ("absolute", "spaces"):
         env["CARGO_TARGET_DIR"] = str(root)
