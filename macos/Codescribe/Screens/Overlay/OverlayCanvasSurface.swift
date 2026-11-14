@@ -273,13 +273,10 @@ struct OverlayControlGlass: ViewModifier {
     let tint = glassPreferences.tint(for: .busHeader)
     // Surface glass stays still under the pointer; controls own interaction.
     let base = Glass.regular
-    let material =
-      role == .chrome && tint > 0
-      ? base.tint(
-        (colorScheme == .dark
-          ? Color(red: 0.08, green: 0.08, blue: 0.09)
-          : Color(red: 0.97, green: 0.96, blue: 0.94)).opacity(tint))
-      : base
+    let chromeTint =
+      role == .chrome
+      ? OverlayHeaderChromePolicy.tintColor(dark: colorScheme == .dark, amount: tint) : nil
+    let material = chromeTint.map { base.tint(Color(nsColor: $0)) } ?? base
     let veilColor =
       colorScheme == .dark
       ? Color(red: 0.08, green: 0.08, blue: 0.09).opacity(0.76)
@@ -322,6 +319,97 @@ struct OverlayControlGlass: ViewModifier {
         .accessibilityHidden(true)
       }
     }
+    .background {
+      // Only the expanded header that joins the reading canvas publishes its
+      // chrome; mini, MIDI and floating controls have nothing to rebuild.
+      if glass && role == .chrome && joinsCanvas {
+        OverlayHeaderChromeAnchor(
+          policy: .init(
+            cornerRadius: cornerRadius, dark: colorScheme == .dark, tintColor: chromeTint))
+      }
+    }
+  }
+}
+
+/// What the expanded header's chrome is made of. The live header resolves it
+/// for its glass effect and publishes it through a marker view. A system glass
+/// effect is not part of an AppKit capture, so the resize preview reads the
+/// marker and builds the same chrome natively for the header band.
+struct OverlayHeaderChromePolicy: Equatable {
+  let cornerRadius: CGFloat
+  /// The header's own colour scheme. An untinted glass says nothing about it,
+  /// and the application's appearance may differ from the overlay's.
+  let dark: Bool
+  /// Nil is untinted regular glass.
+  let tintColor: NSColor?
+
+  var appearance: NSAppearance? { NSAppearance(named: dark ? .darkAqua : .aqua) }
+
+  /// Only the outer top corners round; the lower edge meets the canvas.
+  var shape: UnevenRoundedRectangle {
+    UnevenRoundedRectangle(
+      topLeadingRadius: cornerRadius, bottomLeadingRadius: 0,
+      bottomTrailingRadius: 0, topTrailingRadius: cornerRadius, style: .continuous)
+  }
+
+  @available(macOS 26.0, *)
+  var glass: Glass {
+    tintColor.map { Glass.regular.tint(Color(nsColor: $0)) } ?? .regular
+  }
+
+  static func tintColor(dark: Bool, amount: Double) -> NSColor? {
+    guard amount > 0 else { return nil }
+    let sheet =
+      dark
+      ? NSColor(srgbRed: 0.08, green: 0.08, blue: 0.09, alpha: 1)
+      : NSColor(srgbRed: 0.97, green: 0.96, blue: 0.94, alpha: 1)
+    return sheet.withAlphaComponent(amount)
+  }
+}
+
+/// The expanded header's chrome with nothing in it, for a surface that shows
+/// that chrome where the live header itself is not on screen.
+struct OverlayHeaderChromeSurface: View {
+  let policy: OverlayHeaderChromePolicy
+
+  var body: some View {
+    if #available(macOS 26.0, *) {
+      Color.clear
+        .glassEffect(policy.glass, in: policy.shape)
+        .environment(\.controlActiveState, .key)
+    } else {
+      policy.shape.fill(.regularMaterial)
+    }
+  }
+}
+
+/// Marks the live expanded header and carries its chrome policy. It paints
+/// nothing and never takes part in hit testing.
+struct OverlayHeaderChromeAnchor: NSViewRepresentable {
+  let policy: OverlayHeaderChromePolicy
+
+  func makeNSView(context: Context) -> OverlayHeaderChromeAnchorView {
+    let view = OverlayHeaderChromeAnchorView()
+    view.policy = policy
+    return view
+  }
+
+  func updateNSView(_ view: OverlayHeaderChromeAnchorView, context: Context) {
+    view.policy = policy
+  }
+}
+
+final class OverlayHeaderChromeAnchorView: NSView {
+  var policy: OverlayHeaderChromePolicy?
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  static func find(in view: NSView) -> OverlayHeaderChromeAnchorView? {
+    if let anchor = view as? OverlayHeaderChromeAnchorView { return anchor }
+    for child in view.subviews {
+      if let anchor = find(in: child) { return anchor }
+    }
+    return nil
   }
 }
 

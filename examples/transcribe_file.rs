@@ -29,24 +29,13 @@ fn main() -> anyhow::Result<()> {
         std::process::exit(1);
     }
 
-    // Find model: CODESCRIBE_MODEL_PATH first — a measurement instrument that
-    // ignores the product's override silently benchmarks the default model
-    // against itself (this is exactly what happened to the 2026-08-09 F16-vs-q8
-    // comparison). Fallback: ~/.x9bus/models/ (unified standard).
-    let home = env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let model_candidates = [
-        env::var("CODESCRIBE_MODEL_PATH").ok().map(PathBuf::from),
-        Some(PathBuf::from(&home).join(".x9bus/models/whisper-large-v3-turbo")),
-    ];
-
-    let model_path = model_candidates
-        .iter()
-        .flatten()
-        .find(|p| p.join("tokenizer.json").exists())
-        .expect(
-            "No complete model found. Need tokenizer.json in the model directory \
-             (checked $CODESCRIBE_MODEL_PATH, then ~/.x9bus/models/).",
-        );
+    // Find the model with the product's own resolver: CODESCRIBE_MODEL_PATH
+    // first — a measurement instrument that ignores the product's override
+    // silently benchmarks the default model against itself (this is exactly
+    // what happened to the 2026-08-09 F16-vs-q8 comparison) — then the default
+    // model in the Hugging Face cache, then ~/.x9bus/models.
+    let model_path = &codescribe_core::config::models::resolve_runtime_whisper_model_path(None)
+        .expect("No usable Whisper model found");
 
     eprintln!("═══════════════════════════════════════════════════════════");
     eprintln!("  Local Whisper Transcription");

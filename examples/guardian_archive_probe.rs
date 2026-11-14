@@ -103,6 +103,7 @@ async fn main() -> Result<()> {
             utterance_silence_sec: None,
             capture_turn: CaptureTurnIntent::SingleTurn,
             layer1,
+            layer1_reason: "local_tail_patch_armed",
             lifecycle_events: None,
             terminal_audio: None,
             last_window_closed: None,

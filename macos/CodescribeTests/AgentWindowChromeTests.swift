@@ -757,10 +757,10 @@ final class AgentWindowChromeTests: XCTestCase {
     XCTAssertFalse(agent.contains("safeAreaInset(edge: .top"), "no header row under the bar")
     XCTAssertEqual(agent.components(separatedBy: "AgentConversationHeader(store: store)").count, 2)
     let cluster = try XCTUnwrap(
-      agent.range(of: "private var trailingCluster").map { String(agent[$0.lowerBound...]) })
+      agent.range(of: "private func trailingCluster").map { String(agent[$0.lowerBound...]) })
     XCTAssertTrue(cluster.contains("DeveloperPowerMark()"))
     XCTAssertTrue(cluster.contains("AgentWidthModeButton()"))
-    XCTAssertTrue(cluster.contains("AgentContextToggle(presenter: contextCard)"))
+    XCTAssertTrue(cluster.contains("AgentContextToggle(presenter: contextCard,"))
     let header = try source("Screens/AgentChat/AgentContextPanel.swift")
     let row = try XCTUnwrap(
       header.range(of: "struct AgentConversationHeader").map { String(header[$0.lowerBound...]) })
@@ -769,6 +769,64 @@ final class AgentWindowChromeTests: XCTestCase {
     XCTAssertEqual(AgentConversationHeader.identityLine(model: " grok-4.5 "), "Agent · grok-4.5")
     XCTAssertEqual(AgentConversationHeader.identityLine(model: nil), "Agent")
     XCTAssertEqual(AgentConversationHeader.identityLine(model: "  "), "Agent")
+  }
+
+  /// A narrow header sheds whole elements in a fixed order. The title is never
+  /// squeezed below its legible minimum: it stays whole or leaves whole.
+  func testHeaderShedsElementsInsteadOfClippingTheTitle() {
+    // Stand-in widths: wordmark 70, caption 100, Context 90 or 24 as an
+    // icon, other actions 80. Row ideals with 12 pt gaps and a 12 pt spacer:
+    // full 532, without the caption 420, compact Context 354, no identity 222.
+    func settle(width: CGFloat, hasIdentity: Bool = true) -> AgentHeaderLayoutRecorder {
+      let recorder = AgentHeaderLayoutRecorder()
+      let bar = AgentHeaderBar(
+        hasIdentity: hasIdentity,
+        wordmark: Color.clear.frame(width: 70, height: 10),
+        identity: Color.clear.frame(maxWidth: 360).frame(height: 10)
+          .background(
+            GeometryReader { proxy in
+              Color.clear.preference(
+                key: AgentHeaderIdentityWidthKey.self, value: proxy.size.width)
+            })
+      ) { density in
+        HStack(spacing: 12) {
+          if density.showsCaption { Color.clear.frame(width: 100, height: 10) }
+          Color.clear.frame(width: density.compactsContext ? 24 : 90, height: 10)
+          Color.clear.frame(width: 80, height: 10)
+        }
+        .fixedSize()
+      }
+      .frame(width: width, height: 52)
+      .onPreferenceChange(AgentHeaderDensityKey.self) { recorder.density = $0 }
+      .onPreferenceChange(AgentHeaderIdentityWidthKey.self) { recorder.identityWidth = $0 }
+      let host = NSHostingView(rootView: bar)
+      host.sizingOptions = []
+      let panel = NSPanel(
+        contentRect: CGRect(x: 0, y: 0, width: width, height: 52),
+        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+      panel.contentView = host
+      BackgroundTestWindow.present(panel)
+      defer { panel.orderOut(nil) }
+      host.layoutSubtreeIfNeeded()
+      RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+      return recorder
+    }
+    XCTAssertEqual(settle(width: 600).density, .full)
+    XCTAssertEqual(settle(width: 480).density, .withoutCaption)
+    XCTAssertEqual(settle(width: 380).density, .compactContext)
+    XCTAssertEqual(settle(width: 300).density, .withoutIdentity)
+    for width in stride(from: CGFloat(230), through: 700, by: 10) {
+      let result = settle(width: width)
+      if let shown = result.identityWidth {
+        XCTAssertGreaterThanOrEqual(
+          shown, AgentHeaderDensity.identityMinWidth, "a title sliver at \(width) pt")
+      } else {
+        XCTAssertEqual(result.density, .withoutIdentity, "the title leaves whole at \(width) pt")
+      }
+    }
+    let untitled = settle(width: 300, hasIdentity: false)
+    XCTAssertEqual(untitled.density, .withoutCaption, "no blank slot is kept for a title")
+    XCTAssertNil(untitled.identityWidth)
   }
 
   /// Round 4 (UI-58): the "· streaming · attach file / image" strip under the
@@ -929,5 +987,19 @@ final class AgentWindowChromeTests: XCTestCase {
       if let found = first(in: child, where: matches) { return found }
     }
     return nil
+  }
+}
+
+@MainActor
+private final class AgentHeaderLayoutRecorder {
+  var density: AgentHeaderDensity?
+  var identityWidth: CGFloat?
+}
+
+private struct AgentHeaderIdentityWidthKey: PreferenceKey {
+  static let defaultValue: CGFloat? = nil
+
+  static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
+    value = nextValue() ?? value
   }
 }

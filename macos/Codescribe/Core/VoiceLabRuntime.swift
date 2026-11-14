@@ -136,6 +136,23 @@ actor VoiceLabRuntime {
     process?.terminate()
   }
 
+  /// The home of the product a Voice Lab install serves: the parent of its
+  /// runtime directory.
+  nonisolated static var productHome: URL { labRoot.deletingLastPathComponent() }
+
+  /// A Voice Lab is ours only when it names this product's home. A Lab that
+  /// another product started on a candidate port serves that product's
+  /// recordings and keys, so it is foreign.
+  nonisolated static func servesThisProduct(
+    _ health: [String: Any]?, productHome: URL = productHome
+  ) -> Bool {
+    guard health?["service"] as? String == "voice-lab",
+      let served = health?["product_home"] as? String
+    else { return false }
+    return URL(fileURLWithPath: served).standardizedFileURL.path
+      == productHome.standardizedFileURL.path
+  }
+
   /// Identify the Lab by its own health answer, not by any HTTP 200:
   /// screenscribe on the same port must read as foreign.
   nonisolated static func probe(_ port: Int, timeout: TimeInterval = 0.2) async -> PortState {
@@ -146,7 +163,7 @@ actor VoiceLabRuntime {
       let (data, response) = try await URLSession.shared.data(for: request)
       let healthy = (response as? HTTPURLResponse)?.statusCode == 200
       let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-      return healthy && body?["service"] as? String == "voice-lab" ? .voiceLab : .foreign
+      return healthy && servesThisProduct(body) ? .voiceLab : .foreign
     } catch {
       return portIsBindable(port) ? .free : .foreign
     }

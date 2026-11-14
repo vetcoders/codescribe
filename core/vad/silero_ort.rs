@@ -76,6 +76,16 @@ const CONTEXT_SIZE: usize = 64;
 /// Unified state shape for Silero v6: [2, 1, 128].
 /// v4 used separate h/c tensors with dim 64; v5+ merged them.
 const STATE_SHAPE: [usize; 3] = [2, 1, 128];
+/// Consecutive frames below the speech threshold (5 s at 16 kHz) after which
+/// the recurrent state is cleared once.
+///
+/// The model's answer depends on the state it carries. Measured on take
+/// `4e29c83a` (2026-11-13, speech over background music): with the state
+/// carried from 25 s of speech through 27 s of music, 20 s of later speech
+/// scored at most 0.002; the same samples score 1.0 from a cleared state.
+/// Clearing after 2, 5 or 10 quiet seconds restored that speech alike; 5 s is
+/// the integrator's pick and has not been tuned on a corpus.
+const QUIET_STATE_RESET_FRAMES: usize = 5 * VAD_SAMPLE_RATE as usize / CHUNK_SIZE;
 
 /// Continuous linear resampling onto Silero's 16 kHz sample clock.
 /// Packet boundaries never reset phase or invent a right-hand sample.
@@ -172,6 +182,8 @@ pub struct SileroVad {
     session: Arc<Mutex<Session>>,
     state: ArrayD<f32>,
     context: Vec<f32>,
+    /// Frames below the speech threshold since the last frame at or above it.
+    quiet_frames: usize,
     config: VadConfig,
 }
 
@@ -195,6 +207,7 @@ impl SileroVad {
             session: Arc::new(Mutex::new(session)),
             state: ArrayD::zeros(STATE_SHAPE.as_slice()),
             context: vec![0.0; CONTEXT_SIZE],
+            quiet_frames: 0,
             config,
         })
     }
@@ -212,6 +225,7 @@ impl SileroVad {
             session,
             state: ArrayD::zeros(STATE_SHAPE.as_slice()),
             context: vec![0.0; CONTEXT_SIZE],
+            quiet_frames: 0,
             config,
         })
     }
@@ -312,6 +326,14 @@ impl SileroVad {
         self.state = next_state;
         self.context
             .copy_from_slice(&chunk[CHUNK_SIZE - CONTEXT_SIZE..]);
+        if prob >= self.config.threshold {
+            self.quiet_frames = 0;
+        } else {
+            self.quiet_frames = self.quiet_frames.saturating_add(1);
+            if self.quiet_frames == QUIET_STATE_RESET_FRAMES {
+                self.state = ArrayD::zeros(STATE_SHAPE.as_slice());
+            }
+        }
 
         Ok(prob)
     }
@@ -320,6 +342,7 @@ impl SileroVad {
     pub fn reset(&mut self) {
         self.state = ArrayD::zeros(STATE_SHAPE.as_slice());
         self.context.fill(0.0);
+        self.quiet_frames = 0;
     }
 
     /// Configured probability above which a chunk counts as speech.
@@ -544,6 +567,46 @@ pub fn default_model_path() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A take that goes quiet for the reset window starts the next stretch
+    /// with a cleared recurrent state, as a fresh stream would. Take
+    /// `4e29c83a` (2026-11-13): with the state carried from 25 s of speech
+    /// through 27 s of background music, the model answered at most 0.002 to
+    /// 20 s of later speech that it scores 1.0 from a cleared state.
+    #[test]
+    fn sustained_quiet_clears_the_recurrent_state_once() {
+        let mut vad = SileroVad::new_embedded(VadConfig::default()).expect("embedded graph");
+        let quiet = |index: usize| -> Vec<f32> {
+            (0..CHUNK_SIZE)
+                .map(|sample| {
+                    (((index * CHUNK_SIZE + sample) * 37 % 101) as f32 / 101.0 - 0.5) * 0.002
+                })
+                .collect()
+        };
+        for index in 0..QUIET_STATE_RESET_FRAMES - 1 {
+            let probability = vad.predict(&quiet(index)).expect("quiet frame");
+            assert!(
+                probability < vad.threshold(),
+                "fixture must stay below speech"
+            );
+        }
+        assert!(
+            vad.state.iter().any(|value| *value != 0.0),
+            "the state is carried while the quiet run is shorter than the window"
+        );
+        vad.predict(&quiet(QUIET_STATE_RESET_FRAMES - 1))
+            .expect("closing quiet frame");
+        assert!(
+            vad.state.iter().all(|value| *value == 0.0),
+            "the quiet window clears the recurrent state"
+        );
+        vad.predict(&quiet(QUIET_STATE_RESET_FRAMES))
+            .expect("next quiet frame");
+        assert!(
+            vad.state.iter().any(|value| *value != 0.0),
+            "one quiet run clears the state once, then carries it again"
+        );
+    }
 
     #[test]
     fn invalid_frames_refuse_without_mutating_stream_state() {

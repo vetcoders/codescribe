@@ -3975,7 +3975,10 @@ fn lane_loss_returns_tracked_and_inflight_and_disarms_future_scheduling() {
     let first = cloud_owner(&mut state, &tx, 1, 0.0, 1.0);
     state.commit_cloud_close(&tx, silence_close(1.5));
     let open = cloud_owner(&mut state, &tx, 2, 2.0, 3.0);
-    state.handle_cloud_notice(&tx, super::CloudWorkerNotice::LaneLost);
+    state.handle_cloud_notice(
+        &tx,
+        super::CloudWorkerNotice::LaneLost("layer1_lane_lost:transport".into()),
+    );
     assert_eq!(state.cloud_live_lane_lost, 2);
     assert!(state.cloud_commit_tx.is_none());
     assert!(state.cloud_uncommitted.is_empty());
@@ -3984,7 +3987,10 @@ fn lane_loss_returns_tracked_and_inflight_and_disarms_future_scheduling() {
     assert!(!cloud_open(&state, &open));
     let next = cloud_owner(&mut state, &tx, 3, 3.0, 4.0);
     assert!(!cloud_open(&state, &next));
-    state.handle_cloud_notice(&tx, super::CloudWorkerNotice::LaneLost);
+    state.handle_cloud_notice(
+        &tx,
+        super::CloudWorkerNotice::LaneLost("layer1_lane_lost:transport".into()),
+    );
     assert_eq!(state.cloud_live_lane_lost, 2);
 }
 
@@ -4389,7 +4395,10 @@ fn cloud_lane_loss_lets_the_covered_occurrence_seal() {
         sample_end: sample(1.5),
         occurrences: vec![occurrence.clone()],
     });
-    state.handle_cloud_notice(&tx, super::CloudWorkerNotice::LaneLost);
+    state.handle_cloud_notice(
+        &tx,
+        super::CloudWorkerNotice::LaneLost("layer1_lane_lost:transport".into()),
+    );
     assert_eq!(state.cloud_live_lane_lost, 1);
     let ledger = state.acoustic_ledger.lock().unwrap();
     assert!(ledger.is_sealed(&occurrence));
@@ -4775,7 +4784,11 @@ fn cloud_lane_loss_releases_stop_without_a_success_receipt() {
     state.commit_cloud_close(&tx, silence_close(1.5));
     // Keep the notice sender alive and send no end receipt: lane loss is
     // enough to release this wait, even with outstanding commit debt.
-    notice_tx.send(CloudWorkerNotice::LaneLost).unwrap();
+    notice_tx
+        .send(CloudWorkerNotice::LaneLost(
+            "layer1_lane_lost:transport".into(),
+        ))
+        .unwrap();
     assert!(!drain_cloud_stop_finals(&mut state, &tx, &notice_rx));
     assert!(!cloud_open(&state, &owner));
     assert!(state.cloud_inflight.is_empty());

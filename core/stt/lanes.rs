@@ -132,11 +132,18 @@ impl std::fmt::Debug for ResolvedSttLane {
 }
 
 impl ResolvedSttLane {
-    pub fn key_missing(&self) -> bool {
-        // Official vendors resolve OAuth (including refresh) or their vendor key at
-        // request time. This snapshot-only admission check must not open Keychain.
+    /// True when only this lane's own stored key can authorize it. Official
+    /// vendors resolve a signed-in account (OAuth, including refresh) or the
+    /// vendor key at request time, and loopback lanes are unauthenticated, so
+    /// neither needs a lane key. Endpoint-only: never opens Keychain.
+    pub fn key_required(&self) -> bool {
         crate::llm::speech::vendor_for_endpoint(&self.endpoint).is_none()
             && self.auth_mode != SttAuthMode::Unauthenticated
+    }
+
+    /// Admission check every consumer shares: a key-requiring lane with no key.
+    pub fn key_missing(&self) -> bool {
+        self.key_required()
             && self
                 .api_key
                 .as_deref()

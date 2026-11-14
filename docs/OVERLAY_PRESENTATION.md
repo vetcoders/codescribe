@@ -29,7 +29,21 @@ newly exposed space, with the source's appearance, tint and accessibility policy
 In the expanded overlay the reading material and veil start below the measured
 live header. Their shared native configuration carries this top inset into the
 resize preview; neither reading layer may back the independently owned header
-glass. Mini and MIDI retain full-window chrome. The window perimeter stays on
+glass. The header's glass is a system glass effect and is not part of the
+AppKit capture, so the preview carries a temporary chrome for the header band
+(`OverlayResizePreviewHeaderChrome`). It exists only when the source holds a
+live expanded header owner, which publishes its policy (scheme, tint and corner)
+through `OverlayHeaderChromeAnchorView`; the preview reads that policy before
+it hides anything in the source and does not restate the appearance. The band
+shows the header's own surface (`OverlayHeaderChromeSurface`: the same glass in
+the same shape, top corners round, lower edge square) sized exactly to the
+band, above the reading backdrop and below the frozen foreground. Its glass
+ends at the join. An earlier native approximation that reached below the band
+differed from the resting header near the join (cause unconfirmed). This
+material is the only SwiftUI that reflows during a gesture; the source window
+and its Markdown are neither laid out nor captured again. Before this chrome
+existed, the header band of a resizing overlay was fully transparent (Founder,
+2026-11-12). Mini and MIDI retain full-window chrome. The window perimeter stays on
 the outer backdrop, so the inset creates no new border or rounded notch at the
 header/content join. Reading veil opacity and developer tint values are unchanged.
 Reduce Transparency and Increase Contrast remove the native sampling view;

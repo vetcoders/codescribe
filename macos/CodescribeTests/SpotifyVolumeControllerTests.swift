@@ -14,13 +14,15 @@ final class SpotifyVolumeControllerTests: XCTestCase {
     private let lock = NSLock()
     private var current: Int32
     private var isActive: Bool
+    private let answersOneLess: Bool
     private var written: [Int32] = []
     private var failure: NSError?
     private var listenerMoves: [Int: Int32] = [:]
     private var afterWrite: [Int: @Sendable () -> Void] = [:]
 
-    init(volume: Int32, playing: Bool = true) {
+    init(volume: Int32, playing: Bool = true, answersOneLess: Bool = false) {
       current = volume
+      self.answersOneLess = answersOneLess
       isActive = playing
     }
 
@@ -57,7 +59,7 @@ final class SpotifyVolumeControllerTests: XCTestCase {
       let action = try lock.withLock { () throws -> (@Sendable () -> Void)? in
         if let failure { throw failure }
         written.append(value)
-        current = listenerMoves[written.count] ?? value
+        current = listenerMoves[written.count] ?? (answersOneLess ? max(value - 1, 0) : value)
         return afterWrite[written.count]
       }
       action?()
@@ -107,6 +109,28 @@ final class SpotifyVolumeControllerTests: XCTestCase {
       recording: false, application: spotify, outputActive: true, revision: 3)
     XCTAssertEqual(restored, .unchanged)
     XCTAssertEqual(player.volume, 80)
+    XCTAssertFalse(leaseOnDisk)
+  }
+
+  /// Measured on Spotify 2026-11-13: a volume set to 31 reads back as 30.
+  func testAPlayerThatAnswersOneLessIsStillLoweredHeldAndRestored() async {
+    let player = FakePlayer(volume: 32, answersOneLess: true)
+    let volume = controller(player)
+    let lowered = await volume.update(
+      recording: true, application: spotify, outputActive: true, revision: 1)
+    XCTAssertEqual(lowered, .lowered)
+    XCTAssertEqual(player.volume, 9, "the player's answer to the target of 10")
+
+    let writes = player.sets.count
+    let held = await volume.update(
+      recording: true, application: spotify, outputActive: true, revision: 2)
+    XCTAssertEqual(held, .lowered)
+    XCTAssertEqual(player.sets.count, writes, "a held volume is not written again")
+
+    let restored = await volume.update(
+      recording: false, application: spotify, outputActive: true, revision: 3)
+    XCTAssertEqual(restored, .unchanged)
+    XCTAssertEqual(player.volume, 32, "the listener's volume, not one less")
     XCTAssertFalse(leaseOnDisk)
   }
 

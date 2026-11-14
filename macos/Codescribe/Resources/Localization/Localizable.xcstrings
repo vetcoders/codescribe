@@ -5689,6 +5689,39 @@
         }
       }
     },
+    "Cloud mode has no live transcription address. Set it in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: a Cloud mode recording had no live transcription address",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tryb chmurowy nie ma adresu transkrypcji na żywo. Ustaw go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
+          }
+        }
+      }
+    },
+    "Cloud mode has no live transcription key. Add it in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: a Cloud mode recording had no live transcription key",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tryb chmurowy nie ma klucza transkrypcji na żywo. Dodaj go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
+          }
+        }
+      }
+    },
+    "Cloud mode needs your consent to send audio. Grant it in Settings › Dictation." : {
+      "comment" : "Overlay notice: a Cloud mode recording had no audio consent",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tryb chmurowy wymaga Twojej zgody na wysyłanie dźwięku. Udziel jej w Ustawieniach › Dyktowanie."
+          }
+        }
+      }
+    },
     "Cloud pass" : {
       "localizations" : {
         "pl" : {
@@ -5728,6 +5761,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transkrypcja w chmurze nie jest skonfigurowana. Użyj transkrypcji lokalnej albo skonfiguruj chmurę w Ustawieniach."
+          }
+        }
+      }
+    },
+    "Cloud transcription rejected the sign-in. Sign in again or check the key in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: the live transcription service refused the account or key",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transkrypcja w chmurze odrzuciła logowanie. Zaloguj się ponownie albo sprawdź klucz w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
       }
@@ -13255,6 +13299,17 @@
         }
       }
     },
+    "Nothing was listening to this recording — no recognizer is turned on. Check Settings › Dictation." : {
+      "comment" : "Overlay notice: a recording ran with no speech recognizer armed",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tego nagrania nic nie słuchało — żaden silnik rozpoznawania mowy nie jest włączony. Sprawdź Ustawienia › Dyktowanie."
+          }
+        }
+      }
+    },
     "OAuth client id…" : {
       "localizations" : {
         "pl" : {
@@ -20580,6 +20635,17 @@
         }
       }
     },
+    "The live transcription address cannot be used. Check it in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: the configured live transcription address was refused",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adresu transkrypcji na żywo nie da się użyć. Sprawdź go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
+          }
+        }
+      }
+    },
     "The local Whisper model files are missing or invalid. Local power is not ready until they are valid." : {
       "comment" : "Live Whisper refinement card: the model files failed the check",
       "localizations" : {
@@ -20850,6 +20916,17 @@
         }
       }
     },
+    "The transcription connection closed before the recording ended." : {
+      "comment" : "Overlay notice: the live transcription connection was lost mid-recording",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Połączenie z transkrypcją zamknęło się przed końcem nagrania."
+          }
+        }
+      }
+    },
     "The visible take has no session identity" : {
       "localizations" : {
         "pl" : {
@@ -20929,6 +21006,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Myślenie"
+          }
+        }
+      }
+    },
+    "This address does not support live transcription. Change it in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: the live transcription address has no live protocol",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ten adres nie obsługuje transkrypcji na żywo. Zmień go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
       }

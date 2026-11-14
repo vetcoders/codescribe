@@ -4,9 +4,9 @@ use codescribe_core::pipeline::contracts::FileTranscriptionOptions;
 use std::path::PathBuf;
 
 fn main() -> Result<()> {
-    // Model path: ~/.x9bus/models/ (unified standard)
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let model = PathBuf::from(&home).join(".x9bus/models/whisper-large-v3-turbo");
+    // The model the app itself would load: CODESCRIBE_MODEL_PATH, then the
+    // default model in the Hugging Face cache, then ~/.x9bus/models.
+    let model = codescribe_core::config::models::resolve_runtime_whisper_model_path(None)?;
     println!("Loading model...");
     let mut engine = LocalWhisperEngine::new(&model)?;
     println!("Model loaded.\n");

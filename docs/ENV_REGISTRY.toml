@@ -496,7 +496,7 @@ default = "whisper-large-v3-turbo"
 type = "string"
 reload = "restart"
 category = "stt"
-description = "Local Whisper model id (HF cache / embedded lookup)"
+description = "Local Whisper model: the default alias (HF cache, then ~/.x9bus/models), an HF repo id, or a path"
 
 [vars.WHISPER_MODEL]
 default = "mlx-community/whisper-large-v3-mlx"
@@ -884,7 +884,7 @@ default = ""
 type = "string"
 reload = "restart"
 category = "models"
-description = "Override HuggingFace cache root for model lookup"
+description = "Override HuggingFace cache root for model lookup and for the Whisper download; wins over HF_HUB_CACHE and HF_HOME"
 
 [vars.HF_HOME]
 default = ""

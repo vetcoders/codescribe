@@ -482,45 +482,74 @@ where
     }
 }
 
+/// The one hub a download writes into, and the first one a lookup reads.
+///
+/// Precedence is explicit: `CODESCRIBE_HF_CACHE`, `HF_HUB_CACHE`,
+/// `HUGGINGFACE_HUB_CACHE`, `HF_HOME/hub`, then the standard
+/// `~/.cache/huggingface/hub`. An app started from Finder sees no shell
+/// variables and therefore uses the standard path, the same one `hf` uses.
+pub(crate) fn hub_write_root() -> PathBuf {
+    for name in [
+        "CODESCRIBE_HF_CACHE",
+        "HF_HUB_CACHE",
+        "HUGGINGFACE_HUB_CACHE",
+    ] {
+        if let Some(path) = env::var_os(name).filter(|value| !value.is_empty()) {
+            return PathBuf::from(path);
+        }
+    }
+    if let Some(home) = env::var_os("HF_HOME").filter(|value| !value.is_empty()) {
+        return PathBuf::from(home).join("hub");
+    }
+    standard_hub_root()
+}
+
+/// `~/.cache/huggingface/hub`, the location every Hugging Face tool defaults to.
+fn standard_hub_root() -> PathBuf {
+    let home = BaseDirs::new()
+        .map(|dirs| dirs.home_dir().to_path_buf())
+        .unwrap_or_else(|| PathBuf::from("."));
+    home.join(".cache").join("huggingface").join("hub")
+}
+
 /// Every directory that might hold a Hugging Face cache, deduplicated.
 ///
-/// Environment overrides come first (`CODESCRIBE_HF_CACHE`,
-/// `HUGGINGFACE_HUB_CACHE`, `HF_HUB_CACHE`, `HF_HOME`), then the standard
-/// `~/.cache/huggingface/hub`, then the Codescribe-local download locations.
-/// Sorting before dedup means the returned order is stable, not
-/// insertion-ordered.
+/// [`hub_write_root`] is first, so a model this app downloaded is the one a
+/// lookup finds. The remaining candidates (every other environment override,
+/// the standard `~/.cache/huggingface/hub`, the x9bus-local embedder
+/// locations) follow in a stable sorted order; that tail is a set of places
+/// to look, not a precedence list.
 pub(crate) fn cache_bases() -> Vec<PathBuf> {
-    let mut out = Vec::new();
+    let first = hub_write_root();
+    let mut rest = Vec::new();
     if let Ok(path) = env::var("CODESCRIBE_HF_CACHE") {
-        out.push(PathBuf::from(path));
+        rest.push(PathBuf::from(path));
     }
     if let Ok(path) = env::var("HUGGINGFACE_HUB_CACHE") {
-        out.push(PathBuf::from(path));
+        rest.push(PathBuf::from(path));
     }
     if let Ok(path) = env::var("HF_HUB_CACHE") {
-        out.push(PathBuf::from(path));
+        rest.push(PathBuf::from(path));
     }
     if let Ok(path) = env::var("HF_HOME") {
-        out.push(PathBuf::from(path).join("hub"));
+        rest.push(PathBuf::from(path).join("hub"));
     }
+    rest.push(standard_hub_root());
     if let Some(dirs) = BaseDirs::new() {
-        out.push(
-            dirs.home_dir()
-                .join(".cache")
-                .join("huggingface")
-                .join("hub"),
-        );
-        // Support local cache used by Codescribe tools (hf download into ~/.x9bus/embeddings)
-        out.push(dirs.home_dir().join(".x9bus").join("embeddings"));
-        out.push(
+        // Local cache used by x9bus tools (hf download into ~/.x9bus/embeddings)
+        rest.push(dirs.home_dir().join(".x9bus").join("embeddings"));
+        rest.push(
             dirs.home_dir()
                 .join(".x9bus")
                 .join("embeddings")
                 .join("hub"),
         );
     }
-    out.sort();
-    out.dedup();
+    rest.sort();
+    rest.dedup();
+    rest.retain(|path| path != &first);
+    let mut out = vec![first];
+    out.extend(rest);
     out
 }
 

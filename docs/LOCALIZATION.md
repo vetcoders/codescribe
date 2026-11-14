@@ -306,17 +306,22 @@ is born localized at the place where it is written as a literal.**
 Founder decision 2026-10-06. These are the preferred terms throughout the UI,
 including buttons, settings, history, messages, help and accessibility copy.
 
-| Meaning                                                   | English                   | Polish                    |
-| --------------------------------------------------------- | ------------------------- | ------------------------- |
-| Basic operating mode                                      | Basic mode                | Tryb podstawowy           |
-| Agent operating mode                                      | Agent mode                | Tryb agentowy             |
-| Mode-row value: basic mode (License section)              | Basic                     | Podstawowy                |
-| Mode-row value: agent mode (License section)              | Agent                     | Agentowy                  |
-| License-row value: lifetime agent offer (License section) | Agent · one-time purchase | Agent · zakup jednorazowy |
-| Converting audio to text                                  | transcription             | transkrypcja              |
-| The resulting text                                        | transcript                | transkrypt                |
-| Command to convert audio to text                          | Transcribe                | Transkrybuj               |
-| Agent window's stored chat object                         | conversation              | rozmowa                   |
+| Meaning                                                   | English                      | Polish                                  |
+| --------------------------------------------------------- | ---------------------------- | --------------------------------------- |
+| Basic operating mode                                      | Basic mode                   | Tryb podstawowy                         |
+| Agent operating mode                                      | Agent mode                   | Tryb agentowy                           |
+| Mode-row value: basic mode (License section)              | Basic                        | Podstawowy                              |
+| Mode-row value: agent mode (License section)              | Agent                        | Agentowy                                |
+| License-row value: lifetime agent offer (License section) | Agent · one-time purchase    | Agent · zakup jednorazowy               |
+| Converting audio to text                                  | transcription                | transkrypcja                            |
+| The resulting text                                        | transcript                   | transkrypt                              |
+| Command to convert audio to text                          | Transcribe                   | Transkrybuj                             |
+| Agent window's stored chat object                         | conversation                 | rozmowa                                 |
+| Account used by the Agent                                 | Agent account                | Konto Agenta                            |
+| Conversation width                                        | Standard / Wide / Full width | Standardowa / Szeroka / Pełna szerokość |
+| Channel 0 (default name)                                  | Shared                       | Wspólny (short "Wsp.")                  |
+| A message reached the agent                               | Delivered                    | Dostarczono                             |
+| The agent confirmed receipt of a message                  | Acknowledged                 | Potwierdzono                            |
 
 Founder decision 2026-10-18: the Agent window's stored chat object — what code
 calls a thread — is named "conversation" / "rozmowa" everywhere a user reads
@@ -346,6 +351,26 @@ speech detection. Do not call an audio file a transcript.
 
 English source copy and every shipped translation change together in the same
 cut; the glossary is not a Polish-only substitution list.
+
+A confirmed message reads "Acknowledged" / "Potwierdzono", not "Read" /
+"Przeczytano": the word states that the agent confirmed receipt and nothing
+about what it did with the message.
+
+### Reasoning level
+
+Translate it like any setting: a level is a setting, not an identifier, so the
+interface shows it in the app's language. Only model names stay verbatim.
+
+- Setting name: "Reasoning level" / "Poziom rozumowania". Values: None / Brak
+  (`none`), Minimal / Minimalny (`minimal`), Low / Niski (`low`), Medium /
+  Średni (`medium`), High / Wysoki (`high`), Very high / Bardzo wysoki
+  (`xhigh`). A new provider level gets its Polish name in the same cut (`max` →
+  Maksymalny). "Model default" is unchanged.
+- One sentence above the list on cost: a higher level is more thorough, but
+  slower and more expensive.
+- The API value (`high`) appears only where it is typed: the `/effort` chat
+  command; its hints show the translated name with the value to type as a
+  caption.
 
 ### Keep only useful copy
 

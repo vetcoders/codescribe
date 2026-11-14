@@ -64,7 +64,7 @@ use crate::agent::consultation::{
 };
 use crate::asr_session::recorder::{
     LAYER1_DEGRADED_WARNING_CODE, LAYER1_FINALS_NOT_ADMITTED_WARNING_CODE, Layer1DegradeReason,
-    RecorderLayer1Lane, apply_recorder_lifecycle_event,
+    RecorderLayer1Lane, apply_recorder_lifecycle_event, layer1_lane_lost_reason,
 };
 use crate::asr_session::{SessionId as Layer1SessionId, SessionInput as Layer1SessionInput};
 use crate::audio::capture_receipt::{
@@ -1290,6 +1290,7 @@ pub(crate) async fn apple_stream_transcription_session(
         utterance_silence_sec,
         capture_turn,
         layer1,
+        layer1_reason,
         mut lifecycle_events,
         terminal_audio,
         mut last_window_closed,
@@ -1346,8 +1347,13 @@ pub(crate) async fn apple_stream_transcription_session(
     let mut layer1_lane = RecorderLayer1Lane::open(layer1, &lane_input);
     // Preserve the opened lane label before stop or degradation drops its provider.
     let layer1_refiner = layer1_lane.refiner_mode();
+    // What a take with no recognizer armed reports. The recording-start
+    // receipt names a refused decision; a provider that was admitted and then
+    // refused to open names its own typed fault instead.
+    let mut no_recognizer_reason = crate::asr_session::no_recognizer_reason(layer1_reason);
     if let Some(reason) = layer1_lane.take_degrade_notice() {
         emit_layer1_degrade_warning(event_sink.as_ref(), reason);
+        no_recognizer_reason = reason.lane_lost_reason();
     }
 
     // PCM → worker (None = EOF). Unbounded so the async select loop never
@@ -1509,6 +1515,7 @@ pub(crate) async fn apple_stream_transcription_session(
                 live_finals_admitted: live_finals_tx,
                 consultation: worker_consultation,
                 cloud: worker_cloud,
+                no_recognizer_reason,
             },
         )
     });
@@ -1610,7 +1617,10 @@ pub(crate) async fn apple_stream_transcription_session(
                             let notice = if succeeded {
                                 CloudWorkerNotice::EndSettled
                             } else {
-                                CloudWorkerNotice::LaneLost
+                                CloudWorkerNotice::LaneLost(outcome.degrade_reason().map_or_else(
+                                    || layer1_lane_lost_reason("stop_finals_incomplete"),
+                                    |reason| reason.lane_lost_reason(),
+                                ))
                             };
                             let _ = sender.send(notice);
                         }
@@ -1619,7 +1629,9 @@ pub(crate) async fn apple_stream_transcription_session(
                     Err(error) => {
                         warn!(%error, "Cloud live stop worker failed");
                         if let Some(sender) = cloud_notice_tx.as_ref() {
-                            let _ = sender.send(CloudWorkerNotice::LaneLost);
+                            let _ = sender.send(CloudWorkerNotice::LaneLost(
+                                layer1_lane_lost_reason("stop_worker_failed"),
+                            ));
                         }
                     }
                 }
@@ -1731,7 +1743,8 @@ pub(crate) async fn apple_stream_transcription_session(
                         if let Some(reason) = layer1_lane.take_degrade_notice() {
                             emit_layer1_degrade_warning(event_sink.as_ref(), reason);
                             if let Some(sender) = cloud_notice_tx.as_ref() {
-                                let _ = sender.send(CloudWorkerNotice::LaneLost);
+                                let _ = sender
+                                    .send(CloudWorkerNotice::LaneLost(reason.lane_lost_reason()));
                                 drop(last_window_closed.take());
                             }
                         }
@@ -1892,7 +1905,7 @@ pub(crate) async fn apple_stream_transcription_session(
         if let Some(reason) = layer1_lane.take_degrade_notice() {
             emit_layer1_degrade_warning(event_sink.as_ref(), reason);
             if let Some(sender) = cloud_notice_tx.as_ref() {
-                let _ = sender.send(CloudWorkerNotice::LaneLost);
+                let _ = sender.send(CloudWorkerNotice::LaneLost(reason.lane_lost_reason()));
                 drop(last_window_closed.take());
             }
         }
@@ -2011,9 +2024,14 @@ pub(crate) async fn apple_stream_transcription_session(
         }
         Ok(Err(e)) => {
             warn!("Apple live stream worker failed: {e:#}");
-            event_sink.on_event(&EngineEvent::NoSpeech {
-                reason: format!("apple_live_stream_worker: {e:#}"),
-            });
+            // A take with no recognizer armed already reported its machine
+            // reason from the worker; a second event would replace that code
+            // with this wrapped sentence at the interface.
+            if e.downcast_ref::<NoRecognizerArmed>().is_none() {
+                event_sink.on_event(&EngineEvent::NoSpeech {
+                    reason: format!("apple_live_stream_worker: {e:#}"),
+                });
+            }
         }
         Err(_) => {
             warn!("Apple live stream worker panicked");
@@ -2324,9 +2342,25 @@ struct PendingCloudCommit {
 enum CloudWorkerNotice {
     /// Boxed: a stamped final is far larger than `LaneLost` (clippy::large_enum_variant).
     Final(Box<crate::asr_session::events::TranscriptEvent>),
-    LaneLost,
+    /// The live lane is gone; the payload is its machine reason
+    /// (`layer1_lane_lost:<detail>`), reported if the take ends without text.
+    LaneLost(String),
     EndSettled,
 }
+
+/// The worker's refusal to run a take that has no recognizer armed. It has
+/// already reported `reason` as `EngineEvent::NoSpeech`; the type lets the
+/// session tell this refusal from a worker failure it still has to report.
+#[derive(Debug)]
+struct NoRecognizerArmed(String);
+
+impl std::fmt::Display for NoRecognizerArmed {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "no recognizer armed for this take: {}", self.0)
+    }
+}
+
+impl std::error::Error for NoRecognizerArmed {}
 
 /// The worker's two ends of the CLOUD live lane. They exist only together.
 struct CloudWorkerChannels {
@@ -3208,7 +3242,7 @@ impl AppleSealState {
         while let Some(sample_end) = self.cloud_commit_retry.pop_front() {
             let Some(sender) = self.cloud_commit_tx.as_ref() else {
                 self.cloud_commit_retry.clear();
-                self.return_cloud_live_lost(ev_tx);
+                self.return_cloud_live_lost(ev_tx, &layer1_lane_lost_reason("commit_lane_closed"));
                 return;
             };
             match sender.try_send(sample_end) {
@@ -3223,7 +3257,10 @@ impl AppleSealState {
                 Err(mpsc::error::TrySendError::Closed(_)) => {
                     self.cloud_commit_tx = None;
                     self.cloud_commit_retry.clear();
-                    self.return_cloud_live_lost(ev_tx);
+                    self.return_cloud_live_lost(
+                        ev_tx,
+                        &layer1_lane_lost_reason("commit_lane_closed"),
+                    );
                     return;
                 }
             }
@@ -3236,7 +3273,7 @@ impl AppleSealState {
         notice: CloudWorkerNotice,
     ) {
         match notice {
-            CloudWorkerNotice::LaneLost => self.return_cloud_live_lost(ev_tx),
+            CloudWorkerNotice::LaneLost(reason) => self.return_cloud_live_lost(ev_tx, &reason),
             CloudWorkerNotice::Final(event) => {
                 self.admit_cloud_final(ev_tx, *event);
                 // A cloud final commits speech the open partial may restate.
@@ -3246,13 +3283,14 @@ impl AppleSealState {
         }
     }
 
-    fn return_cloud_live_lost(&mut self, ev_tx: &mpsc::UnboundedSender<EngineEvent>) {
+    /// `reason` is the lane's machine reason (`layer1_lane_lost:<detail>`).
+    fn return_cloud_live_lost(&mut self, ev_tx: &mpsc::UnboundedSender<EngineEvent>, reason: &str) {
         if !self.seal_ledger_enabled
             && self.direct_producer == LedgerObservationProducer::CloudLive
             && self.direct_end.is_some()
         {
             let _ = ev_tx.send(EngineEvent::NoSpeech {
-                reason: "The selected Cloud recognizer closed before capture completed.".into(),
+                reason: reason.to_owned(),
             });
             drop(self.direct_end.take());
         }
@@ -10660,8 +10698,13 @@ fn drain_cloud_stop_finals(
         match notices.recv() {
             Ok(CloudWorkerNotice::EndSettled) => return true,
             Ok(CloudWorkerNotice::Final(event)) => state.admit_cloud_final(events, *event),
-            Ok(CloudWorkerNotice::LaneLost) | Err(_) => {
-                state.return_cloud_live_lost(events);
+            Ok(CloudWorkerNotice::LaneLost(reason)) => {
+                state.return_cloud_live_lost(events, &reason);
+                return false;
+            }
+            Err(_) => {
+                state
+                    .return_cloud_live_lost(events, &layer1_lane_lost_reason("notice_lane_closed"));
                 return false;
             }
         }
@@ -10714,6 +10757,8 @@ struct AppleWorkerConfig<'a> {
     live_finals_admitted: tokio::sync::oneshot::Sender<()>,
     /// CLOUD mode only: silence commits to the live WS lane and its notices back.
     cloud: Option<CloudWorkerChannels>,
+    /// Machine reason this take reports when no recognizer is armed for it.
+    no_recognizer_reason: String,
 }
 
 /// Blocking worker: owns the SFSpeech stream(s) for the session's full lifetime.
@@ -10746,6 +10791,7 @@ fn apple_stream_worker(
         apple_finished,
         live_finals_admitted,
         cloud,
+        no_recognizer_reason,
     } = config;
     let seal_ledger_enabled = runtime_settings.seal_ledger_enabled();
     let apple_live_enabled = runtime_settings.apple_live_enabled();
@@ -10755,14 +10801,15 @@ fn apple_stream_worker(
         capture_epoch,
     });
     if !apple_live_enabled && tail_patch.is_none() && cloud.is_none() {
-        let reason = "No enabled recognizer: Apple live is disabled and the selected Layer 1 source is not armed.";
+        // Apple live is off and the selected Layer 1 source is not armed:
+        // nothing listens to this take. Say why, as a code the interface maps.
         let _ = ev_tx.send(EngineEvent::NoSpeech {
-            reason: reason.into(),
+            reason: no_recognizer_reason.clone(),
         });
         let _ = last_window_closed.send(());
         let _ = apple_finished.send(());
         drop(live_finals_admitted);
-        anyhow::bail!(reason);
+        return Err(NoRecognizerArmed(no_recognizer_reason).into());
     }
     debug_assert_eq!(settings_digest, runtime_settings.digest().as_str());
     let _slot_receipts = SlotReceiptSink::for_session(&session_id, capture_epoch, sample_rate);

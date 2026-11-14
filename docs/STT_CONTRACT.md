@@ -704,10 +704,20 @@ consequences and `docs/TRANSCRIPT_BUS.md` for the projected wire contract.
 | Lane (LLM) truth                | runtime snapshot projection                         | `RuntimeSettingsSnapshot::llm_lanes()` → `RuntimeLlmLanes`           |
 | AI execution generation         | next selected runtime snapshot                      | sealed prompts + retry/delay + shared Agent/formatter request timing |
 
+The download puts `openai/whisper-large-v3-turbo` in the Hugging Face cache in
+the hub's own layout (`blobs/`, `snapshots/<commit>/`, `refs/main`), where
+`hf cache ls` lists it; `~/.x9bus/models/whisper-large-v3-turbo` is the
+additional place the resolver reads, and a model already usable in either
+place is never downloaded again. The cache is shared with other Hugging Face
+clients, so the download only adds to it.
+
 The Whisper download listener also answers `is_cancelled`, polled between body
-chunks: a stopped transfer deletes its `.partial` file and fails with the core
-cancellation marker, so the model stays not installed. Reading the status
-drops a `.partial` stranded beside a bundle that is already complete.
+chunks: a stopped transfer deletes its own unfinished blob and fails with the
+core cancellation marker, so the model stays not installed. Every transfer
+writes a file of its own (`<etag>.<pid>-<nanos>-<n>.x9bus-incomplete`, created
+with `create_new`) and publishes it by renaming it to `blobs/<etag>`, so two
+downloads of one blob never write into or remove each other's file. A snapshot is linked only after every file has
+arrived and passed its checks.
 
 `whisper_model_status` validates the whole bundle, tokenizer included, so a
 read takes a few hundred milliseconds. `WhisperDownloadStore.refresh()` runs it

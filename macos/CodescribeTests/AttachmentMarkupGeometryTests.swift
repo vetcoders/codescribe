@@ -1,5 +1,6 @@
 import AppKit
 import PaperKit
+import PencilKit
 import XCTest
 
 @testable import Codescribe
@@ -157,6 +158,76 @@ final class AttachmentMarkupGeometryTests: XCTestCase {
       center.greenComponent, 0.9, "hollow shape must not fill the center with black")
     XCTAssertGreaterThan(
       center.blueComponent, 0.9, "hollow shape must not fill the center with black")
+  }
+
+  func testUndoRedoRestoresStepsAndSwitchesInsertedShapesToSelectionWithInheritedStyle() throws {
+    let fixture = try sourceImage(scale: 2)
+    let session = try XCTUnwrap(AttachmentMarkupSession(url: fixture.url))
+    XCTAssertFalse(session.canUndo)
+    XCTAssertFalse(session.canRedo)
+
+    session.toolbar.selectedIndirectPointerTouchMode = .drawing
+    session.paper.indirectPointerTouchMode = .drawing
+    let orange = NSColor(srgbRed: 1.0, green: 0.5, blue: 0.0, alpha: 1.0)
+    let thickPen = PKInkingTool(.pen, color: orange, width: 14.0)
+    session.toolbar.selectedDrawingTool = thickPen
+    session.markupToolbarViewControllerSelectedDrawingToolChanged(session.toolbar)
+
+    session.markupToolbarViewController(session.toolbar, insertNewShape: .roundedRectangle)
+    XCTAssertTrue(session.hasChanges)
+    XCTAssertTrue(session.canUndo)
+    XCTAssertFalse(session.canRedo)
+    XCTAssertEqual(session.toolbar.selectedIndirectPointerTouchMode, .selection)
+    XCTAssertEqual(session.paper.indirectPointerTouchMode, .selection)
+    XCTAssertNotNil(session.pendingShapePlacement)
+
+    if #available(macOS 27.0, *) {
+      let markup = try XCTUnwrap(session.paper.markup)
+      XCTAssertEqual(markup.subelements.count, 1)
+      XCTAssertEqual(session.paper.selection.count, 1)
+      if case .shape(let shapeID) = markup.subelements.ids.last {
+        let shape = try XCTUnwrap(markup.subelements[shapeID])
+        let defaultWidth = AttachmentMarkupGeometry.defaultShapeLineWidth(
+          canvas: session.canvas.size)
+        XCTAssertGreaterThan(
+          shape.lineWidth, defaultWidth,
+          "thick pen must scale up the inserted shape stroke width")
+        let srgbStroke = try XCTUnwrap(
+          NSColor(cgColor: try XCTUnwrap(shape.strokeColor))?.usingColorSpace(.sRGB))
+        XCTAssertEqual(srgbStroke.redComponent, 1.0, accuracy: 0.02)
+        XCTAssertEqual(srgbStroke.greenComponent, 0.5, accuracy: 0.02)
+        XCTAssertEqual(srgbStroke.blueComponent, 0.0, accuracy: 0.02)
+      } else {
+        XCTFail("expected inserted shape element")
+      }
+    }
+
+    // Opt-in drag placement replaces the centered shape in a single undo step.
+    session.commitDraggedShape(
+      from: CGPoint(x: 20, y: 24),
+      to: CGPoint(x: 140, y: 90))
+    XCTAssertNil(session.pendingShapePlacement)
+    XCTAssertTrue(session.canUndo)
+    XCTAssertFalse(session.canRedo)
+    if #available(macOS 27.0, *) {
+      let markup = try XCTUnwrap(session.paper.markup)
+      XCTAssertEqual(markup.subelements.count, 1)
+      if case .shape(let shapeID) = markup.subelements.ids.last {
+        let shape = try XCTUnwrap(markup.subelements[shapeID])
+        XCTAssertEqual(shape.frame, CGRect(x: 20, y: 24, width: 120, height: 66))
+      }
+    }
+
+    // Undo returns to the untouched initial canvas; Redo restores the dragged shape.
+    session.undo()
+    XCTAssertFalse(session.hasChanges)
+    XCTAssertFalse(session.canUndo)
+    XCTAssertTrue(session.canRedo)
+
+    session.redo()
+    XCTAssertTrue(session.hasChanges)
+    XCTAssertTrue(session.canUndo)
+    XCTAssertFalse(session.canRedo)
   }
 
   private func assertTopLeftRectangle(scale: Int) async throws {

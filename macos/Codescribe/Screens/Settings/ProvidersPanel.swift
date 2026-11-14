@@ -716,10 +716,13 @@ struct SttLaneCard: View {
       Text(Self.title(for: lane))
         .font(SettingsScale.settingName)
         .foregroundStyle(Color.primary)
-      // Cloud transcription is an optional lane: an absent key is neutral, not an error.
+      // The provider rule above, from the lane's owner: an unset lane, an
+      // official vendor endpoint (its account or vendor key serves) and a
+      // loopback endpoint read "Optional"; an endpoint that needs this lane's
+      // own key reads "Not set" — exactly when recording start would refuse it.
       KeyRow(
         model: model, account: lane.keyAccount, label: String(localized: "API key"),
-        isSet: lane.apiKeySet, optional: true, embedded: true)
+        isSet: lane.apiKeySet, optional: !lane.keyRequired, embedded: true)
       DisclosureGroup("Advanced") {
         VStack(alignment: .leading, spacing: CSSpace.xs) {
           SettingsUrlRow(

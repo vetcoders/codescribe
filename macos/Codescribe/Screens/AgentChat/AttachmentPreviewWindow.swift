@@ -1,6 +1,8 @@
 import AppKit
 import ImageIO
+import Observation
 import PaperKit
+import PencilKit
 import SwiftUI
 
 /// Nightly builds open the attachment preview as its own resizable window with
@@ -237,17 +239,54 @@ enum AttachmentMarkupGeometry {
     max(4, min(24, round(min(canvas.width, canvas.height) * 0.006)))
   }
 
-  /// Unfilled shape configuration with a high-contrast red stroke so inserting
-  /// a rectangle or ellipse highlights content instead of covering it in black.
+  /// Stroke width scaled to the pixel canvas and adjusted by the selected
+  /// drawing tool's thickness relative to its ink default.
+  static func shapeLineWidth(
+    canvas: CGSize,
+    inkingTool: PKInkingTool? = nil
+  ) -> CGFloat {
+    let base = defaultShapeLineWidth(canvas: canvas)
+    guard let tool = inkingTool else { return base }
+    let defaultW = max(tool.inkType.defaultWidth, 0.1)
+    let range = tool.inkType.validWidthRange
+    if abs(tool.width - defaultW) <= 0.01 {
+      return base
+    }
+    let factor: CGFloat
+    if tool.width < defaultW, defaultW > range.lowerBound {
+      let t = max(0, min(1, (tool.width - range.lowerBound) / (defaultW - range.lowerBound)))
+      factor = 0.5 + 0.5 * t
+    } else if tool.width > defaultW, range.upperBound > defaultW {
+      let t = max(0, min(1, (tool.width - defaultW) / (range.upperBound - defaultW)))
+      factor = 1.0 + 1.5 * t
+    } else {
+      factor = tool.width / defaultW
+    }
+    return max(2, min(48, round(base * factor)))
+  }
+
+  /// Resolves the stroke color from the active drawing tool in sRGB, falling
+  /// back to high-contrast red when no tool is provided or its alpha is zero.
+  static func shapeStrokeColor(from inkingTool: PKInkingTool? = nil) -> CGColor {
+    let fallback = CGColor(srgbRed: 0.95, green: 0.23, blue: 0.23, alpha: 1.0)
+    guard let toolColor = inkingTool?.color else { return fallback }
+    let srgb = toolColor.usingColorSpace(.sRGB) ?? toolColor
+    return srgb.alphaComponent > 0.01 ? srgb.cgColor : fallback
+  }
+
+  /// Unfilled shape configuration that inherits the active drawing tool's
+  /// stroke color and thickness when available, falling back to high-contrast
+  /// red so inserting a shape highlights content instead of covering it in black.
   static func defaultShapeConfiguration(
     for type: ShapeConfiguration.Shape,
-    canvas: CGSize
+    canvas: CGSize,
+    inkingTool: PKInkingTool? = nil
   ) -> ShapeConfiguration {
     ShapeConfiguration(
       type: type,
       fillColor: nil,
-      strokeColor: CGColor(srgbRed: 0.95, green: 0.23, blue: 0.23, alpha: 1.0),
-      lineWidth: defaultShapeLineWidth(canvas: canvas))
+      strokeColor: shapeStrokeColor(from: inkingTool),
+      lineWidth: shapeLineWidth(canvas: canvas, inkingTool: inkingTool))
   }
 
   /// Centers a newly inserted shape inside the currently visible portion of the
@@ -271,12 +310,99 @@ enum AttachmentMarkupGeometry {
       width: side,
       height: side)
   }
+
+  /// Maps a point in top-left flipped view coordinates onto the pixel canvas.
+  static func canvasPoint(
+    from viewPoint: CGPoint,
+    in viewBounds: CGRect,
+    visibleFrame: CGRect,
+    canvas: CGRect
+  ) -> CGPoint {
+    guard viewBounds.width > 1, viewBounds.height > 1,
+      visibleFrame.width > 0, visibleFrame.height > 0
+    else { return CGPoint(x: canvas.midX, y: canvas.midY) }
+    let nx = (viewPoint.x - viewBounds.minX) / viewBounds.width
+    let ny = (viewPoint.y - viewBounds.minY) / viewBounds.height
+    let cx = min(max(visibleFrame.minX + nx * visibleFrame.width, canvas.minX), canvas.maxX)
+    let cy = min(max(visibleFrame.minY + ny * visibleFrame.height, canvas.minY), canvas.maxY)
+    return CGPoint(x: cx, y: cy)
+  }
+
+  /// Maps a canvas-space rectangle into top-left flipped view coordinates.
+  static func viewRect(
+    from canvasRect: CGRect,
+    in viewBounds: CGRect,
+    visibleFrame: CGRect
+  ) -> CGRect {
+    guard viewBounds.width > 1, viewBounds.height > 1,
+      visibleFrame.width > 0, visibleFrame.height > 0
+    else { return .zero }
+    let vx = viewBounds.minX + ((canvasRect.minX - visibleFrame.minX) / visibleFrame.width) * viewBounds.width
+    let vy = viewBounds.minY + ((canvasRect.minY - visibleFrame.minY) / visibleFrame.height) * viewBounds.height
+    let vw = (canvasRect.width / visibleFrame.width) * viewBounds.width
+    let vh = (canvasRect.height / visibleFrame.height) * viewBounds.height
+    return CGRect(x: vx, y: vy, width: vw, height: vh)
+  }
+
+  /// Normalizes two drag endpoints in canvas coordinates into a clamped shape
+  /// bounding box with at least `minimumSide` width and height.
+  static func draggedShapeFrame(
+    from start: CGPoint,
+    to end: CGPoint,
+    in canvas: CGRect,
+    minimumSide: CGFloat = 24
+  ) -> CGRect {
+    let rawMinX = min(start.x, end.x)
+    let rawMaxX = max(start.x, end.x)
+    let rawMinY = min(start.y, end.y)
+    let rawMaxY = max(start.y, end.y)
+    let width = max(minimumSide, rawMaxX - rawMinX)
+    let height = max(minimumSide, rawMaxY - rawMinY)
+    let clampedX = min(max(rawMinX, canvas.minX), max(canvas.minX, canvas.maxX - width))
+    let clampedY = min(max(rawMinY, canvas.minY), max(canvas.minY, canvas.maxY - height))
+    return CGRect(
+      x: clampedX,
+      y: clampedY,
+      width: min(width, canvas.width),
+      height: min(height, canvas.height))
+  }
+
+  /// Returns true when `point` sits on the border or resize-handle perimeter
+  /// of `viewRect`, leaving the interior and exterior free for rubber-band
+  /// drag placement.
+  static func isNearShapeHandleRing(
+    point: CGPoint,
+    in viewRect: CGRect,
+    handleMargin: CGFloat = 14
+  ) -> Bool {
+    guard !viewRect.isNull, !viewRect.isEmpty else { return false }
+    let outer = viewRect.insetBy(dx: -handleMargin, dy: -handleMargin)
+    guard outer.contains(point) else { return false }
+    let innerWidth = viewRect.width - handleMargin * 2
+    let innerHeight = viewRect.height - handleMargin * 2
+    guard innerWidth > 8, innerHeight > 8 else { return true }
+    let inner = viewRect.insetBy(dx: handleMargin, dy: handleMargin)
+    return !inner.contains(point)
+  }
 }
 
 /// One Markup pass over an image: the system PaperKit editor and toolbar over
 /// the untouched original, flattened to a PNG on save.
 @MainActor
+@Observable
 final class AttachmentMarkupSession {
+  enum PendingShapeKind: Equatable {
+    case shape(ShapeConfiguration.Shape)
+    case line(startMarker: Bool, endMarker: Bool)
+  }
+
+  struct PendingShapePlacement {
+    let baseMarkup: PaperMarkup
+    let kind: PendingShapeKind
+    let configuration: ShapeConfiguration
+    let defaultCanvasFrame: CGRect
+  }
+
   let image: CGImage
   /// Image pixels; the markup canvas, the editor's content view and the
   /// flattened PNG all share this coordinate space.
@@ -285,6 +411,14 @@ final class AttachmentMarkupSession {
   let paper: PaperMarkupViewController
   let toolbar: MarkupToolbarViewController
   private let initialMarkup: PaperMarkup
+  private var history: [PaperMarkup]
+  private var historyIndex = 0
+  private var isMutatingMarkupProgrammatically = false
+  private(set) var canUndo = false
+  private(set) var canRedo = false
+  private var activeInkingTool: PKInkingTool?
+  private(set) var pendingShapePlacement: PendingShapePlacement?
+  private var pendingSelectionElementData: Data?
   private var lastFittedViewportSize: CGSize = .zero
   private var pendingViewportFit = true
   private var fitAttemptsForViewport = 0
@@ -316,6 +450,7 @@ final class AttachmentMarkupSession {
     self.canvas = canvas
     self.pointSize = resolvedPointSize
     self.initialMarkup = initialMarkup
+    self.history = [initialMarkup]
     self.paper = paper
     self.toolbar = toolbar
     paper.delegate = self
@@ -329,6 +464,175 @@ final class AttachmentMarkupSession {
     paper.contentView = imageView
     paper.zoomRange = 0.05...4.0
     paper.setContentVisibleFrame(canvas, animated: false)
+  }
+
+  /// Active inking tool chosen by the user in the toolbar, preserving the last
+  /// selected pen/marker color and stroke thickness across selection or eraser
+  /// mode switches. Returns `nil` before any drawing tool customization so
+  /// untouched sessions keep the high-contrast red shape default.
+  var currentInkingTool: PKInkingTool? {
+    if let activeInkingTool {
+      return activeInkingTool
+    }
+    if let inking = toolbar.selectedDrawingTool as? PKInkingTool,
+      !Self.isUntouchedFactoryToolbarTool(inking)
+    {
+      return inking
+    }
+    return nil
+  }
+
+  private static func isUntouchedFactoryToolbarTool(_ tool: PKInkingTool) -> Bool {
+    guard tool.inkType == .monoline, abs(tool.width - 0.5) < 0.01 else { return false }
+    let srgb = tool.color.usingColorSpace(.sRGB) ?? tool.color
+    return srgb.redComponent < 0.02 && srgb.greenComponent < 0.02 && srgb.blueComponent < 0.02
+  }
+
+  /// Effective visible canvas rectangle, falling back to the fitted viewport
+  /// frame when PaperKit has not yet reported a non-empty visible frame.
+  var effectiveVisibleFrame: CGRect {
+    let live = paper.contentVisibleFrame
+    if !live.isNull, !live.isEmpty, !live.isInfinite, live.width > 1, live.height > 1 {
+      return live
+    }
+    if lastFittedViewportSize.width > 1, lastFittedViewportSize.height > 1 {
+      return AttachmentMarkupGeometry.fittedVisibleFrame(
+        canvas: canvas, pointSize: pointSize, viewport: lastFittedViewportSize)
+    }
+    return canvas
+  }
+
+  func clearPendingShapePlacement() {
+    pendingShapePlacement = nil
+  }
+
+  func undo() {
+    clearPendingShapePlacement()
+    guard historyIndex > 0 else { return }
+    historyIndex -= 1
+    syncHistoryFlags()
+    applyHistorySnapshot(history[historyIndex])
+  }
+
+  func redo() {
+    clearPendingShapePlacement()
+    guard historyIndex + 1 < history.count else { return }
+    historyIndex += 1
+    syncHistoryFlags()
+    applyHistorySnapshot(history[historyIndex])
+  }
+
+  private func applyHistorySnapshot(_ target: PaperMarkup) {
+    isMutatingMarkupProgrammatically = true
+    defer { isMutatingMarkupProgrammatically = false }
+    if #available(macOS 27.0, *), var current = paper.markup {
+      let targetIDs = Set(target.subelements.ids)
+      for id in Array(current.subelements.ids) where !targetIDs.contains(id) {
+        current.subelements.removeElement(for: id)
+      }
+      for element in target.subelements {
+        current.subelements.updateOrAppend(element)
+      }
+      paper.markup = current
+      history[historyIndex] = paper.markup ?? current
+    } else {
+      paper.markup = target
+    }
+  }
+
+  private func syncHistoryFlags() {
+    canUndo = historyIndex > 0
+    canRedo = historyIndex + 1 < history.count
+  }
+
+  private func recordMarkup(_ updated: PaperMarkup, replacingCurrentStep: Bool = false) {
+    if replacingCurrentStep, historyIndex > 0 {
+      history[historyIndex] = updated
+    } else if updated != history[historyIndex] {
+      if historyIndex + 1 < history.count {
+        history.removeSubrange((historyIndex + 1)...)
+      }
+      history.append(updated)
+      historyIndex = history.count - 1
+    }
+    syncHistoryFlags()
+  }
+
+  private func setPaperMarkupProgrammatically(
+    _ updated: PaperMarkup,
+    replacingCurrentStep: Bool = false,
+    selectingLatestElement: Bool = false
+  ) {
+    isMutatingMarkupProgrammatically = true
+    paper.markup = updated
+    if selectingLatestElement {
+      activateSelectionForLatestElement(in: paper.markup ?? updated)
+    }
+    isMutatingMarkupProgrammatically = false
+    recordMarkup(paper.markup ?? updated, replacingCurrentStep: replacingCurrentStep)
+  }
+
+  private func activateSelectionForLatestElement(in updated: PaperMarkup) {
+    toolbar.selectedIndirectPointerTouchMode = .selection
+    paper.indirectPointerTouchMode = .selection
+    if #available(macOS 27.0, *), let lastID = updated.subelements.ids.last {
+      paper.selection = [lastID]
+      pendingSelectionElementData = lastID.rawValue
+    }
+  }
+
+  /// Replaces the just-inserted centered shape or line with a user-dragged
+  /// frame on the canvas and keeps the element selected for handle adjustments.
+  func commitDraggedShape(from start: CGPoint, to end: CGPoint) {
+    guard let pending = pendingShapePlacement else { return }
+    pendingShapePlacement = nil
+    var updated = paper.markup ?? pending.baseMarkup
+    if #available(macOS 27.0, *) {
+      switch pending.kind {
+      case .shape:
+        let frame = AttachmentMarkupGeometry.draggedShapeFrame(
+          from: start, to: end, in: canvas)
+        if case .shape(let shapeID) = updated.subelements.ids.last,
+          updated.subelements[shapeID] != nil
+        {
+          updated.subelements[shapeID]?.frame = frame
+        } else {
+          if let lastID = updated.subelements.ids.last {
+            updated.subelements.removeElement(for: lastID)
+          }
+          updated.insertNewShape(configuration: pending.configuration, frame: frame)
+        }
+      case .line(let startMarker, let endMarker):
+        if let lastID = updated.subelements.ids.last {
+          updated.subelements.removeElement(for: lastID)
+        }
+        updated.insertNewLine(
+          configuration: pending.configuration,
+          from: start,
+          to: end,
+          startMarker: startMarker,
+          endMarker: endMarker)
+      }
+    } else {
+      updated = pending.baseMarkup
+      switch pending.kind {
+      case .shape:
+        let frame = AttachmentMarkupGeometry.draggedShapeFrame(
+          from: start, to: end, in: canvas)
+        updated.insertNewShape(configuration: pending.configuration, frame: frame)
+      case .line(let startMarker, let endMarker):
+        updated.insertNewLine(
+          configuration: pending.configuration,
+          from: start,
+          to: end,
+          startMarker: startMarker,
+          endMarker: endMarker)
+      }
+    }
+    setPaperMarkupProgrammatically(
+      updated,
+      replacingCurrentStep: true,
+      selectingLatestElement: true)
   }
 
   func fitCanvasToViewport(_ viewportSize: CGSize) {
@@ -354,7 +658,13 @@ final class AttachmentMarkupSession {
   }
 
   var hasChanges: Bool {
-    (paper.markup ?? initialMarkup) != initialMarkup
+    guard let current = paper.markup else { return false }
+    if #available(macOS 27.0, *) {
+      if current.subelements.isEmpty && initialMarkup.subelements.isEmpty {
+        return false
+      }
+    }
+    return current != initialMarkup
   }
 
   /// The original pixels with the markup drawn on top, encoded as PNG.
@@ -400,19 +710,34 @@ extension AttachmentMarkupSession: @preconcurrency MarkupToolbarViewController.D
     _ markupToolbarViewController: MarkupToolbarViewController,
     insertNewShape type: ShapeConfiguration.Shape
   ) {
+    let baseMarkup = paper.markup ?? initialMarkup
     let config = AttachmentMarkupGeometry.defaultShapeConfiguration(
-      for: type, canvas: canvas.size)
+      for: type, canvas: canvas.size, inkingTool: currentInkingTool)
     let frame = AttachmentMarkupGeometry.defaultShapeFrame(
-      in: paper.contentVisibleFrame, canvas: canvas)
-    var updated = paper.markup ?? initialMarkup
+      in: effectiveVisibleFrame, canvas: canvas)
+    var updated = baseMarkup
     updated.insertNewShape(configuration: config, frame: frame)
-    paper.markup = updated
+    setPaperMarkupProgrammatically(
+      updated,
+      replacingCurrentStep: false,
+      selectingLatestElement: true)
+    pendingShapePlacement = PendingShapePlacement(
+      baseMarkup: baseMarkup,
+      kind: .shape(type),
+      configuration: config,
+      defaultCanvasFrame: frame)
   }
 
   func markupToolbarViewControllerInsertNewTextbox(
     _ markupToolbarViewController: MarkupToolbarViewController
   ) {
+    clearPendingShapePlacement()
+    toolbar.selectedIndirectPointerTouchMode = .selection
+    paper.indirectPointerTouchMode = .selection
     paper.markupToolbarViewControllerInsertNewTextbox(markupToolbarViewController)
+    if let current = paper.markup {
+      recordMarkup(current)
+    }
   }
 
   func markupToolbarViewController(
@@ -420,30 +745,84 @@ extension AttachmentMarkupSession: @preconcurrency MarkupToolbarViewController.D
     insertNewLineWithStartMarker lineStartMarker: Bool,
     endMarker lineEndMarker: Bool
   ) {
-    paper.markupToolbarViewController(
-      markupToolbarViewController,
-      insertNewLineWithStartMarker: lineStartMarker,
+    let baseMarkup = paper.markup ?? initialMarkup
+    let config = AttachmentMarkupGeometry.defaultShapeConfiguration(
+      for: .line, canvas: canvas.size, inkingTool: currentInkingTool)
+    let frame = AttachmentMarkupGeometry.defaultShapeFrame(
+      in: effectiveVisibleFrame, canvas: canvas)
+    let start = CGPoint(x: frame.minX, y: frame.maxY)
+    let end = CGPoint(x: frame.maxX, y: frame.minY)
+    var updated = baseMarkup
+    updated.insertNewLine(
+      configuration: config,
+      from: start,
+      to: end,
+      startMarker: lineStartMarker,
       endMarker: lineEndMarker)
+    setPaperMarkupProgrammatically(
+      updated,
+      replacingCurrentStep: false,
+      selectingLatestElement: true)
+    pendingShapePlacement = PendingShapePlacement(
+      baseMarkup: baseMarkup,
+      kind: .line(startMarker: lineStartMarker, endMarker: lineEndMarker),
+      configuration: config,
+      defaultCanvasFrame: frame)
   }
 
   func markupToolbarViewController(
     _ markupToolbarViewController: MarkupToolbarViewController,
     insertNewContents toInsert: PaperMarkup
   ) {
+    clearPendingShapePlacement()
+    toolbar.selectedIndirectPointerTouchMode = .selection
+    paper.indirectPointerTouchMode = .selection
     paper.markupToolbarViewController(
       markupToolbarViewController,
       insertNewContents: toInsert)
+    if let current = paper.markup {
+      recordMarkup(current)
+    }
   }
 
   func markupToolbarViewControllerSelectedIndirectPointerTouchModeChanged(
     _ toolbar: MarkupToolbarViewController
   ) {
+    clearPendingShapePlacement()
     paper.markupToolbarViewControllerSelectedIndirectPointerTouchModeChanged(toolbar)
   }
 
   func markupToolbarViewControllerSelectedDrawingToolChanged(
     _ toolbar: MarkupToolbarViewController
   ) {
+    if let inking = toolbar.selectedDrawingTool as? PKInkingTool {
+      activeInkingTool = inking
+      if #available(macOS 27.0, *),
+        paper.indirectPointerTouchMode == .selection,
+        !paper.selection.isEmpty,
+        var updated = paper.markup
+      {
+        let selectedIDs = paper.selection
+        let strokeColor = AttachmentMarkupGeometry.shapeStrokeColor(from: inking)
+        let lineWidth = AttachmentMarkupGeometry.shapeLineWidth(
+          canvas: canvas.size, inkingTool: inking)
+        var modified = false
+        for elementID in selectedIDs {
+          if case .shape(let shapeID) = elementID, updated.subelements[shapeID] != nil {
+            updated.subelements[shapeID]?.strokeColor = strokeColor
+            updated.subelements[shapeID]?.lineWidth = lineWidth
+            modified = true
+          }
+        }
+        if modified {
+          setPaperMarkupProgrammatically(
+            updated,
+            replacingCurrentStep: false,
+            selectingLatestElement: false)
+          paper.selection = selectedIDs
+        }
+      }
+    }
     paper.markupToolbarViewControllerSelectedDrawingToolChanged(toolbar)
   }
 }
@@ -451,7 +830,23 @@ extension AttachmentMarkupSession: @preconcurrency MarkupToolbarViewController.D
 extension AttachmentMarkupSession: @preconcurrency PaperMarkupViewController.Delegate {
   func paperMarkupViewControllerDidChangeMarkup(
     _ paperMarkupViewController: PaperMarkupViewController
-  ) {}
+  ) {
+    if !isMutatingMarkupProgrammatically,
+      let current = paperMarkupViewController.markup,
+      current != history[historyIndex]
+    {
+      clearPendingShapePlacement()
+      recordMarkup(current)
+    }
+    if #available(macOS 27.0, *), let rawData = pendingSelectionElementData {
+      pendingSelectionElementData = nil
+      if paperMarkupViewController.selection.isEmpty,
+        let elementID = MarkupOrderedSet.ElementID(rawValue: rawData)
+      {
+        paperMarkupViewController.selection = [elementID]
+      }
+    }
+  }
 
   func paperMarkupViewControllerDidChangeSelection(
     _ paperMarkupViewController: PaperMarkupViewController
@@ -490,6 +885,141 @@ extension AttachmentMarkupSession: @preconcurrency PaperMarkupViewController.Del
     _ paperMarkupViewController: PaperMarkupViewController
   ) {
     pendingViewportFit = false
+    clearPendingShapePlacement()
+  }
+}
+
+/// One-shot overlay that lets the user drag-to-draw a newly chosen shape or line
+/// directly onto the canvas while passing handle clicks on the default-centered
+/// shape straight through to PaperKit.
+@MainActor
+final class AttachmentMarkupShapePlacementView: NSView {
+  private unowned let session: AttachmentMarkupSession
+  private var dragStartViewPoint: CGPoint?
+  private var dragCurrentViewPoint: CGPoint?
+
+  init(session: AttachmentMarkupSession) {
+    self.session = session
+    super.init(frame: .zero)
+    wantsLayer = true
+    layer?.backgroundColor = NSColor.clear.cgColor
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+  override var isFlipped: Bool { true }
+
+  override func resetCursorRects() {
+    super.resetCursorRects()
+    if session.pendingShapePlacement != nil {
+      addCursorRect(bounds, cursor: .crosshair)
+    }
+  }
+
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    let localPoint = convert(point, from: superview)
+    guard bounds.contains(localPoint),
+      let pending = session.pendingShapePlacement
+    else { return nil }
+    let defaultViewRect = AttachmentMarkupGeometry.viewRect(
+      from: pending.defaultCanvasFrame,
+      in: bounds,
+      visibleFrame: session.effectiveVisibleFrame)
+    if AttachmentMarkupGeometry.isNearShapeHandleRing(
+      point: localPoint, in: defaultViewRect)
+    {
+      session.clearPendingShapePlacement()
+      return nil
+    }
+    return self
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    guard session.pendingShapePlacement != nil else { return }
+    let pt = convert(event.locationInWindow, from: nil)
+    dragStartViewPoint = pt
+    dragCurrentViewPoint = pt
+    needsDisplay = true
+  }
+
+  override func mouseDragged(with event: NSEvent) {
+    guard dragStartViewPoint != nil else { return }
+    dragCurrentViewPoint = convert(event.locationInWindow, from: nil)
+    needsDisplay = true
+  }
+
+  override func mouseUp(with event: NSEvent) {
+    defer {
+      dragStartViewPoint = nil
+      dragCurrentViewPoint = nil
+      needsDisplay = true
+      window?.invalidateCursorRects(for: self)
+    }
+    guard let startView = dragStartViewPoint else {
+      session.clearPendingShapePlacement()
+      return
+    }
+    let endView = convert(event.locationInWindow, from: nil)
+    let distance = hypot(endView.x - startView.x, endView.y - startView.y)
+    guard distance >= 6 else {
+      session.clearPendingShapePlacement()
+      return
+    }
+    let visible = session.effectiveVisibleFrame
+    let startCanvas = AttachmentMarkupGeometry.canvasPoint(
+      from: startView, in: bounds, visibleFrame: visible, canvas: session.canvas)
+    let endCanvas = AttachmentMarkupGeometry.canvasPoint(
+      from: endView, in: bounds, visibleFrame: visible, canvas: session.canvas)
+    session.commitDraggedShape(from: startCanvas, to: endCanvas)
+  }
+
+  override func draw(_ dirtyRect: NSRect) {
+    super.draw(dirtyRect)
+    guard let pending = session.pendingShapePlacement,
+      let start = dragStartViewPoint,
+      let current = dragCurrentViewPoint,
+      hypot(current.x - start.x, current.y - start.y) >= 4,
+      let context = NSGraphicsContext.current?.cgContext
+    else { return }
+
+    let visible = session.effectiveVisibleFrame
+    let scale = bounds.width > 1 && visible.width > 1 ? bounds.width / visible.width : 1
+    let strokeWidth = max(2, pending.configuration.lineWidth * scale)
+    let strokeColor =
+      pending.configuration.strokeColor
+      ?? AttachmentMarkupGeometry.shapeStrokeColor()
+    context.saveGState()
+    context.setStrokeColor(strokeColor)
+    context.setLineWidth(strokeWidth)
+    context.setLineCap(.round)
+    context.setLineJoin(.round)
+
+    switch pending.kind {
+    case .line:
+      context.move(to: start)
+      context.addLine(to: current)
+      context.strokePath()
+    case .shape(let shapeType):
+      let rect = CGRect(
+        x: min(start.x, current.x),
+        y: min(start.y, current.y),
+        width: max(2, abs(current.x - start.x)),
+        height: max(2, abs(current.y - start.y)))
+      switch shapeType {
+      case .ellipse:
+        context.strokeEllipse(in: rect)
+      case .roundedRectangle, .chatBubble:
+        let radius = min(14, min(rect.width, rect.height) * 0.2)
+        let path = CGPath(
+          roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        context.addPath(path)
+        context.strokePath()
+      default:
+        context.stroke(rect)
+      }
+    }
+    context.restoreGState()
   }
 }
 
@@ -509,6 +1039,7 @@ struct AttachmentMarkupEditor: NSViewControllerRepresentable {
 @MainActor
 final class AttachmentMarkupContainerController: NSViewController {
   private let session: AttachmentMarkupSession
+  private var placementOverlay: AttachmentMarkupShapePlacementView?
   private var lastFittedViewportSize: CGSize = .zero
 
   init(session: AttachmentMarkupSession) {
@@ -519,15 +1050,27 @@ final class AttachmentMarkupContainerController: NSViewController {
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+  @objc func undo(_ sender: Any?) {
+    session.undo()
+  }
+
+  @objc func redo(_ sender: Any?) {
+    session.redo()
+  }
+
   override func loadView() {
     let root = NSView()
     addChild(session.toolbar)
     addChild(session.paper)
     let toolbarView = session.toolbar.view
     let paperView = session.paper.view
+    let overlay = AttachmentMarkupShapePlacementView(session: session)
+    placementOverlay = overlay
     toolbarView.translatesAutoresizingMaskIntoConstraints = false
     paperView.translatesAutoresizingMaskIntoConstraints = false
+    overlay.translatesAutoresizingMaskIntoConstraints = false
     root.addSubview(paperView)
+    root.addSubview(overlay)
     root.addSubview(toolbarView)
     NSLayoutConstraint.activate([
       toolbarView.topAnchor.constraint(equalTo: root.topAnchor),
@@ -538,6 +1081,10 @@ final class AttachmentMarkupContainerController: NSViewController {
       paperView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
       paperView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
       paperView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+      overlay.topAnchor.constraint(equalTo: paperView.topAnchor),
+      overlay.leadingAnchor.constraint(equalTo: paperView.leadingAnchor),
+      overlay.trailingAnchor.constraint(equalTo: paperView.trailingAnchor),
+      overlay.bottomAnchor.constraint(equalTo: paperView.bottomAnchor),
     ])
     view = root
   }

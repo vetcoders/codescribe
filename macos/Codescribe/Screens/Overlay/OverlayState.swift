@@ -7745,15 +7745,75 @@ final class OverlayState {
   /// user-facing reason here. If it arrives after an empty terminal outcome,
   /// upgrade the notice in place.
   func applyNoSpeech(reason: String) {
-    let message: String
-    switch reason {
-    case "all_speech_rejected_by_quality_gate":
-      message = String(localized: "Speech too quiet or short — adjust the mic and try again")
-    default:
-      message = OverlayState.defaultNoSpeechNotice
-    }
+    let message = OverlayState.noSpeechMessage(for: reason)
     pendingNoSpeechMessage = message
     noSpeechNotice = message
+  }
+
+  /// Core sends a code; the sentence is written here. Two namespaces name a
+  /// take that ended empty for a reason other than silence:
+  /// `no_recognizer:<code>` — nothing listened, and `<code>` is the reason of
+  /// the recording-start receipt (`core/asr_session/mod.rs`);
+  /// `layer1_lane_lost:<detail>` — a recognizer was armed and then lost
+  /// (`core/asr_session/recorder.rs`). A code this build does not know still
+  /// says that no recognizer ran. Every other reason is genuine silence.
+  static func noSpeechMessage(for reason: String) -> String {
+    if reason == "all_speech_rejected_by_quality_gate" {
+      return String(localized: "Speech too quiet or short — adjust the mic and try again")
+    }
+    if let code = noSpeechCode(reason, namespace: "no_recognizer:") {
+      switch code {
+      case "live_key_missing":
+        return String(
+          localized:
+            "Cloud mode has no live transcription key. Add it in Settings › Providers › Cloud transcription.",
+          comment: "Overlay notice: a Cloud mode recording had no live transcription key")
+      case "live_endpoint_missing":
+        return String(
+          localized:
+            "Cloud mode has no live transcription address. Set it in Settings › Providers › Cloud transcription.",
+          comment: "Overlay notice: a Cloud mode recording had no live transcription address")
+      case "live_connection_invalid", "cloud_transport_invalid", "cloud_provider_invalid":
+        return String(
+          localized:
+            "The live transcription address cannot be used. Check it in Settings › Providers › Cloud transcription.",
+          comment: "Overlay notice: the configured live transcription address was refused")
+      case "consent_required", "consent_missing", "consent_denied":
+        return String(
+          localized:
+            "Cloud mode needs your consent to send audio. Grant it in Settings › Dictation.",
+          comment: "Overlay notice: a Cloud mode recording had no audio consent")
+      default:
+        return String(
+          localized:
+            "Nothing was listening to this recording — no recognizer is turned on. Check Settings › Dictation.",
+          comment: "Overlay notice: a recording ran with no speech recognizer armed")
+      }
+    }
+    if let detail = noSpeechCode(reason, namespace: "layer1_lane_lost:") {
+      switch detail {
+      case "auth":
+        return String(
+          localized:
+            "Cloud transcription rejected the sign-in. Sign in again or check the key in Settings › Providers › Cloud transcription.",
+          comment: "Overlay notice: the live transcription service refused the account or key")
+      case "unsupported":
+        return String(
+          localized:
+            "This address does not support live transcription. Change it in Settings › Providers › Cloud transcription.",
+          comment: "Overlay notice: the live transcription address has no live protocol")
+      default:
+        return String(
+          localized: "The transcription connection closed before the recording ended.",
+          comment: "Overlay notice: the live transcription connection was lost mid-recording")
+      }
+    }
+    return defaultNoSpeechNotice
+  }
+
+  /// The code after `namespace`, or nil when `reason` is not in it.
+  private static func noSpeechCode(_ reason: String, namespace: String) -> String? {
+    reason.hasPrefix(namespace) ? String(reason.dropFirst(namespace.count)) : nil
   }
 
   /// Move the outgoing take into the single retention owner.

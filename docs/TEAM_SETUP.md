@@ -80,24 +80,27 @@ Fn+Shift from idle is plain dictation.
 
 ## Model
 
-**Runtime Whisper policy**: `whisper-large-v3-turbo` (mlx-community fp16 only; q8 refused)
+**Runtime Whisper policy**: `whisper-large-v3-turbo` (`openai/whisper-large-v3-turbo` in the Hugging Face cache; fp16 only, q8 refused)
 **Runtime Embedder**: `paraphrase-multilingual-MiniLM-L12-v2` (signed app resource or HF cache, for semantic gating)
 
 - `core/build.rs` keeps Whisper and MiniLM out of normal Cargo artifacts; explicit
   `CODESCRIBE_EMBED_WHISPER=1` / `CODESCRIBE_EMBED_EMBEDDER=1` builds are fat debug/offline paths.
 - Runtime fallback resolves Whisper from exactly one shared contract in `core/config/models.rs`:
   `CODESCRIBE_MODEL_PATH` → configured local model path/alias → configured HF repo snapshot →
-  default local turbo model → default HF cache snapshot.
+  default HF cache snapshot → default turbo model in `~/.x9bus/models`.
 - A model is ready only after config parsing, tokenizer parsing plus required Whisper control
-  tokens, the pinned mel checksum, and full safetensors structural/dtype validation. Downloads compose and validate the
-  complete replacement before promotion; repairing the default model replaces config and weights
-  as a paired generation instead of preserving independently valid artifacts from another architecture.
+  tokens, full safetensors structural/dtype validation and, for an MLX bundle, the pinned mel
+  checksum (a Transformers bundle uses the pinned filterbank in the binary). The download writes
+  the Hugging Face hub layout: each file is checked against the size and, for the weights, the
+  SHA-256 the repository announces before it becomes a blob, and the snapshot is linked only
+  after every file has arrived.
 - `make install-app` / `scripts/ensure-models.sh` are the easiest way to warm the expected cache paths.
   Release/setup preflight calls the same runtime-owned bundle validator before it skips a download;
   a directory with merely the expected filenames is repaired or rejected rather than embedded.
   The fat-build selector shares the complete runtime bundle validator and embeds the first valid
   supported weights filename, so malformed config/tokenizer/mel assets or a stale invalid primary
-  cannot shadow a valid alternative.
+  cannot shadow a valid alternative. It embeds either layout: a Transformers bundle with the
+  pinned filterbank and its `generation_config.json`, an MLX bundle with its own `mel_filters.npz`.
   An explicit local `CODESCRIBE_EMBED_MODEL` must exist and pass that validator; it is never
   reinterpreted as a Hugging Face repository id.
 

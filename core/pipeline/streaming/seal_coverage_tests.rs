@@ -479,6 +479,7 @@ async fn private_archive_live_producer_bench() {
             utterance_silence_sec: None,
             capture_turn: crate::audio::streaming_recorder::CaptureTurnIntent::HandsFree,
             layer1,
+            layer1_reason: "test_harness",
             lifecycle_events: None,
             terminal_audio: Some(terminal_audio),
             last_window_closed: None,

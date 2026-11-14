@@ -79,6 +79,12 @@ final class RecordingMediaDucker {
     } onChange: { [weak self] in
       Task { @MainActor [weak self] in self?.observeCapture(generation: generation) }
     }
+    if capturing != recording {
+      DiagnosticLog.installed?.append(
+        category: "media",
+        "action=recording-media-capture active=\(capturing) spotify=\(spotifyApplication != nil) "
+          + "outputs=\(playbackObserved ? String(activeOutputs.count) : "unobserved")")
+    }
     recording = capturing
     reconcile()
   }

@@ -1339,6 +1339,30 @@ struct AttachmentPreviewSheet: View {
       .disabled(markupSaving)
       .accessibilityIdentifier("attachment-preview-markup-cancel")
 
+      if let markup {
+        HStack(spacing: 6) {
+          Button {
+            markup.undo()
+          } label: {
+            Label("Undo", systemImage: "arrow.uturn.backward")
+          }
+          .keyboardShortcut("z", modifiers: [.command])
+          .disabled(!markup.canUndo || markupSaving)
+          .help(Text("Undo"))
+          .accessibilityIdentifier("attachment-preview-markup-undo")
+
+          Button {
+            markup.redo()
+          } label: {
+            Label("Redo", systemImage: "arrow.uturn.forward")
+          }
+          .keyboardShortcut("z", modifiers: [.command, .shift])
+          .disabled(!markup.canRedo || markupSaving)
+          .help(Text("Redo"))
+          .accessibilityIdentifier("attachment-preview-markup-redo")
+        }
+      }
+
       Spacer(minLength: 0)
 
       Button("Save Markup") { saveMarkup() }
