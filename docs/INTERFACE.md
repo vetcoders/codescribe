@@ -10,9 +10,9 @@ surface, then follow the single owner of the detail you are changing.
 > [PR #20](https://github.com/vetcoders/x9bus/pull/20), reviewed at
 > `c3db6455a53f9b271d53452436828da3fe1eb86e`. Existing contracts remain
 > authoritative until their routing and overlapping rules are migrated in an
-> admitted documentation cut. This task changes none of those documents and does
-> not certify the running interface. Unresolved source differences are
-> identified under
+> admitted documentation cut, except where superseded by the explicit Founder
+> decisions recorded in [Approved presentation decisions](#approved-presentation-decisions). This draft does not certify the running interface. Approved presentation decisions and the
+> remaining technical documentation reconciliation are identified under
 > [Change boundaries](#9-design-ownership-and-change-boundaries).
 
 The native app is the scope. The website has its own design surface. This is
@@ -579,9 +579,9 @@ spoken reply only, a speaking dot appears before the circled digit within the
 existing chip width. A filled presence mark denotes a connected agent; an empty
 ring denotes disconnection; a circled question mark denotes unavailable
 presence; the system sleep symbol denotes Do not disturb. A stalled reader has
-its own mark and explanation, distinct from sleep and disconnection. The exact
-stalled glyph is an unresolved source difference; this draft does not select a
-replacement. When the moon is on, sleep takes precedence over the stalled
+the neutral `minus.circle` mark and an explanation, distinct from sleep and
+disconnection. The green presence dot with an exclamation mark is not used for
+this state; no alternative stalled variant is introduced. When the moon is on, sleep takes precedence over the stalled
 presentation. Channel 0 uses an antenna in place of an agent presence mark.
 
 Direct voice to an agent and the agent's spoken reply use the voice role
@@ -692,10 +692,13 @@ unselected row or folded rail entry can show a bounded recent-message carousel
 without selecting the conversation. The preview remains reachable across the
 pointer gap and does not take keyboard focus. The bar's shared-channel chip can
 show its carousel even when that conversation is selected. Agent-chip hover
-cards are non-interactive; their exact contents need reconciliation between the
-existing contracts before they are prescribed here. Marker meanings and
-accessible descriptions are governed by the
-[design system](DESIGN_SYSTEM.md#bus-markers).
+cards are non-interactive and use the four-row pattern: identity/activity with
+its existing header marks, runtime descriptor, the last outgoing message's time
+and receipt, and the last reply's time and bounded preview. Omit a message row
+when there is no corresponding message. Do not restore the old standalone
+presence, channel-0, audio or unread rows, or a keyboard shortcut row. The
+[overlay presentation contract](OVERLAY_PRESENTATION.md#horizontal-conversation-and-text-destination)
+owns the detailed facts and accessibility projection.
 
 ### Bus window and canvases
 
@@ -860,9 +863,9 @@ contrast or accessibility acceptance from palette values or code alone.
 Text scale is independent for the overlay, Agent chat and Intercom. Reading
 surfaces scale fully: text wraps and rows or columns grow instead of cutting off
 enlarged content. Compact surfaces retain their documented bounds: the bar
-scales partially and mini remains compact. The hover card's exact scaling rule
-remains a [source difference](#unresolved-source-differences); this draft does
-not select one. A compact name may be shortened when its full text is available
+scales partially and mini remains compact. The chip hover card scales with text within a bounded width;
+at the bound, longer text lines wrap and the height accommodates the wrapped
+lines. The existing reply-preview budget remains scoped to that preview. A compact name may be shortened when its full text is available
 in the panel. Allow for longer localizations and constrained widths: wrap
 reading text, or truncate structurally single lines with an ellipsis; do not
 automatically shrink text to fit. Preserve available actions and their
@@ -912,33 +915,33 @@ current code, an agent's preference or an experiment is not approval. When it is
 unclear whether a change executes a rule or sets one, present the decision
 before changing the rule.
 
-### Resolved selection rule
+### Approved presentation decisions
 
-The approved colour role for selection and focus is `chromeAccent`, including
-the selected Bus conversation, as specified in [the colour dictionary][colour].
-The older neutral-selection wording in the design system is a documentation
-reconciliation item, not a pending product choice. It does not reopen the
-Founder's decision or authorize a new colour or token.
+These choices are approved product rules, not pending alternatives:
 
-### Unresolved source differences
+| Subject                   | Approved presentation                                                                                                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Selected Bus conversation | The user's macOS accent through `chromeAccent`, consistent with the colour dictionary. Selecting the role does not establish visual acceptance on a build; verify the rendered result before visual sign-off.          |
+| Stalled agent             | Neutral `minus.circle`. The green dot with an exclamation mark is rejected; no third variant is introduced.                                                                                                            |
+| Agent-chip hover card     | The newer four logical rows: identity/activity and existing header marks, runtime descriptor, latest outgoing message time/receipt, latest reply time/bounded preview. No elements are added back from the older card. |
+| Hover-card scaling        | Bounded scaling with text, then wrapping of longer lines at the width bound. Typography owns the scale treatment.                                                                                                      |
 
-The following differences are intentionally unresolved by this consolidation.
-Preserve the applicable active contract while a product decision and the
-corresponding documentation reconciliation are pending; do not choose whichever
-source is convenient for an implementation.
+Older contradictory wording is superseded by these decisions, not a reason to
+ask for them again. A product choice and its visual/runtime acceptance remain
+separate conclusions.
 
-| Topic                 | Difference requiring reconciliation                                                                                                                                                                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stalled mark          | The active DS specifies an exclamation mark in the connected dot; the current status view uses a muted `minus.circle` and attributes it to a later decision. The source comment is not independently verified decision evidence.                                                    |
-| Agent-chip hover card | DS lists policy, unread and shortcut facts and excludes a message's fate. Overlay presentation and the current card include recent outgoing/incoming information. The card's final content needs one agreed specification.                                                          |
-| Compact adaptation    | DS and proposed Typography describe hover-card scaling differently; Overlay presentation contains both shared fold-position and Mini-inset wording. Exact compact adaptation must be reconciled without losing readable text, available actions or the documented placement anchor. |
+### Documentation reconciliation
 
-Other differences have explicit scopes: the roster's compact receipt treatment
-is distinct from a message footer; Agent/Settings header elements may leave
-whole while ordinary single-line names use the typographic truncation rule. The
-master describes the unread indicator, not the events that clear it. The latest
-documented direct-voice colour decision is routed through the focused dictation
-contract; the older DS wording is not reproduced here.
+The roster's compact receipt treatment is distinct from a message footer;
+Agent/Settings header elements may leave whole while ordinary single-line names
+use the typographic truncation rule. The master describes the unread indicator,
+not the events that clear it. The documented direct-voice colour decision is
+routed through the focused dictation contract.
+
+Reconcile the overlay's shared fold-position wording and Mini-specific inset
+wording with their existing geometry owner during migration. This is technical
+documentation alignment, not another pending choice about the hover card or a
+request to invent new geometry.
 
 ### Verification and admission
 
@@ -964,8 +967,8 @@ the intended behaviour here.
 
 Admission of this master requires a single coordinated documentation cut: route
 existing entry points to the admitted interface rules, replace overlapping rules
-with navigation to their owner, retain specialized contracts, reconcile the
-source differences above, and preserve the G1–G7/STOP map and every open
+with navigation to their owner, retain specialized contracts, complete the
+documentation reconciliation above, and preserve the G1–G7/STOP map and every open
 acceptance item. This draft neither retires sources nor authorizes those edits.
 Do not leave two active interface or glass standards after that migration.
 

@@ -367,7 +367,7 @@ the old `5 · Kuba · Ctrl+5`, which only repeated the button (Founder,
 2026-11-04). The card is a tight, non-interactive panel in the header's
 hint window (`OverlayHeaderControlChrome` with `hintContent`, sized from its
 measured lines) and holds variant D of the mockup (Monika, 2026-11-07), four
-lines and nothing else, each fact from the projection the roster row reads
+logical rows and nothing else, each fact from the projection the roster row reads
 (`channelChipStatus`, carried as `OverlayChannelMapChip.status`):
 
 ```
@@ -379,17 +379,18 @@ Agy · Codescribe
 
 1. **The header.** The presence dot of the agents list and the Bus window's
    roster (`OverlayAgentStatusDot`, one owner of its colour; L2,
-   2026-11-06; `OverlayChannelChipHoverCard.presenceDot`): olive while the
-   roster snapshot's `followerAlive` is `true`, violet and blinking while
-   the agent's reply plays aloud (still violet under Reduce Motion; the
+   2026-11-06; `OverlayChannelChipHoverCard.presenceDot`): system green while the
+   roster snapshot's `followerAlive` is `true`, indigo and blinking while
+   the agent's reply plays aloud (still indigo under Reduce Motion; the
    speaking fact comes from the roster's `speakingDigits`, the set that
    gives the chip its speaking dot), the muted ring for a gone follower,
    a muted "?" without data, and for a stall (`hasStalledFollower`) the
-   olive dot with its bold "!" (L6, 2026-11-06). **Rule (Founder,
-   2026-11-06):** "zzz" means only an agent asleep under the moon (Do not
-   disturb); a stall, a live agent without the moon that has not
-   acknowledged reading for 10 minutes, looks like the presence dot, green
-   with "!". The "!" comes at the horizon itself, not with the next change
+   neutral `minus.circle`. "zzz" means only an agent asleep under the moon
+   (Do not disturb). A stall remains a live agent without the moon that has
+   not acknowledged reading for 10 minutes; its neutral mark is distinct from
+   sleep and is never a green exclamation-mark dot. The stalled mark appears
+   at the horizon itself,
+   not with the next change
    on the bus: `OverlayState` plans one wake for the oldest backlog of a
    live follower plus the horizon (`nextFollowerStall`,
    `followerStallDeadline`) and announces the same `channelHudStates`
@@ -424,7 +425,7 @@ Agy · Codescribe
 3. **Your last message** from the conversation's visible messages: the
    `arrow.up.right`, its time as the bubbles give it, and the receipt line's
    reading for that message (`deliveryReceiptDisplay`, the roster row's own
-   words: Read, Delivered, Held, Queued, …); the reading stands only when
+   words: Acknowledged, Delivered, Held, Queued, …); the reading stands only when
    the receipt is that message's (`OverlayRosterReceipt.messageID`). No
    text of the message, and no line without one.
 4. **The agent's last reply**: the `arrow.down.left`, its time and one line
@@ -446,8 +447,12 @@ line instead of ending in an ellipsis; the height counts every wrapped line
 and the header's badge, since the hint panel draws the card at exactly that
 size. Only the reply's preview is cut: it widens the card up to the ceiling
 and no further. The panel stays centred under the chip and inside the
-screen, so a wider card grows to both sides. The card's fonts do not follow
-the bar's text scale, so the ceiling does not either. The card is one
+screen, so a wider card grows to both sides. The chip hover card follows the
+bounded text-scaling and wrapping policy in
+[Typography](TYPOGRAPHY.md#compact-surfaces-stay-compact): longer text wraps at
+the width bound and the height accommodates it. The reply preview retains its
+separate content budget. Existing base measurements are implementation values,
+not a reason to keep the card's fonts fixed at every text scale. The card is one
 accessibility element whose label reads the chip's own label and every
 fact, the presence in words (VoiceOver sees no dot: "Online", "Not active ·
 5 min ago", "No data", "Not reading"), "Hears: Shared (channel 0)" or
@@ -529,10 +534,10 @@ numbered `OverlayChannelPill` chip carrying the presence dot
 text tone. The presence dot is the one status dot before an agent's name
 everywhere (this list, the Bus window's roster, the Intercom, a fiszka) and
 shows the agent alone (Founder, 2026-11-04): filled system green while its
-follower is alive (the one green of the app since 2026-11-05), the same
-green with a bold "!" in the panel's background tone
-while a live reader has not read past the stall horizon (no fourth colour,
-no zzz, no greyed row; the card says "Not reading"), the agent violet with
+follower is alive (the one green of the app since 2026-11-05), neutral
+`minus.circle` while a live reader has not read past the stall horizon
+(not a green exclamation-mark dot or a sleeping mark; the card says
+"Not reading"), the agent violet with
 the microphone open to it (your voice to agents is the system indigo, as
 the waveform and the chip's circle; terracotta stays with dictation outside
 the bus), the same violet blinking on the listening caret's 0.6 s beat while

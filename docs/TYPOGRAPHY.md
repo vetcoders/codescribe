@@ -171,11 +171,14 @@ to keep a dimension: it wraps, and the row gets taller.
   The bound is an implementation value (`OverlayChannelPill.headerScale(_:)`),
   not part of this rule.
 - **The mini bar** keeps its size at every scale.
-- **The chip hover card** scales with the text within a bounded size. Past
-  that bound its lines wrap instead of the card growing.
+- **The chip hover card** scales with the text within a bounded width. At
+  that bound its longer text lines wrap and its height accommodates them.
+  The existing bounded reply preview keeps its own content budget.
 
-Compact surfaces stay small and light at every scale. They may shorten a name
-with an ellipsis, because the full text is one step away in the panel.
+Compact surfaces stay small and light at every scale. The bar may shorten a
+name with an ellipsis, because the full text is one step away in the panel.
+The hover card's text labels follow the wrapping policy above; its bounded
+reply preview retains its separate content budget.
 
 ## Long text
 
