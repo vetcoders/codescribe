@@ -205,7 +205,7 @@ Source changes in preparation; validation and distribution have separate receipt
 
 Source history: 245 commits; [complete inventory](docs/releases/0.18.0-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.18.0 6aede4c05da926a940a1f0151b736d9742fd7817 -->
+<!-- release-boundary: 0.18.0 6eb7fe7bdc9778c231c8b201a9190301e156f973 -->
 <!-- release-notes:0.18.0:end -->
 
 ## [0.17.2] - Unreleased
@@ -225,7 +225,7 @@ Source changes in preparation. This is not a published release.
 
 Source history: 2 commits; [complete inventory](docs/releases/0.17.2-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.17.2 4ced05b743ad18d5da2249a089d2f0f9a1dbf719 -->
+<!-- release-boundary: 0.17.2 31a8769024c460bf9abf17e6c7e15f7153efe33e -->
 <!-- release-notes:0.17.2:end -->
 
 ## [0.17.1] - 2026-10-19
@@ -331,7 +331,7 @@ Validation and distribution have separate receipts.
 
 Source history: 291 commits; [complete inventory](docs/releases/0.17.1-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.17.1 c55f8bc4d9faee2231ff7dff11e19e76cef4daca -->
+<!-- release-boundary: 0.17.1 a9b2e053e4d86bb9ddcba011ff914524c925a69f -->
 <!-- release-notes:0.17.1:end -->
 
 ## [0.17.0] - 2026-10-16
@@ -480,7 +480,7 @@ Source history: 291 commits; [complete inventory](docs/releases/0.17.1-commits.j
 
 Source history: 287 commits; [complete inventory](docs/releases/0.17.0-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.17.0 96a98319c4010f8a1df714af2c60a49eb2fce9db -->
+<!-- release-boundary: 0.17.0 96128bc57af58d5d47072084e1096db5c60b8244 -->
 <!-- release-notes:0.17.0:end -->
 
 ## [0.16.1] - 2026-10-08
@@ -513,7 +513,7 @@ regressions below; installation receipts are recorded separately. No public rele
 
 Source history: 3 commits; [complete inventory](docs/releases/0.16.1-commits.json). Squash headings describe intermediate work and may include later revisions.
 
-<!-- release-boundary: 0.16.1 29836579ef87e453e50c8cd9d429cf580f4f79f7 -->
+<!-- release-boundary: 0.16.1 c44ed36b39d3dd0ec361b3074b26af5f9be27140 -->
 <!-- release-notes:0.16.1:end -->
 
 ## Release reality
