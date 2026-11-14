@@ -4,7 +4,7 @@
 # The user-facing app is built by `make app` (xcodebuild); the Rust side no
 # longer ships a standalone `codescribe` tray binary.
 
-.PHONY: all build release release-codescribe release-codescribe-embedded app app-bindings app-codescribe install install-no-embed config install-app install-voice-lab install-lab \
+.PHONY: all build release release-codescribe release-codescribe-embedded app app-bindings install install-no-embed config install-app install-voice-lab install-lab \
         start stop restart status logs logs-follow \
         bump bump-patch bump-minor bump-major version \
         lint format test test-quick test-e2e test-e2e-real test-e2e-roundtrip test-sse test-sse-release test-responses-live test-sse-heavy test-formatting test-structural-verifier test-transcript-bus-path test-all \
@@ -30,7 +30,7 @@ EDITOR ?= $(shell command -v code || command -v nvim || command -v vim || echo n
 # harness owns its data directory. Preserve that process-wide isolation across
 # the source so an operator CODESCRIBE_DATA_DIR cannot redirect tests back into
 # a persistent or production tree.
-ENV_LOAD := CODESCRIBE_TEST_DATA_DIR_GUARD=$$CODESCRIBE_DATA_DIR; set -a; [ -f $$HOME/.codescribe/.env ] && source $$HOME/.codescribe/.env; set +a; export CODESCRIBE_DATA_DIR="$$CODESCRIBE_TEST_DATA_DIR_GUARD"; unset CODESCRIBE_TEST_DATA_DIR_GUARD
+ENV_LOAD := CODESCRIBE_TEST_DATA_DIR_GUARD=$$CODESCRIBE_DATA_DIR; set -a; [ -f $$HOME/.x9bus/.env ] && source $$HOME/.x9bus/.env; set +a; export CODESCRIBE_DATA_DIR="$$CODESCRIBE_TEST_DATA_DIR_GUARD"; unset CODESCRIBE_TEST_DATA_DIR_GUARD
 # macOS: TCC tracks a stable code identity, not just bundle path. Prefer a stable
 # Apple-issued signing identity automatically, and only fall back to ad-hoc when
 # there is genuinely nothing usable in the keychain.
@@ -58,7 +58,7 @@ CODESCRIBE_DIST_CODESIGN_IDENTITY ?= $(if $(strip $(CODESCRIBE_DEVELOPER_ID_IDEN
 # `env -u CODESCRIBE_LICENSE_PUBLIC_KEY_HEX`, and that must keep working — a
 # plain `?=` fallback here would silently re-arm the production key in a local
 # build that deliberately wants the development verifier.
-CODESCRIBE_LICENSE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.codescribe/config/dev/keys/license-public.hex $(HOME)/.vibecrafted/secrets/codescribe/license-public.hex))
+CODESCRIBE_LICENSE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.x9bus/config/dev/keys/license-public.hex $(HOME)/.vibecrafted/secrets/codescribe/license-public.hex))
 CODESCRIBE_DIST_LICENSE_KEY = $(if $(CODESCRIBE_LICENSE_PUBLIC_KEY_HEX),$(CODESCRIBE_LICENSE_PUBLIC_KEY_HEX),$(shell cat $(CODESCRIBE_LICENSE_PUBLIC_KEY_FILE) 2>/dev/null | tr -d '[:space:]'))
 # Sparkle's update-verification public key has the same missing-local-source
 # problem: release.yml supplies SPARKLE_ED_PUBLIC_KEY as a repository variable,
@@ -67,12 +67,12 @@ CODESCRIBE_DIST_LICENSE_KEY = $(if $(CODESCRIBE_LICENSE_PUBLIC_KEY_HEX),$(CODESC
 # would reject every update"). A local `make release-standard` had no way to
 # supply it, so a locally cut release failed the gate at the very last check —
 # after codesigning, notarisation and stapling had already been paid for.
-CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.codescribe/config/dev/keys/sparkle-public.b64 $(HOME)/.vibecrafted/secrets/codescribe/sparkle-public.b64))
+CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE ?= $(firstword $(wildcard $(HOME)/.x9bus/config/dev/keys/sparkle-public.b64 $(HOME)/.vibecrafted/secrets/codescribe/sparkle-public.b64))
 CODESCRIBE_DIST_SPARKLE_KEY = $(if $(SPARKLE_ED_PUBLIC_KEY),$(SPARKLE_ED_PUBLIC_KEY),$(shell cat $(CODESCRIBE_SPARKLE_PUBLIC_KEY_FILE) 2>/dev/null | tr -d '[:space:]'))
-CODESCRIBE_APP_NAME ?= X9Bus
+CODESCRIBE_APP_NAME ?= x9bus
 CODESCRIBE_EXECUTABLE_NAME ?= $(CODESCRIBE_APP_NAME)
-CODESCRIBE_DISPLAY_NAME ?= X9Bus
-CODESCRIBE_BUNDLE_ID ?= com.vetcoders.x9bus
+CODESCRIBE_DISPLAY_NAME ?= x9bus
+CODESCRIBE_BUNDLE_ID ?= app.vetcoders.x9bus
 CODESCRIBE_APP_MARKETING_VERSION ?= 0.18.1
 CODESCRIBE_APP_BUILD_VERSION ?= $(CODESCRIBE_APP_MARKETING_VERSION)
 CODESCRIBE_APP_ICON_NAME ?= X9busAppIcon
@@ -93,12 +93,12 @@ LOCAL_LLM_API_KEY ?= local
 # Content-private corpus inventory and production-session replay. The binary
 # hard-disables Keychain and never loads operator settings/.env. Machine reports
 # are content-redacted; private mode-0600 Qube HTML carries review transcripts.
-CORPUS_ROOTS ?= $(HOME)/.codescribe/data_assets $(HOME)/.codescribe/transcriptions
+CORPUS_ROOTS ?= $(HOME)/.x9bus/data_assets $(HOME)/.x9bus/transcriptions
 CORPUS_REFERENCE_POLICY ?= human
 CORPUS_PROFILES ?= apple-layer0,apple-layer1-inprocess
 CORPUS_RUNS ?= 1
 CORPUS_MAX_RECORDINGS ?= 1
-CORPUS_APPLE_BRIDGE ?= /Applications/X9Bus.app/Contents/MacOS/codescribe-stt-bridge
+CORPUS_APPLE_BRIDGE ?= /Applications/x9bus.app/Contents/MacOS/codescribe-stt-bridge
 CORPUS_RUN_ID ?= $(shell date +%Y%m%d-%H%M%S)
 CORPUS_OUT ?= $(HOME)/.vibecrafted/artifacts/vetcoders/codescribe/$(shell date +%Y_%m%d)/reports/corpus-$(CORPUS_RUN_ID)
 
@@ -149,7 +149,7 @@ release-codescribe-embedded: dist-preflight ensure-models
 # Full verified pipeline: cargo (ffi dylib) → uniffi-bindgen → xcodegen → xcodebuild.
 # `app-bindings` stops after xcodegen (no Xcode needed) for fast Rust-side iteration.
 app:
-	@echo "Building X9Bus.app (SwiftUI, PROFILE=$(PROFILE))..."
+	@echo "Building x9bus.app (SwiftUI, PROFILE=$(PROFILE))..."
 	@CODESCRIBE_APP_NAME="$(CODESCRIBE_APP_NAME)" \
 	 CODESCRIBE_EXECUTABLE_NAME="$(CODESCRIBE_EXECUTABLE_NAME)" \
 	 CODESCRIBE_DISPLAY_NAME="$(CODESCRIBE_DISPLAY_NAME)" \
@@ -170,24 +170,13 @@ app-bindings:
 	 CODESCRIBE_APP_ICON_NAME="$(CODESCRIBE_APP_ICON_NAME)" \
 	 SKIP_XCODEBUILD=1 ./scripts/build-app.sh $(PROFILE)
 
-# Explicit build lane for the old application identity and icon.
-app-codescribe:
-	@$(MAKE) --no-print-directory app \
-	 CODESCRIBE_APP_NAME=Codescribe \
-	 CODESCRIBE_EXECUTABLE_NAME=Codescribe \
-	 CODESCRIBE_DISPLAY_NAME=Codescribe \
-	 CODESCRIBE_BUNDLE_ID=com.vetcoders.codescribe \
-	 CODESCRIBE_APP_MARKETING_VERSION=0.18.0 \
-	 CODESCRIBE_APP_BUILD_VERSION=0.18.0 \
-	 CODESCRIBE_APP_ICON_NAME=AppIcon
-
 release: release-codescribe
 
 CARGO_INSTALL_ROOT ?= $(if $(CARGO_HOME),$(CARGO_HOME),$(HOME)/.cargo)
 CARGO_BIN ?= $(CARGO_INSTALL_ROOT)/bin
 
 install:
-	@echo "Installing codescribe CLI (Silero embedded; Whisper from cache)..."
+	@echo "Installing the x9bus CLI (Silero embedded; Whisper from cache)..."
 	@echo "Local install uses the development license verifier — same contract as install-app."
 	@echo "MiniLM is not fetched: no runtime path loads it. Need it for e2e_round_trip or"
 	@echo "lexicon_gate_calibration? Run 'make download-embedder' once."
@@ -196,32 +185,32 @@ install:
 	@if [ "$$(uname -s)" = "Darwin" ]; then \
 		bash ./scripts/codesign-binaries.sh "$(CARGO_BIN)"; \
 	fi
-	@mkdir -p ~/.codescribe
+	@mkdir -p ~/.x9bus
 	@$(MAKE) hooks
 	@./scripts/install-finder-quick-action.sh
-	@echo "Installed: codescribe CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
+	@echo "Installed: x9bus CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
 	@echo "Note: Whisper is not embedded — download via Settings → Dictation or make download-model"
 
 install-no-embed:
-	@echo "Installing codescribe CLI (DEV/RECOVERY: no optional embeds; runtime paths only)..."
+	@echo "Installing the x9bus CLI (DEV/RECOVERY: no optional embeds; runtime paths only)..."
 	@env -u CODESCRIBE_LICENSE_PUBLIC_KEY_HEX \
 	 CODESCRIBE_NO_EMBED=1 CODESCRIBE_LOCAL_INSTALL=1 cargo install --locked --path . --force
 	@if [ "$$(uname -s)" = "Darwin" ]; then \
 		bash ./scripts/codesign-binaries.sh "$(CARGO_BIN)"; \
 	fi
-	@mkdir -p ~/.codescribe
+	@mkdir -p ~/.x9bus
 	@$(MAKE) hooks
 	@./scripts/install-finder-quick-action.sh
-	@echo "Installed: codescribe CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
+	@echo "Installed: x9bus CLI $$(grep '^version' $(VERSION_FILE) | head -1 | sed 's/.*\"\(.*\)\"/v\1/')"
 	@echo "Note: Set CODESCRIBE_MODEL_PATH at runtime if Whisper is needed"
 
 config:
-	@mkdir -p ~/.codescribe
-	@if [ ! -f ~/.codescribe/.env ]; then \
-		cp .env.example ~/.codescribe/.env 2>/dev/null || echo "# Codescribe Config" > ~/.codescribe/.env; \
-		echo "Created ~/.codescribe/.env"; \
+	@mkdir -p ~/.x9bus
+	@if [ ! -f ~/.x9bus/.env ]; then \
+		cp .env.example ~/.x9bus/.env 2>/dev/null || echo "# x9bus Config" > ~/.x9bus/.env; \
+		echo "Created ~/.x9bus/.env"; \
 	fi
-	@$(EDITOR) ~/.codescribe/.env
+	@$(EDITOR) ~/.x9bus/.env
 
 
 # Colon form `make site:dev` is not a target — Make treats `:` as a rule
@@ -266,7 +255,7 @@ install-app: install-voice-lab
 	@BIT=$$(./scripts/developer-surface-gate.sh); \
 	if [ "$$BIT" != "1" ]; then \
 		echo "Developer surface stayed off — private Voice Lab access or public keys did not resolve."; \
-		echo "  need: ~/.codescribe/config/dev/keys/{sparkle-public.b64,license-public.hex}"; \
+		echo "  need: ~/.x9bus/config/dev/keys/{sparkle-public.b64,license-public.hex}"; \
 		echo "  or:   ~/.vibecrafted/secrets/codescribe/{sparkle-public.b64,license-public.hex}"; \
 		exit 1; \
 	fi; \
@@ -310,7 +299,7 @@ install-app: install-voice-lab
 		echo "Build $$version zainstalowany"; \
 		if [ "$(INSTALL_ANNOUNCE)" = "1" ]; then "$(HOME)/.local/bin/x9say" "Build $$version zainstalowany" >/dev/null 2>&1 || true; fi; \
 	fi
-	@CODESCRIBE_INSTALL_LANE=1 "$(HOME)/.codescribe/bin/stt-probe" --post-install
+	@CODESCRIBE_INSTALL_LANE=1 "$(HOME)/.x9bus/bin/stt-probe" --post-install
 	@if [ "$(RESTART_AFTER_INSTALL)" = "1" ]; then \
 		$(RESTART_IF_IDLE) || echo "Restart not armed; run 'make restart-if-idle' at an idle moment."; \
 	else \
@@ -328,7 +317,7 @@ start:
 
 stop:
 	@./scripts/restart-if-idle --app "/Applications/$(CODESCRIBE_APP_NAME).app" --quit-only
-	@rm -f ~/.codescribe/codescribe.pid 2>/dev/null || true
+	@rm -f ~/.x9bus/codescribe.pid 2>/dev/null || true
 	@echo "Stopped"
 
 restart: stop
@@ -384,7 +373,7 @@ bump-major:
 #   class=static     no tests executed — format, lint, security scanning only
 #   class=hermetic   runs from a clean checkout: no operator dotenv, no private
 #                    corpus, no GUI, no API keys, no audio device, no Xcode
-#   class=operator   needs this host: ~/.codescribe/.env, real API keys, mic or
+#   class=operator   needs this host: ~/.x9bus/.env, real API keys, mic or
 #                    BlackHole, the private fixture corpus, Xcode, or a human
 #   ci=yes|no        whether a workflow in .github/workflows/ invokes THIS TARGET
 #                    BY NAME. Narrow on purpose, because it is the only claim a
@@ -401,7 +390,7 @@ bump-major:
 # class=operator denotes a platform/tool requirement; ci=yes means the workflow
 # supplies it. The localization gates need Xcode but run in the required job.
 #
-# gate: check class=static ci=no -- cargo fmt, prettier, clippy, semgrep, validate-envs, validate-gates, l10n-lint, l10n-bridge-census (with the L10N_BASE prose ratchet); executes ZERO tests
+# gate: check class=static ci=no -- cargo fmt, prettier, clippy, semgrep, validate-envs, validate-gates, l10n-lint, l10n-bridge-census (with the L10N_BASE prose ratchet), verify-naming; executes ZERO tests
 # gate: lint class=static ci=no -- cargo fmt --check + clippy on the workspace + verify-swift-format; no tests
 # gate: semgrep class=static ci=no -- semgrep scan --config auto --config .semgrep.yaml (semgrep.yml runs semgrep directly, not this target)
 # gate: verify class=hermetic ci=yes -- structural verifier, Bus-path/install guard, workspace tests and doctests under sandbox HOME with a Codescribe write leak check, separate ship-shaped artifact fence check, model-promotion regression, env registry, String Catalog lint tests, the build-app pipeline harness (scripts/tests/build-app-target-root-test.sh: production build-app.sh against stub cargo, Xcode, codesign and security in a disposable repo; no compiler, no keychain) and ledger harness; rust.yml runs it. The live throne rows (loct context/occurrences) require the Loctree CLI: where `loct` is not on PATH (GitHub-hosted runners) or CODESCRIBE_SKIP_LIVE_THRONE is set (the runner's PATH loct is a dev build without release semantics) they skip loudly and the pure AST/manifest rows keep their teeth; any host with a release loct on PATH runs the full surface.
@@ -409,8 +398,9 @@ bump-major:
 # gate: test-transcript-bus-path class=hermetic ci=no -- shell/Python path-precedence and install-guard fail-closed tests in an isolated HOME; never installs the app
 # gate: verify-canaries class=hermetic ci=no -- claim-vs-execution canaries that read repo files only (scripts/canaries.sh); each row is born from a named incident
 # gate: verify-swift-format class=static ci=no -- swift-format lint --strict over macos/Codescribe + macos/CodescribeTests; skips the generated UniFFI binding; no Swift tests (that is test-swift)
-# gate: verify-l10n-catalog class=static ci=yes -- scripts/l10n-lint.py over the String Catalogs: stale keys, argument number and type parity with the English source, plural completeness per language against the CLDR rules in scripts/data/cldr, full coverage of every language either catalog carries (--allow-partial downgrades that to a report while a language is being built up), a refusal of any translation that reads exactly as its English source unless the key is named in scripts/data/l10n-identical-allowed.txt or carries no letter at all (the one way an untranslated string used to pass coverage), the product spelling in every string, InfoPlist.xcstrings vs project.yml; reads the JSON only and says nothing about whether the catalog matches the Swift sources (that is verify-l10n-sync); rust.yml and l10n.yml invoke this target, the latter on every branch
+# gate: verify-l10n-catalog class=static ci=yes -- scripts/l10n-lint.py over the String Catalogs: stale keys, argument number and type parity with the English source, plural completeness per language against the CLDR rules in scripts/data/cldr, full coverage of every language either catalog carries (--allow-partial downgrades that to a report while a language is being built up), a refusal of any translation that reads exactly as its English source unless the key is named in scripts/data/l10n-identical-allowed.txt or carries no letter at all (the one way an untranslated string used to pass coverage), the retired spelling CodeScribe in every string (the current product name is verify-naming's), InfoPlist.xcstrings vs project.yml; reads the JSON only and says nothing about whether the catalog matches the Swift sources (that is verify-l10n-sync); rust.yml and l10n.yml invoke this target, the latter on every branch
 # gate: verify-l10n-bridge class=static ci=yes -- scripts/l10n-bridge-census.py: every String crossing the UniFFI bridge is classified data|prose; an unclassified or vanished field fails. L10N_BASE (default origin/main, caller-selected merge base for a stack) ratchets new prose seams; either unreadable base file refuses. The ref travels as literal environment data, never shell code; rust.yml and l10n.yml invoke this target, the latter on every branch.
+# gate: verify-naming class=static ci=yes -- scripts/verify-naming.py: product-name spellings forbidden by docs/NAMING.md in every tracked text file; no file may carry more of them than it carries at L10N_BASE (default origin/main), a file the base lacks may carry none, an unreadable base refuses; separately and without a base, the redirect domain x9b.io may not appear in app/, bridge/, core/, macos/, services/, build.rs or Cargo.toml; reads files and Git objects only; l10n.yml invokes this target on every pull request, queue entry and push, measuring a branch push against the branch's previous tip (NAMING_BASE) and leaving a branch's first push to its pull request run
 # gate: verify-l10n-sync class=operator ci=yes -- scripts/l10n-sync.sh --check: Localizable.xcstrings vs compiler extraction from a current Debug build; missing/outdated data exits 2; rust.yml builds fresh Swift-only extraction and invokes this target in required Clippy + Tests
 # gate: test-l10n-sync class=operator ci=yes -- real Swift compiler and xcstringstool in a temporary source tree: synchronized catalog passes, new/changed Swift copy fails, missing/outdated extraction fails, checks never write the catalog; rust.yml runs this in required Clippy + Tests
 # gate: verify-install-bus class=operator ci=yes -- scripts/install-bus.sh --compile-only: real Swift 6 compiler, warnings as errors, over the three Swift files `make install-bus` builds its installer from; stages and installs nothing; needs the Swift toolchain
@@ -418,7 +408,7 @@ bump-major:
 # gate: test-keychain-session class=hermetic ci=no -- ephemeral signing-keychain contract (scripts/tests/keychain-session-test.sh) against a FAKE security binary and a temp HOME; touches no real keychain
 # gate: verify-dmg class=operator ci=no -- fail-closed payload check against an already-built DMG; release.yml runs the same check via scripts/verify-dmg-payload.sh, not via this target
 # gate: test class=operator ci=no -- workspace tests with heavy cases ignored; no dotenv or forced opt-ins; opens Console
-# gate: test-quick class=operator ci=no -- workspace tests only, but still sources ~/.codescribe/.env and opens Console
+# gate: test-quick class=operator ci=no -- workspace tests only, but still sources ~/.x9bus/.env and opens Console
 # gate: test-all class=operator ci=no -- same workspace selection as test; heavy/API lanes require explicit targets
 # gate: test-e2e class=operator ci=no -- e2e tests in release profile; sources the operator dotenv
 # gate: test-e2e-real class=operator ci=no -- e2e against real LLM APIs; needs LLM_API_KEY and LLM_ASSISTIVE_API_KEY
@@ -532,6 +522,13 @@ override L10N_BASE := $(value L10N_BASE)
 export L10N_BASE
 verify-l10n-bridge:
 	@python3 scripts/l10n-bridge-census.py --base-env
+
+# The product is spelled `x9bus` (docs/NAMING.md). Spellings that predate the
+# rule are not listed anywhere: the gate compares each file with the same file
+# at L10N_BASE and refuses any file that got worse, so the count only falls.
+.PHONY: verify-naming
+verify-naming:
+	@python3 scripts/verify-naming.py --base-env
 
 test-l10n-sync:
 	@python3 -m unittest scripts/tests/test_l10n_sync.py
@@ -682,12 +679,12 @@ test-formatting:
 # ── Core engine (freezed+append / Apple live multi-utterance) ────────────────
 # Private fixtures live OUTSIDE the repo (real operator speech, deprivatized
 # twice — .gitignore keeps tests/assets/data_assets empty by design). Resolve
-# through the documented order: CODESCRIBE_DATA_ASSETS → ~/.codescribe/data_assets
+# through the documented order: CODESCRIBE_DATA_ASSETS → ~/.x9bus/data_assets
 # → the in-repo drop dir (tests/assets/data_assets/README.md). Hardcoding the
 # third tier is what left every ENGINE_* target dead on a populated host.
 DATA_ASSETS_DIR := $(shell ./scripts/lib/data-assets.sh dir)
 # Clip for STT engine e2e (mic-sim → transcription_session). Override:
-#   make test-engine-apple ENGINE_CLIP=~/.codescribe/data_assets/01_no-to-dobra.wav
+#   make test-engine-apple ENGINE_CLIP=~/.x9bus/data_assets/01_no-to-dobra.wav
 #   make test-engine-apple ENGINE_ALL_CLIPS=1
 ENGINE_CLIP ?= $(DATA_ASSETS_DIR)/02_kubernetes-wymaga-konfiguracji.wav
 ENGINE_ALL_CLIPS ?= 0
@@ -741,23 +738,23 @@ $(ENGINE_BRIDGE): core/stt/apple_stt/codescribe-stt-bridge.swift core/stt/apple_
 	@swiftc -O -target $(ENGINE_BRIDGE_TARGET) -o $(ENGINE_BRIDGE) core/stt/apple_stt/codescribe-stt-bridge.swift \
 		-Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist \
 		-Xlinker core/stt/apple_stt/bridge-Info.plist
-	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier com.vetcoders.codescribe.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null || \
-		{ codesign --force --sign - --identifier com.vetcoders.codescribe.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null; \
+	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier app.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null || \
+		{ codesign --force --sign - --identifier app.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE) 2>/dev/null; \
 		  echo "  (ad-hoc signed — TCC grant will NOT survive rebuilds)"; }
 	@# TCC attributes a privacy prompt to a BUNDLE, not to a loose executable: an
 	@# embedded __info_plist alone still aborts the process. Mirroring the binary
 	@# into a minimal .app gives it a bundle identity, so `make engine-auth` can
-	@# raise the dialog. Inside X9Bus.app the bridge inherits the app grant
+	@# raise the dialog. Inside x9bus.app the bridge inherits the app grant
 	@# and this wrapper is unused.
 	@mkdir -p $(ENGINE_BRIDGE_APP)/Contents/MacOS
 	@cp core/stt/apple_stt/bridge-Info.plist $(ENGINE_BRIDGE_APP)/Contents/Info.plist
 	@cp $(ENGINE_BRIDGE) $(ENGINE_BRIDGE_APP)/Contents/MacOS/codescribe-stt-bridge
-	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier com.vetcoders.codescribe.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || \
-		codesign --force --sign - --identifier com.vetcoders.codescribe.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || true
+	@codesign --force --sign "$(BRIDGE_SIGN_ID)" --identifier app.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || \
+		codesign --force --sign - --identifier app.vetcoders.x9bus.stt-bridge $(ENGINE_BRIDGE_APP) 2>/dev/null || true
 
 # One-time: raise the macOS Speech Recognition dialog for the standalone bridge.
 # Needed before `make test-engine-apple` or scripts/e2e-blackhole-dictation.sh
-# when the bridge runs outside X9Bus.app (inside the app it inherits the
+# when the bridge runs outside x9bus.app (inside the app it inherits the
 # app's grant).
 .PHONY: engine-auth
 engine-auth: $(ENGINE_BRIDGE)
@@ -788,7 +785,7 @@ engine-auth: $(ENGINE_BRIDGE)
 # The lane the CALLER asked for — and it is exactly what the recipe pins below
 # throw away. `make` cannot see a recipe-level `VAR=x cmd` assignment, but it
 # does see `VAR=x make …` / `make VAR=x`, so `origin` separates "the caller
-# pinned a lane" from "nobody asked". The operator's own `~/.codescribe/.env` is
+# pinned a lane" from "nobody asked". The operator's own `~/.x9bus/.env` is
 # is no longer an unpromoted injection path; the guard still rejects a caller
 # request that contradicts the recipe's explicit lane pin.
 ifneq ($(origin CODESCRIBE_ASR_MODE),undefined)
@@ -839,7 +836,7 @@ test-engine-parity: $(ENGINE_BRIDGE)
 # audio, so 1.000 on the Apple bar would mean reproducing Apple's ERRORS.
 #
 # Accuracy-vs-human is printed for both lanes and gates neither: its reference is
-# a private fixture (`~/.codescribe/data_assets`), so a bar on it would evaporate
+# a private fixture (`~/.x9bus/data_assets`), so a bar on it would evaporate
 # on any tree without the operator's corpus. Which number gates a merge stays an
 # operator decision — see
 # .vibecrafted/plans/w12-layered-live-closure/reports/default-flip-memo-layered.md
@@ -1158,14 +1155,16 @@ check:
 	@python3 scripts/l10n-lint.py
 	@echo "=== Localization bridge census ==="
 	@python3 scripts/l10n-bridge-census.py --base-env
+	@echo "=== Product naming ==="
+	@python3 scripts/verify-naming.py --base-env
 	@echo ""
-	@echo "check: static gate passed — format, lint, security, env registry, gate ledger, localization catalogs, bridge census."
+	@echo "check: static gate passed — format, lint, security, env registry, gate ledger, localization catalogs, bridge census, product naming."
 	@echo "check: NO tests were executed. Run 'make verify' for the test gate."
 
 # The hermetic gate — and the one CI runs, by name (.github/workflows/rust.yml).
 #
 # Hermetic means: nothing here reaches for this host. It does NOT source
-# ~/.codescribe/.env the way every `make test*` target does via ENV_LOAD, it
+# ~/.x9bus/.env the way every `make test*` target does via ENV_LOAD, it
 # opens no Console window, it needs no API key, no audio device, no Xcode and no
 # private fixture corpus. That is the whole reason it can be both the agent's
 # gate and CI's job: one command, one definition site, no drift between them.
@@ -1253,7 +1252,7 @@ verify:
 		scripts/tests/test_bus_channel_handover.py \
 		scripts/tests/test_bus_agent_archive.py \
 		scripts/tests/test_agent_reply_publisher.py \
-		scripts/tests/test_cs_say_entry.py \
+		scripts/tests/test_x9say_entry.py \
 		scripts/tests/test_bus_mcp.py \
 		scripts/tests/test_bus_mcp_agent.py \
 		scripts/tests/test_bus_mcp_runtime.py \
@@ -1392,7 +1391,7 @@ help:
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'install' 'Install CLI slim (Whisper via cache/Settings; MiniLM not fetched)'
 	@printf '%s\n' '  make install-no-embed DEV/RECOVERY: no optional embeds (runtime paths only)'
 	@printf '%s\n' '  make release-codescribe-embedded Fat dylib with Whisper baked in (not daily)'
-	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'config' 'Edit ~/.codescribe/.env'
+	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'config' 'Edit ~/.x9bus/.env'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'install-app' 'Local-release install to /Applications'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'install-voice-lab' 'Install the private developer console when this machine can reach it'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'install-lab' 'Voice Lab alone from the voice-lab checkout'"'"'s main, no app build'
@@ -1436,6 +1435,7 @@ help:
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'hooks' 'Install pre-commit + pre-push + commit-msg hooks'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-l10n-catalog' 'String Catalog lint (part of check): stale keys, arguments, plurals, coverage, no translation left in English'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-l10n-bridge' 'Bridge census (part of check): every String crossing UniFFI is classified data|prose, and the prose list may not grow past L10N_BASE (default origin/main)'
+	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-naming' 'Product naming (part of check): no file may gain a spelling docs/NAMING.md forbids, measured against L10N_BASE'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-l10n-sync' 'String Catalog vs current Debug compiler extraction; required in CI'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'verify-install-bus' 'Helper installer source compiles without the app target; required in CI'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-l10n-sync' 'Real-compiler positive/negative controls for the localization gate'
@@ -1446,7 +1446,7 @@ help:
 	@printf '  $(HELP_C_YELLOW)%s$(HELP_C_RESET)\n' 'QUALITY — BENCH INSTRUMENTS (this host only, never a merge gate)'
 	@printf '%s\n' '  Full classification: make -s gate-ledger'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test' 'Workspace tests; heavy cases ignored, no forced opt-ins'
-	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-quick' 'Workspace tests, no real API (sources ~/.codescribe/.env)'
+	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-quick' 'Workspace tests, no real API (sources ~/.x9bus/.env)'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-swift' 'SwiftUI suite + phrase-restart lockstep (needs Xcode + ffi dylib)'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'smoke-macos27' 'Host smoke after an OS/Xcode bump (SMOKE_ARGS=--with-inference)'
 	@printf '    $(HELP_C_GREEN)%-18s$(HELP_C_RESET) %s\n' 'test-e2e' 'Run E2E tests (mock)'

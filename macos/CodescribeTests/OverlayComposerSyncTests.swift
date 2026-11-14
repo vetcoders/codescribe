@@ -37,7 +37,11 @@ final class OverlayComposerSyncTests: XCTestCase {
       rootView:
         composer
         .padding(12).background(palette.desktopBackground.color)
-        .environment(\.colorScheme, .dark))
+        .environment(\.colorScheme, .dark)
+        // Production hosts the composer under the window's focus policy; this
+        // fixture is an idle background window, so no keyboard outline is ink.
+        .csFocusPolicy()
+        .environment(\.appearsActive, false))
     host.sizingOptions = []
     let height: CGFloat = compact ? 120 : 160
     host.frame = NSRect(x: 0, y: 0, width: width, height: height)

@@ -63,7 +63,7 @@ fn note_credential_acquisition(operation: &'static str) {
 }
 
 /// Keychain service identity for every Codescribe generic-password item.
-const SERVICE: &str = "com.vetcoders.codescribe";
+const SERVICE: &str = "app.vetcoders.x9bus";
 
 /// Credential namespace sealed before the first engine credential lookup.
 pub fn credential_service() -> &'static str {
@@ -72,7 +72,7 @@ pub fn credential_service() -> &'static str {
         .unwrap_or(SERVICE)
 }
 /// Account name of the single bundled secret item (all API keys together).
-const BUNDLE_ACCOUNT: &str = "codescribe_keychain_bundle_v1";
+const BUNDLE_ACCOUNT: &str = "x9bus_keychain_bundle_v1";
 
 /// Static secret accounts: one per pinned vendor, plus STT and GitHub.
 ///
@@ -541,7 +541,7 @@ fn keychain_disabled_by_signals(disable_keychain: bool, data_dir_set: bool, ci_s
 ///
 /// This is the harness shape every other signal in `is_test_env` misses, and missing it is
 /// not free. `make test-swift` hosts the tests inside the app itself, so the executable is
-/// `X9Bus.app/Contents/MacOS/X9Bus` (not `target/**/deps/*`) and libtest never
+/// `x9bus.app/Contents/MacOS/x9bus` (not `target/**/deps/*`) and libtest never
 /// runs, so `RUST_TEST_THREADS` is unset. The core therefore classified a test run as
 /// production and issued real Keychain calls from a binary whose ad-hoc signature changes on
 /// every rebuild, so macOS re-evaluated the item ACL instead of reusing a cached decision.
@@ -891,7 +891,7 @@ mod tests {
             );
         }
         for shipped in [
-            "/Applications/X9Bus.app/Contents/MacOS/X9Bus",
+            "/Applications/x9bus.app/Contents/MacOS/x9bus",
             "/repo/target/debug/codescribe",
             "/usr/local/bin/codescribe",
             "/repo/deps/codescribe",

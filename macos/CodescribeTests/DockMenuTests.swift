@@ -31,25 +31,10 @@ final class DockMenuTests: XCTestCase {
     XCTAssertTrue(menu.items.allSatisfy(\.isEnabled))
   }
 
-  func testBundleIdentitySelectsProductBrandAndLocalizedSettingsLabels() {
-    let x9busBundleID = "com.vetcoders.x9bus"
-    let codescribeBundleID = "com.vetcoders.codescribe"
-    XCTAssertEqual(AppBranding.productName(bundleIdentifier: x9busBundleID), "X9Bus")
-    XCTAssertEqual(AppBranding.productName(bundleIdentifier: codescribeBundleID), "Codescribe")
-    XCTAssertEqual(AppBranding.wordmark(bundleIdentifier: x9busBundleID), "X9Bus")
-    XCTAssertEqual(AppBranding.wordmark(bundleIdentifier: codescribeBundleID), "codescribe")
-    XCTAssertEqual(
-      AgentWindowChrome.title(bundleIdentifier: x9busBundleID), String(localized: "X9Bus Agent"))
-    XCTAssertEqual(
-      AgentWindowChrome.title(bundleIdentifier: codescribeBundleID), String(localized: "Agent"))
-    XCTAssertEqual(
-      AppBranding.localized(
-        bundleIdentifier: x9busBundleID, x9bus: "X9Bus Settings…", codescribe: "Settings…"),
-      String(localized: "X9Bus Settings…"))
-    XCTAssertEqual(
-      AppBranding.localized(
-        bundleIdentifier: codescribeBundleID, x9bus: "X9Bus Settings…", codescribe: "Settings…"),
-      String(localized: "Settings…"))
+  func testTheAppCarriesTheSingleX9busBrand() {
+    XCTAssertEqual(AppBranding.productName, "x9bus")
+    XCTAssertEqual(AgentWindowChrome.title(), String(localized: "x9bus Agent"))
+    XCTAssertEqual(DockMenuEntry.settings.title, String(localized: "x9bus Settings…"))
   }
 
   func testDictationEntryFollowsRecordingState() {

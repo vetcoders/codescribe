@@ -1030,7 +1030,7 @@ impl Config {
     /// Order matters throughout: legacy `.env` keys are migrated, then one-time
     /// imports into `settings.json` run, then non-promoted `.env` values are
     /// injected into the process env — promoted keys are deliberately skipped so
-    /// a stale `~/.codescribe/.env` cannot shadow a choice made in the UI.
+    /// a stale `~/.x9bus/.env` cannot shadow a choice made in the UI.
     /// Only after that are defaults, settings, and finally explicit env applied.
     fn load_with_keychain_population(populate_keychain: bool) -> Self {
         Self::capture_config_and_settings(populate_keychain).0
@@ -2380,7 +2380,7 @@ impl Config {
         super::repair::record(super::repair::inspect_env(&Self::env_path()));
     }
 
-    /// Get the configuration directory path (`$HOME/.codescribe`).
+    /// Get the configuration directory path (`$HOME/.x9bus`).
     ///
     /// Can be overridden with `CODESCRIBE_DATA_DIR` environment variable.
     pub fn config_dir() -> PathBuf {
@@ -2395,19 +2395,19 @@ impl Config {
             return maybe_canonicalize(PathBuf::from(shellexpand::tilde(&custom).into_owned()));
         }
 
-        // Test builds never default to the account's real `$HOME/.codescribe`:
+        // Test builds never default to the account's real `$HOME/.x9bus`:
         // a per-process temporary root is the default so tests cannot observe
         // the host's real configuration.
         #[cfg(any(test, feature = "test-isolation"))]
         {
             crate::test_isolation::test_process_config_root()
         }
-        // Default to $HOME/.codescribe (lowercase - Unix convention)
+        // Default to $HOME/.x9bus (lowercase - Unix convention)
         #[cfg(not(any(test, feature = "test-isolation")))]
         {
             BaseDirs::new()
-                .map(|dirs| dirs.home_dir().join(".codescribe"))
-                .unwrap_or_else(|| PathBuf::from(".codescribe"))
+                .map(|dirs| dirs.home_dir().join(".x9bus"))
+                .unwrap_or_else(|| PathBuf::from(".x9bus"))
         }
     }
 

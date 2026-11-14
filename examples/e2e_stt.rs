@@ -20,9 +20,9 @@ use std::path::PathBuf;
 async fn main() -> Result<()> {
     tracing_subscriber::fmt::init();
 
-    // Model path: ~/.codescribe/models/ (unified standard)
+    // Model path: ~/.x9bus/models/ (unified standard)
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let model_path = PathBuf::from(&home).join(".codescribe/models/whisper-large-v3-turbo");
+    let model_path = PathBuf::from(&home).join(".x9bus/models/whisper-large-v3-turbo");
     // Supply your own sample files via env vars (or edit the placeholder paths below).
     let audio_medium = PathBuf::from(
         std::env::var("CODESCRIBE_E2E_AUDIO_MEDIUM")

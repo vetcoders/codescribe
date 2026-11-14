@@ -55,42 +55,40 @@ targets:
         # "nightly" for every non-release profile (scripts/build-app.sh); the
         # release DMG stays "stable" (verify-dmg-payload.sh).
         CSBuildChannel: $(CS_BUILD_CHANNEL)
-        # Sparkle 2 update channel. Feed lives in site/public, served from
-        # codescribe.vetcoders.io (Caddy on the ops VPS — the GitHub Pages
-        # path was never live and 404'd in every shipped bundle); enclosures
-        # point at GitHub Releases DMGs. The EdDSA public key is injected at
+        # Sparkle 2 update channel. x9bus has its own feed and never polls
+        # Codescribe's. The x9bus.app host is not live yet; until it serves a
+        # signed feed the updater finds nothing (scripts/canaries.sh reports it). The EdDSA public key is injected at
         # build time (scripts/build-app.sh reads SPARKLE_ED_PUBLIC_KEY from
         # the environment) — the private key never enters the repo. An empty
         # key means Sparkle logs an error and rejects every update instead of
         # accepting unsigned feeds (fail-closed).
-        SUFeedURL: https://codescribe.vetcoders.io/appcast.xml
+        SUFeedURL: https://x9bus.app/appcast.xml
         SUPublicEDKey: $(SPARKLE_ED_PUBLIC_KEY)
         # 1 only on keyed `make install-app`. Production DMG must stay 0.
         CSDeveloperSurface: $(CS_DEVELOPER_SURFACE)
         SUEnableAutomaticChecks: true
         CFBundleURLTypes:
-          - CFBundleURLName: com.vetcoders.codescribe.lab
-            CFBundleURLSchemes: [codescribe]
+          - CFBundleURLName: app.vetcoders.x9bus.lab
+            CFBundleURLSchemes: [x9bus]
         LSUIElement: true
         # LSMultipleInstancesProhibited is NOT set here: this target is also the
         # CodescribeTests TEST_HOST, and a flagged host with the installed app's
         # bundle id cannot launch while that app runs. Install/release lanes
         # stamp it (scripts/lib/stamp-single-instance.sh, before codesign).
-        NSMicrophoneUsageDescription: "X9Bus transcribes your speech locally with on-device Whisper."
-        NSSpeechRecognitionUsageDescription: "X9Bus uses on-device speech recognition (including Polish) to turn your dictation into text without sending audio to the cloud."
-        NSAppleEventsUsageDescription: "X9Bus uses Apple Events to deliver transcribed text and lower Spotify's volume during recording, then restore it."
-        NSScreenCaptureUsageDescription: "X9Bus captures the screen when you ask the assistant to look at what is currently on screen."
+        NSMicrophoneUsageDescription: "x9bus transcribes your speech locally with on-device Whisper."
+        NSSpeechRecognitionUsageDescription: "x9bus uses on-device speech recognition (including Polish) to turn your dictation into text without sending audio to the cloud."
+        NSAppleEventsUsageDescription: "x9bus uses Apple Events to deliver transcribed text and lower Spotify's volume during recording, then restore it."
+        NSScreenCaptureUsageDescription: "x9bus captures the screen when you ask the assistant to look at what is currently on screen."
     settings:
       base:
-        CODESCRIBE_APP_NAME: X9Bus
+        CODESCRIBE_APP_NAME: x9bus
         CODESCRIBE_EXECUTABLE_NAME: $(CODESCRIBE_APP_NAME)
-        CODESCRIBE_DISPLAY_NAME: X9Bus
-        CODESCRIBE_BUNDLE_ID: com.vetcoders.x9bus
+        CODESCRIBE_DISPLAY_NAME: x9bus
+        CODESCRIBE_BUNDLE_ID: app.vetcoders.x9bus
         CODESCRIBE_APP_ICON_NAME: X9busAppIcon
         PRODUCT_NAME: $(CODESCRIBE_APP_NAME)
         EXECUTABLE_NAME: $(CODESCRIBE_EXECUTABLE_NAME)
         PRODUCT_MODULE_NAME: Codescribe
-        # X9Bus uses a separate icon set; app-codescribe selects AppIcon.
         ASSETCATALOG_COMPILER_APPICON_NAME: $(CODESCRIBE_APP_ICON_NAME)
         # Build-provenance defaults for bare `xcodebuild` / Xcode runs; the
         # verified pipeline (scripts/build-app.sh) overrides all four.
@@ -156,8 +154,8 @@ targets:
       - target: Codescribe
     settings:
       base:
-        CODESCRIBE_APP_NAME: X9Bus
-        CODESCRIBE_EXECUTABLE_NAME: X9Bus
+        CODESCRIBE_APP_NAME: x9bus
+        CODESCRIBE_EXECUTABLE_NAME: x9bus
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/$(CODESCRIBE_APP_NAME).app/Contents/MacOS/$(CODESCRIBE_EXECUTABLE_NAME)
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: 6.0

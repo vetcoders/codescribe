@@ -43,7 +43,7 @@ Forever stops age expiration. No transcription mode or quality setting changes.
 
 ```
 Recorder full native PCM
-  ~/.codescribe/takes/codescribe_recording_<epoch_ms>.wav
+  ~/.x9bus/takes/codescribe_recording_<epoch_ms>.wav
       └─ controller retention, independent of transcript success
            ├─ sessions/<session_id>.wav (hardlink; pinned copy if links fail)
            ├─ last_session.wav (relative symlink to latest spoken session)

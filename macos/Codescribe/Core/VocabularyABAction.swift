@@ -6,7 +6,7 @@ enum VocabularyABRequest {
   static func sample(from url: URL, labEnabled: Bool) -> UInt32? {
     guard labEnabled,
       let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
-      parts.scheme == "codescribe", parts.host == "lab", parts.path == "/vocabulary-ab",
+      parts.scheme == "x9bus", parts.host == "lab", parts.path == "/vocabulary-ab",
       parts.user == nil, parts.password == nil, parts.port == nil, parts.fragment == nil
     else { return nil }
     let items = parts.queryItems ?? []
@@ -32,7 +32,7 @@ final class VocabularyABAction {
       // Errors contain no child diagnostics or dictation text.
       do { _ = try runVocabularyAb(sample: sample) }
       catch {
-        Logger(subsystem: "com.vetcoders.codescribe", category: "vocabulary-ab")
+        Logger(subsystem: "app.vetcoders.x9bus", category: "vocabulary-ab")
           .error("Vocabulary A/B unavailable or incomplete")
       }
     }.value

@@ -62,8 +62,8 @@ readonly MARKER_MINILM='paraphrase-multilingual-MiniLM'
 readonly MARKER_SILERO='silero'
 
 DMG=""
-APP_NAME="${CODESCRIBE_APP_NAME:-X9Bus}"
-BUNDLE_ID="${CODESCRIBE_BUNDLE_ID:-com.vetcoders.x9bus}"
+APP_NAME="${CODESCRIBE_APP_NAME:-x9bus}"
+BUNDLE_ID="${CODESCRIBE_BUNDLE_ID:-app.vetcoders.x9bus}"
 VARIANT=""
 VERSION=""
 EXPECTED_CHANNEL="stable"
@@ -78,7 +78,7 @@ usage() {
   cat <<EOF
 Usage: $0 <dmg> --variant slim|full --version X.Y.Z [--skip-notary] [--unsigned]
 
-Fail-closed payload gate for X9Bus release DMGs.
+Fail-closed payload gate for x9bus release DMGs.
 
   <dmg>               Path to a release DMG; the payload must contain $APP_NAME.app
   --variant slim|full slim = Silero embedded; full = +Whisper embedded
@@ -212,7 +212,7 @@ if [[ "$DMG" != /* ]]; then
 fi
 
 echo "═══════════════════════════════════════════════════════════"
-echo "  X9Bus DMG payload gate (fail-closed)"
+echo "  x9bus DMG payload gate (fail-closed)"
 echo "═══════════════════════════════════════════════════════════"
 echo "  DMG:     $DMG"
 echo "  Variant: $VARIANT"
@@ -447,7 +447,7 @@ if manifest.get("schema") != "codescribe.agent-bridge.bundle.v1":
     raise SystemExit("wrong manifest schema")
 if not str(manifest.get("bundle_version") or "").strip():
     raise SystemExit("empty bundle version")
-# X9Bus installs its bus skill only as `x9bus`; `codescribe` belongs to Codescribe.app.
+# x9bus installs its bus skill only as `x9bus`; `codescribe` belongs to Codescribe.app.
 if manifest.get("skill") != "skills/x9bus":
     raise SystemExit(f"wrong bundled skill root: {manifest.get('skill')!r}")
 entries = manifest.get("files")
@@ -484,8 +484,6 @@ required = {
     "bin/codescribe",
     "bin/x9bus",
     "bin/x9say",
-    "bin/cs-bus",
-    "bin/cs-say",
     "skills/x9bus/SKILL.md",
     "skills/x9bus/README.md",
     "skills/x9bus/FLOW.md",

@@ -5,7 +5,7 @@
 //! The named loader (`w13_golden_fixture_manifest_loads`) is hermetic: it
 //! asserts the committed manifest shape and never requires private audio.
 //! When the operator corpus is present (`CODESCRIBE_DATA_ASSETS` or
-//! `~/.codescribe/data_assets`), a second test measures digital-zero regions
+//! `~/.x9bus/data_assets`), a second test measures digital-zero regions
 //! and the `extract_speech` timebase warp. Transcript text is never logged.
 
 use serde::Deserialize;
@@ -108,7 +108,7 @@ fn data_assets_dir() -> PathBuf {
         return PathBuf::from(dir);
     }
     if let Ok(home) = std::env::var("HOME") {
-        let local = PathBuf::from(home).join(".codescribe/data_assets");
+        let local = PathBuf::from(home).join(".x9bus/data_assets");
         if local.is_dir() {
             return local;
         }

@@ -31,7 +31,7 @@ pub struct DaemonArgs {
     #[arg(long)]
     input: Option<PathBuf>,
 
-    /// Output directory (default: ~/.codescribe/reports/quality_<timestamp>)
+    /// Output directory (default: ~/.x9bus/reports/quality_<timestamp>)
     #[arg(long)]
     out: Option<PathBuf>,
 
@@ -75,7 +75,7 @@ pub struct DaemonArgs {
     #[arg(long)]
     baseline: Option<PathBuf>,
 
-    /// History file path (default: ~/.codescribe/reports/quality_history.jsonl)
+    /// History file path (default: ~/.x9bus/reports/quality_history.jsonl)
     #[arg(long)]
     history: Option<PathBuf>,
 
@@ -186,7 +186,7 @@ async fn run_single(args: &DaemonArgs) -> Result<()> {
 /// Assemble the report + loop configuration from CLI args and run one pass.
 ///
 /// Every unset path falls back under `Config::config_dir()`, so a bare invocation
-/// works against the standard `~/.codescribe` layout. `local_transcription` is a
+/// works against the standard `~/.x9bus` layout. `local_transcription` is a
 /// parameter rather than a flag because the daemon pins it independently of args.
 async fn run_single_with_transcription(
     args: &DaemonArgs,

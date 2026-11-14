@@ -11,14 +11,14 @@ import Sparkle
 // "Check for Updates…" item routes through `checkForUpdates()`.
 //
 // Feed + key contract (see macos/project.yml):
-//   SUFeedURL      → https://codescribe.vetcoders.io/appcast.xml
+//   SUFeedURL      → https://x9bus.app/appcast.xml
 //   SUPublicEDKey  → injected at build time via SPARKLE_ED_PUBLIC_KEY; an empty
 //                    key makes Sparkle reject every update (fail-closed), never
 //                    accept an unsigned one.
 @MainActor
 final class UpdaterService: ObservableObject {
   private static let log = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+    subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
     category: "updater"
   )
 

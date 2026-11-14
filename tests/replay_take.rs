@@ -12,7 +12,7 @@
 //! ```bash
 //! CODESCRIBE_REPLAY_WAV=/path/to/take.wav \
 //! CODESCRIBE_ASR_MODE=apple_only \
-//! CODESCRIBE_APPLE_STT_BRIDGE=/Applications/X9Bus.app/Contents/MacOS/codescribe-stt-bridge \
+//! CODESCRIBE_APPLE_STT_BRIDGE=/Applications/x9bus.app/Contents/MacOS/codescribe-stt-bridge \
 //! CODESCRIBE_BRIDGE_DISCLAIM=1 \
 //! cargo test --test replay_take -- --ignored --nocapture
 //! ```
@@ -23,7 +23,7 @@
 //!   fails, and the session mills the whole take against a dead engine before
 //!   admitting it at stop time.
 //! - Take audio survives in `$CODESCRIBE_DATA_DIR/takes/codescribe_recording_<epoch_ms>.wav`
-//!   (the audio spill; default `$HOME/.codescribe/takes`).
+//!   (the audio spill; default `$HOME/.x9bus/takes`).
 //!
 //! W13-0: when the replay emits `UtteranceFinal.segments`, this harness prints
 //! a word-span histogram (duration / overlap / restart). That is the only
@@ -45,7 +45,7 @@ async fn replay_operator_take() {
 
     if std::env::var_os("CODESCRIBE_APPLE_STT_BRIDGE").is_none() {
         let installed =
-            std::path::Path::new("/Applications/X9Bus.app/Contents/MacOS/codescribe-stt-bridge");
+            std::path::Path::new("/Applications/x9bus.app/Contents/MacOS/codescribe-stt-bridge");
         if installed.is_file() {
             unsafe {
                 std::env::set_var("CODESCRIBE_APPLE_STT_BRIDGE", installed);
@@ -56,7 +56,7 @@ async fn replay_operator_take() {
     let operator_home = std::env::var("HOME")
         .ok()
         .map(std::path::PathBuf::from)
-        .filter(|h| h.join(".codescribe/data_assets").is_dir())
+        .filter(|h| h.join(".x9bus/data_assets").is_dir())
         .or_else(|| {
             std::env::var("CARGO_HOME").ok().and_then(|c| {
                 std::path::PathBuf::from(c)
@@ -66,14 +66,14 @@ async fn replay_operator_take() {
         })
         .expect("operator home");
     if std::env::var_os("CODESCRIBE_MODELS_DIR").is_none() {
-        let models = operator_home.join(".codescribe/models");
+        let models = operator_home.join(".x9bus/models");
         if models.is_dir() {
             unsafe { std::env::set_var("CODESCRIBE_MODELS_DIR", models) };
         }
     }
     let wav = std::env::var("CODESCRIBE_REPLAY_WAV").unwrap_or_else(|_| {
         operator_home
-            .join(".codescribe/data_assets/01_no-to-dobra.wav")
+            .join(".x9bus/data_assets/01_no-to-dobra.wav")
             .to_string_lossy()
             .into_owned()
     });

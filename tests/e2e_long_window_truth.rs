@@ -17,7 +17,7 @@
 //!
 //! Fixture resolution order (documented):
 //!   1. $CODESCRIBE_LONG_WAV (explicit path)
-//!   2. ~/.codescribe/data_assets/stt/threeway_test_full_149s.wav
+//!   2. ~/.x9bus/data_assets/stt/threeway_test_full_149s.wav
 //!
 //! Missing fixture or model → skip with instructions, never a false green.
 
@@ -42,7 +42,7 @@ fn resolve_fixture() -> Option<PathBuf> {
     }
     let home = std::env::var("HOME").ok()?;
     let candidate = PathBuf::from(home)
-        .join(".codescribe/data_assets/stt")
+        .join(".x9bus/data_assets/stt")
         .join(FIXTURE_NAME);
     candidate.is_file().then_some(candidate)
 }
@@ -92,7 +92,7 @@ fn full_file_transcript() -> Option<String> {
     };
     let Some(fixture) = resolve_fixture() else {
         eprintln!(
-            "Skipping e2e_long_window_truth: fixture {FIXTURE_NAME} not found.\n  set CODESCRIBE_LONG_WAV=<path> or place it under ~/.codescribe/data_assets/stt/"
+            "Skipping e2e_long_window_truth: fixture {FIXTURE_NAME} not found.\n  set CODESCRIBE_LONG_WAV=<path> or place it under ~/.x9bus/data_assets/stt/"
         );
         return None;
     };

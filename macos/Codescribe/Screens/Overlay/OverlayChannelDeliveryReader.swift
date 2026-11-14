@@ -12,7 +12,7 @@ actor OverlayChannelDeliveryReader {
   static let tailWindow: UInt64 = 64 << 20
   private static let chunkSize = 262_144
   private static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+    subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
     category: "overlay-delivery-reader")
 
   /// Native observation and I/O share this exact root, including isolated readers.
@@ -175,7 +175,7 @@ actor OverlayChannelDeliveryReader {
     {
       return URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
     }
-    return home.appendingPathComponent(".codescribe/agent-bridge", isDirectory: true)
+    return home.appendingPathComponent(".x9bus/agent-bridge", isDirectory: true)
   }
 
   func read() throws -> [OverlayChannelDelivery] { try readSnapshot().deliveries }

@@ -118,8 +118,8 @@ enum MenuBarWarningIndicator {
   }
 }
 
-/// Menu-bar image for one tray status. Template glyphs adapt to appearance;
-/// the X9Bus bundle icon keeps its original color while activity dots update.
+/// Menu-bar image for one tray status. The template mark adapts to appearance;
+/// a non-template base keeps its original color while activity dots update.
 enum MenuBarStatusImage {
   /// The mark with its activity dot, and the readiness warning beside it when
   /// `warning` is set. The two are drawn by separate owners.
@@ -234,8 +234,8 @@ final class TrayStatusStore: ObservableObject {
   /// The one place the menu bar tooltip is worded.
   private static func tooltip(phrase: String) -> String {
     String(
-      localized: "X9Bus - \(phrase)",
-      comment: "Menu bar tooltip; X9Bus is the product name, %@ is a status phrase"
+      localized: "x9bus - \(phrase)",
+      comment: "Menu bar tooltip; x9bus is the product name, %@ is a status phrase"
     )
   }
 
@@ -277,7 +277,7 @@ final class TrayStatusStore: ObservableObject {
     case .error:
       return String(
         localized: "Backend unavailable!",
-        comment: "Menu bar tooltip: the X9Bus core is not running")
+        comment: "Menu bar tooltip: the x9bus core is not running")
     case .starting, .listening, .processing, .success, .thermal, .hotkeyConflict:
       return compactLabel
     }

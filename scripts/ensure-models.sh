@@ -12,7 +12,7 @@ EMBED_MODEL_VALUE="${CODESCRIBE_EMBED_MODEL:-}"
 if [[ "$EMBED_MODEL_VALUE" == "$TILDE_PREFIX"* ]]; then
   EMBED_MODEL_VALUE="$HOME/${EMBED_MODEL_VALUE:2}"
 fi
-MODELS_DIR_VALUE="${CODESCRIBE_MODELS_DIR:-$HOME/.codescribe/models}"
+MODELS_DIR_VALUE="${CODESCRIBE_MODELS_DIR:-$HOME/.x9bus/models}"
 if [[ "$MODELS_DIR_VALUE" == "$TILDE_PREFIX"* ]]; then
   MODELS_DIR_VALUE="$HOME/${MODELS_DIR_VALUE:2}"
 fi
@@ -62,7 +62,7 @@ CACHE_DIRS=()
 [[ -n "${HF_HUB_CACHE:-}" ]] && CACHE_DIRS+=("$HF_HUB_CACHE")
 [[ -n "${HF_HOME:-}" ]] && CACHE_DIRS+=("$HF_HOME/hub")
 CACHE_DIRS+=("$HOME/.cache/huggingface/hub")
-CACHE_DIRS+=("$HOME/.codescribe/embeddings" "$HOME/.codescribe/embeddings/hub")
+CACHE_DIRS+=("$HOME/.x9bus/embeddings" "$HOME/.x9bus/embeddings/hub")
 
 repo_dir() {
   local repo="$1"

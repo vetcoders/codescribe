@@ -26,7 +26,7 @@ Then:
 1. Clone the repo.
 2. Copy or create your local config when needed:
    ```bash
-   cp .env.example ~/.codescribe/.env
+   cp .env.example ~/.x9bus/.env
    ```
 3. Build the macOS app:
    ```bash

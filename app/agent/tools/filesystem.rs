@@ -275,7 +275,7 @@ mod tests {
         let tmp = TempDir::new().expect("tempdir");
         let root_a = tmp.path().join("workspace-a");
         let root_b = tmp.path().join("workspace-b");
-        let storage = tmp.path().join(".codescribe");
+        let storage = tmp.path().join(".x9bus");
         let home_outside = tmp.path().join("home/Documents");
         for dir in [&root_a, &root_b, &storage, &home_outside] {
             fs::create_dir_all(dir).expect("create sandbox directory");

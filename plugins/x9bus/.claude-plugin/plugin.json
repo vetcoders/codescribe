@@ -1,7 +1,7 @@
 {
   "name": "x9bus",
   "version": "1.4.0",
-  "description": "X9Bus in the current Claude Code, Junie or OMP conversation: connect, wake, read, ACK and reply.",
+  "description": "x9bus in the current Claude Code, Junie or OMP conversation: connect, wake, read, ACK and reply.",
   "author": { "name": "Vetcoders" },
   "hooks": "./hooks/claude-code.json"
 }

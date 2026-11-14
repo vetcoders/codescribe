@@ -12,7 +12,7 @@
 #   2. install_name_tool -id @rpath/... -> make the dylib relocatable
 #   3. uniffi-bindgen generate          -> Swift bindings into macos/Codescribe/Bridge
 #   4. xcodegen generate                -> macos/Codescribe.xcodeproj + Info.plist
-#   5. xcodebuild                        -> X9Bus.app
+#   5. xcodebuild                        -> x9bus.app
 #   6. embed runtime artifacts so the bundle is self-contained
 #   7. sign with a stable identifier so macOS TCC grants survive rebuilds
 #
@@ -57,7 +57,7 @@ if publisher is not None and (
 skill_source = repo / "skills" / "x9bus"
 helper_source = repo / "scripts" / "bus-demux.py"
 entrypoints = [helper_source, *(repo / "scripts" / name for name in (
-    "x9bus", "x9say", "cs-bus", "cs-say", "cs-junie", "bus-mcp.py", "bus-mcp-agent.py",
+    "x9bus", "x9say", "x9junie", "bus-mcp.py", "bus-mcp-agent.py",
     "bus-mcp-events.py", "bus-mcp-runtime.py", "bus-mcp-key-store.py", "bus-mcp-sessions.py"))]
 if not (skill_source / "SKILL.md").is_file() or not all(path.is_file() for path in entrypoints):
     raise SystemExit("agent bridge source is incomplete")
@@ -225,7 +225,7 @@ if [[ "$CS_DEVELOPER_SURFACE" == "1" || "${CODESCRIBE_INSTALL_LANE:-0}" == "1" ]
      && -f "$CODESCRIBE_LICENSE_PUBLIC_KEY_FILE" ]]; then
     CODESCRIBE_LICENSE_PUBLIC_KEY_HEX="$(tr -d '[:space:]' <"$CODESCRIBE_LICENSE_PUBLIC_KEY_FILE" || true)"
   fi
-  for key_dir in "$HOME/.codescribe/config/dev/keys" "$HOME/.vibecrafted/secrets/codescribe"; do
+  for key_dir in "$HOME/.x9bus/config/dev/keys" "$HOME/.vibecrafted/secrets/codescribe"; do
     if [[ -z "${SPARKLE_ED_PUBLIC_KEY:-}" && -f "$key_dir/sparkle-public.b64" ]]; then
       SPARKLE_ED_PUBLIC_KEY="$(tr -d '[:space:]' <"$key_dir/sparkle-public.b64" || true)"
     fi
@@ -303,7 +303,7 @@ resolve_embedder_source() {
   [[ -n "${HF_HUB_CACHE:-}" ]] && cache_roots+=("$HF_HUB_CACHE")
   [[ -n "${HF_HOME:-}" ]] && cache_roots+=("$HF_HOME/hub")
   cache_roots+=("$HOME/.cache/huggingface/hub")
-  cache_roots+=("$HOME/.codescribe/embeddings" "$HOME/.codescribe/embeddings/hub")
+  cache_roots+=("$HOME/.x9bus/embeddings" "$HOME/.x9bus/embeddings/hub")
 
   local cache snapshot
   for cache in "${cache_roots[@]}"; do
@@ -337,10 +337,10 @@ if [[ "${SKIP_XCODEBUILD:-0}" != "1" \
 fi
 
 SCHEME="Codescribe"
-APP_BUNDLE_NAME="${CODESCRIBE_APP_NAME:-X9Bus}"
+APP_BUNDLE_NAME="${CODESCRIBE_APP_NAME:-x9bus}"
 APP_EXECUTABLE_NAME="${CODESCRIBE_EXECUTABLE_NAME:-$APP_BUNDLE_NAME}"
 APP_DISPLAY_NAME="${CODESCRIBE_DISPLAY_NAME:-$APP_BUNDLE_NAME}"
-APP_BUNDLE_ID="${CODESCRIBE_BUNDLE_ID:-com.vetcoders.x9bus}"
+APP_BUNDLE_ID="${CODESCRIBE_BUNDLE_ID:-app.vetcoders.x9bus}"
 APP_ICON_NAME="${CODESCRIBE_APP_ICON_NAME:-X9busAppIcon}"
 BRIDGE_DIR="macos/Codescribe/Bridge"
 DYLIB="$TARGET_DIR/libcodescribe_ffi.dylib"
@@ -475,9 +475,13 @@ echo "==> [5/7] Building app (xcodebuild, $CONFIG)"
 echo "    stamp: v${STAMP_VERSION} build ${STAMP_BUILD_NUM} commit ${STAMP_COMMIT} built ${STAMP_BUILT_AT}"
 echo "    developer surface: ${CS_DEVELOPER_SURFACE}"
 DERIVED="$REPO_ROOT/macos/build"
-if [ "$APP_BUNDLE_NAME" = "X9Bus" ] && [ -d "$DERIVED/Build/Products/$CONFIG" ] \
-  && ls "$DERIVED/Build/Products/$CONFIG" 2>/dev/null | grep -qx "X9bus.app"; then
-  mv "$DERIVED/Build/Products/$CONFIG/X9bus.app" "$DERIVED/Build/Products/$CONFIG/X9Bus.app"
+if [ "$APP_BUNDLE_NAME" = "x9bus" ] && [ -d "$DERIVED/Build/Products/$CONFIG" ]; then
+  # A product directory left by a build that spelled the bundle in another
+  # case; on a case-insensitive volume it would keep the old spelling.
+  STALE_BUNDLE="$(ls "$DERIVED/Build/Products/$CONFIG" 2>/dev/null | grep -ix 'x9bus\.app' | grep -vx 'x9bus\.app' | head -n 1 || true)"
+  if [ -n "$STALE_BUNDLE" ]; then
+    mv "$DERIVED/Build/Products/$CONFIG/$STALE_BUNDLE" "$DERIVED/Build/Products/$CONFIG/x9bus.app"
+  fi
 fi
 # ONLY_ACTIVE_ARCH: cargo emits a single-arch libcodescribe_ffi.dylib, so a
 # universal (x86_64+arm64) Release link dies on missing Rust symbols.
@@ -609,7 +613,7 @@ fi
 # Never ship the builder's ASR mode: launch repair would seed it as an explicit
 # user choice and could make first-run setup wait for an unchosen Whisper model.
 # The app owns merging the endpoint into settings.json at launch, with a backup.
-python3 - "$APP/Contents/Resources/operator-pack/settings.json" "${CODESCRIBE_VOICE_LAB_SRC:-$REPO_ROOT/../voice-lab}" "$HOME/.codescribe/src/voice-lab" <<'PY_PACK'
+python3 - "$APP/Contents/Resources/operator-pack/settings.json" "${CODESCRIBE_VOICE_LAB_SRC:-$REPO_ROOT/../voice-lab}" "$HOME/.x9bus/src/voice-lab" <<'PY_PACK'
 import json
 import sys
 from pathlib import Path
@@ -644,7 +648,7 @@ if swiftc -O -target "$STT_BRIDGE_TARGET" -o "$STT_BRIDGE_BIN" "$STT_BRIDGE_SRC"
   STT_BRIDGE_BUNDLED=1
 else
   echo "warning: Apple STT bridge helper skipped; this SDK may not include SpeechAnalyzer/SpeechTranscriber." >&2
-  echo "warning: X9Bus.app will build without the bundled helper and use runtime STT fallback resolution." >&2
+  echo "warning: x9bus.app will build without the bundled helper and use runtime STT fallback resolution." >&2
 fi
 
 # Install/release lanes only (`make install-app`, scripts/build-dmg.sh set

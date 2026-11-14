@@ -12,9 +12,9 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    // Model path: ~/.codescribe/models/ (unified standard)
+    // Model path: ~/.x9bus/models/ (unified standard)
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let default_model = PathBuf::from(&home).join(".codescribe/models/whisper-large-v3-turbo");
+    let default_model = PathBuf::from(&home).join(".x9bus/models/whisper-large-v3-turbo");
 
     let (model, files): (PathBuf, Vec<PathBuf>) = if args[0] == "--model" {
         (

@@ -40,6 +40,8 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
   backgrounds or resize feedback, including layout changes to their bounds.
 - `docs/ENV_REGISTRY.toml` — every environment variable the app reads.
 - `docs/LOCALIZATION.md` — String Catalogs and UI copy rules.
+- `docs/NAMING.md` — the product is spelled `x9bus`: spelling by context, the
+  two technical exceptions, forbidden forms and the `make verify-naming` gate.
 - `docs/PRIMITIVES.md` — workspace roots and runtime building blocks.
 - `docs/ADR/README.md` — architecture decisions, standing "no" rules and revisit triggers.
 - `docs/RELEASE_ROLLBACK_RUNBOOK.md` — Sparkle `appcast.xml`, GitHub Release and client rollback procedure.
@@ -62,7 +64,7 @@ by hand.
 | `make check` | Formatting, Clippy, Semgrep, the env registry and the ledger gate. |
 | `make verify` | Hermetic Rust tests and doctests (the CI contract). |
 | `make test-swift` | Regenerates bindings and runs the Swift test suite (Swift 6 strict concurrency, warnings as errors). |
-| `make install-app` | Builds and replaces `/Applications/X9Bus.app`, then arms `restart-if-idle` (`RESTART_AFTER_INSTALL=0` skips it). |
+| `make install-app` | Builds and replaces `/Applications/x9bus.app`, then arms `restart-if-idle` (`RESTART_AFTER_INSTALL=0` skips it). |
 | `make restart-if-idle` | Arms a background waiter that restarts the app at its first idle moment, only when a newer build is installed, and says "Zrobione". See `docs/RESTART_IF_IDLE.md`. |
 | `make release-standard` | Notarized distribution DMG. A local `install-app` build is not a release. |
 

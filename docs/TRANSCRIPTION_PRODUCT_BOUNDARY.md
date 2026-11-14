@@ -77,7 +77,7 @@ W sesji `00000000-0000-4000-8000-000000000001` recorder:
 - zatrzymał stream poprawnie;
 - zapisał 35.818667 s mono PCM 48 kHz Int16;
 - pozostawił pełny WAV w katalogu tymczasowym;
-- nie zaktualizował `~/.codescribe/last_session.wav`.
+- nie zaktualizował `~/.x9bus/last_session.wav`.
 
 Późniejszy terminalny seal zaraportował
 `terminal_seal_coverage_incomplete` (`max_uncovered=50688`, próg `12000`). Bus
@@ -101,7 +101,7 @@ ani żadnego silnika STT.
 ## Kryteria zakończenia
 
 - pełny WAV jest promowany do recovery przed ryzykowną terminalizacją tekstu;
-- `~/.codescribe/sessions/<session_id>.wav` is the Bus take's own audio;
+- `~/.x9bus/sessions/<session_id>.wav` is the Bus take's own audio;
   `last_session.wav` is only a latest-take alias and is never demux identity;
 - niepełny seal nie jest raportowany jako awaria recordera;
 - Bus zawsze domyka lifecycle i zachowuje prawdziwy producer source;

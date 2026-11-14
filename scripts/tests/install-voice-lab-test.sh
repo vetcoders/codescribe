@@ -176,10 +176,10 @@ make_pack() {
   cat >"$pack/setup.sh" <<EOF
 #!/bin/sh
 set -eu
-mkdir -p "\$HOME/.codescribe/voice-lab" "\$HOME/.codescribe/bin" "\$HOME/.vibecrafted/secrets/codescribe"
-echo ${label} > "\$HOME/.codescribe/voice-lab/server.py"
-echo '#!/bin/sh' > "\$HOME/.codescribe/bin/voice-lab"
-chmod 755 "\$HOME/.codescribe/bin/voice-lab"
+mkdir -p "\$HOME/.x9bus/voice-lab" "\$HOME/.x9bus/bin" "\$HOME/.vibecrafted/secrets/codescribe"
+echo ${label} > "\$HOME/.x9bus/voice-lab/server.py"
+echo '#!/bin/sh' > "\$HOME/.x9bus/bin/voice-lab"
+chmod 755 "\$HOME/.x9bus/bin/voice-lab"
 echo sparkle > "\$HOME/.vibecrafted/secrets/codescribe/sparkle-public.b64"
 echo license > "\$HOME/.vibecrafted/secrets/codescribe/license-public.hex"
 echo ran-setup-${label}
@@ -192,10 +192,10 @@ EOF
 pack="$WORKDIR/pack"
 make_pack "$pack" named
 out="$(CODESCRIBE_VOICE_LAB_SRC="$pack" "$INSTALL" 2>&1)"
-[[ "$(cat "$HOME/.codescribe/voice-lab/server.py")" == named ]] || { echo "runtime not installed: $out" >&2; exit 1; }
-[[ -x "$HOME/.codescribe/bin/voice-lab" ]] || { echo "launcher missing" >&2; exit 1; }
+[[ "$(cat "$HOME/.x9bus/voice-lab/server.py")" == named ]] || { echo "runtime not installed: $out" >&2; exit 1; }
+[[ -x "$HOME/.x9bus/bin/voice-lab" ]] || { echo "launcher missing" >&2; exit 1; }
 [[ "$out" == *ran-setup-named* ]] || { echo "setup.sh did not run: $out" >&2; exit 1; }
-[[ ! -e "$HOME/Library/Application Support/Codescribe/settings.json" ]] || {
+[[ ! -e "$HOME/Library/Application Support/x9bus/settings.json" ]] || {
   echo "installer must not write app settings" >&2
   exit 1
 }
@@ -208,7 +208,7 @@ tree="$WORKDIR/tree"
 mkdir -p "$tree/codescribe/scripts"
 cp "$INSTALL" "$tree/codescribe/scripts/install-voice-lab.sh"
 make_pack "$tree/voice-lab" sibling
-make_pack "$HOME/.codescribe/src/voice-lab" cache
+make_pack "$HOME/.x9bus/src/voice-lab" cache
 : >"$WORKDIR/git.log"
 out="$("$tree/codescribe/scripts/install-voice-lab.sh" 2>&1)"
 [[ "$out" == *ran-setup-cache* && "$out" != *ran-setup-sibling* ]] || {
@@ -216,7 +216,7 @@ out="$("$tree/codescribe/scripts/install-voice-lab.sh" 2>&1)"
   exit 1
 }
 [[ "$out" == *"$tree/voice-lab not installed"* ]] || { echo "expected the sibling note: $out" >&2; exit 1; }
-[[ "$(cat "$WORKDIR/git.log")" == *"merge --ff-only origin/main in $HOME/.codescribe/src/voice-lab"* ]] || {
+[[ "$(cat "$WORKDIR/git.log")" == *"merge --ff-only origin/main in $HOME/.x9bus/src/voice-lab"* ]] || {
   echo "cache must fast-forward to origin/main: $(cat "$WORKDIR/git.log")" >&2
   exit 1
 }
@@ -225,7 +225,7 @@ out="$("$tree/codescribe/scripts/install-voice-lab.sh" 2>&1)"
 # cache, after origin/main: committed local work installs before a push, and the
 # sibling's working tree and current branch never do.
 export HOME="$WORKDIR/home-checkout-main"
-make_pack "$HOME/.codescribe/src/voice-lab" cache
+make_pack "$HOME/.x9bus/src/voice-lab" cache
 : >"$WORKDIR/git.log"
 out="$("$tree/codescribe/scripts/install-voice-lab.sh" --checkout-main 2>&1)"
 [[ "$out" == *ran-setup-cache* && "$out" != *ran-setup-sibling* ]] || {
@@ -233,7 +233,7 @@ out="$("$tree/codescribe/scripts/install-voice-lab.sh" --checkout-main 2>&1)"
   exit 1
 }
 log="$(cat "$WORKDIR/git.log")"
-[[ "$log" == *"merge --ff-only origin/main in $HOME/.codescribe/src/voice-lab"*"fetch --quiet $tree/voice-lab main in $HOME/.codescribe/src/voice-lab"*"merge --ff-only FETCH_HEAD in $HOME/.codescribe/src/voice-lab"* ]] || {
+[[ "$log" == *"merge --ff-only origin/main in $HOME/.x9bus/src/voice-lab"*"fetch --quiet $tree/voice-lab main in $HOME/.x9bus/src/voice-lab"*"merge --ff-only FETCH_HEAD in $HOME/.x9bus/src/voice-lab"* ]] || {
   echo "cache must take origin/main, then the checkout's main: $log" >&2
   exit 1
 }

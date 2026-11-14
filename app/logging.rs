@@ -5,7 +5,7 @@
 //! enters exclusively through the UniFFI bridge and never had a `main()` that
 //! called it — so from that excision onward the app installed **no** tracing
 //! subscriber and stopped writing its log file, now
-//! `~/.codescribe/data.noindex/logs/codescribe.log`.
+//! `~/.x9bus/data.noindex/logs/codescribe.log`.
 //!
 //! [`init_logging`] restores that behaviour. It is safe to call from every FFI
 //! entry point: a [`Once`] guard makes it idempotent, so whichever bridge object
@@ -49,7 +49,7 @@ enum LogOwner {
 ///
 /// Idempotent: guarded by a [`Once`], so repeated calls across FFI boundaries
 /// are cheap no-ops. Production processes append to
-/// `~/.codescribe/data.noindex/logs/codescribe.log` (`Config::churn_dir`, which
+/// `~/.x9bus/data.noindex/logs/codescribe.log` (`Config::churn_dir`, which
 /// Spotlight does not index), honouring `RUST_LOG` (falling back to
 /// legacy `LOG_LEVEL`, then `info`). Rust and XCTest harnesses are refused a
 /// file sink at runtime, including integration tests where this library is
@@ -417,7 +417,7 @@ fn runtime_is_test_process() -> bool {
 /// profile: `std::panic::set_hook` runs the hook BEFORE the abort, so even a
 /// panic crossing an `extern "C"` boundary — where `catch_unwind` is useless —
 /// leaves a symbolizable trace (payload + location + thread name + backtrace)
-/// in `~/.codescribe/data.noindex/logs/codescribe.log`.
+/// in `~/.x9bus/data.noindex/logs/codescribe.log`.
 ///
 /// MUST be installed AFTER `init_tracing()` (so a subscriber exists) and BEFORE
 /// the first task/thread is spawned, otherwise early panics would be silent.

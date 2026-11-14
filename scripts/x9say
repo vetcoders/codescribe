@@ -1,10 +1,10 @@
 #!/usr/bin/env -S python3 -E
-"""x9say TEXT — X9Bus system voice: Carina (xAI), speed 1.0.
+"""x9say TEXT — x9bus system voice: Carina (xAI), speed 1.0.
 x9say TEXT --provider codex|claude-code --session SESSION [--reply-to DELIVERY_ID] [voice options].
 x9say auth --provider xai|openai|deepinfra|custom --login-type oauth|key|device-code
 x9say --version — installed helper version and source commit.
 
-Without --provider/--session, publishes as Codescribe (codescribe/system).
+Without --provider/--session, publishes as x9bus (codescribe/system).
 --voice/--speed/--tts-vendor override CS_SAY_VOICE/CS_SAY_SPEED/CS_SAY_TTS_VENDOR,
 which override the system defaults. Agent profiles keep their own defaults.
 System announcements bypass agent mutes; live-take playback safety still applies.
@@ -18,7 +18,6 @@ through the Grok CLI. All four providers support a hidden API-key prompt stored
 in macOS Keychain. Other OAuth/device-code combinations are not supported.
 DeepInfra/custom credentials are stored only; speech currently uses xAI/OpenAI.
 Run x9say auth --help for examples. Never put a token on the command line.
-`cs-say` remains a compatibility alias for older agent setups.
 """
 
 import os
@@ -36,13 +35,13 @@ arguments = sys.argv[1:]
 entrypoint = "x9say"
 if arguments[:1] == ["--entrypoint"] and len(arguments) >= 2:
     entrypoint, *arguments = arguments[1:]
-if entrypoint not in {"x9say", "cs-say"}:
+if entrypoint != "x9say":
     raise SystemExit("x9say: invalid internal entrypoint")
 
 if arguments[:1] == ["auth"]:
     parser = argparse.ArgumentParser(
         prog=f"{entrypoint} auth",
-        description="Authenticate independently of the Codescribe app.",
+        description="Authenticate independently of the x9bus app.",
         epilog=f"Examples: {entrypoint} auth --provider xai --login-type oauth; "
         f"{entrypoint} auth --provider xai --login-type device-code; "
         f"{entrypoint} auth --provider openai --login-type key. "
@@ -69,7 +68,7 @@ if arguments[:1] == ["auth"]:
                 "add-generic-password",
                 "-U",
                 "-s",
-                "com.vetcoders.codescribe",
+                "app.vetcoders.x9bus",
                 "-a",
                 f"LLM_{auth.provider.upper()}_API_KEY",
                 "-w",

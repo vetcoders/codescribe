@@ -9180,8 +9180,8 @@ fn live_witness_askable_owners(
                 max_len,
                 &state.dictation_witness_attempts,
             ) && ledger.frontier_of(owner).is_some_and(|frontier| {
-                !frontier.is_closed()
-                    && !(frontier
+                !(frontier.is_closed()
+                    || frontier
                         .open_producers()
                         .contains(&LedgerObservationProducer::Whisper)
                         && state.whisper_work_may_cover(owner))

@@ -217,7 +217,7 @@ This approach avoids TSMGetInputSourceProperty crashes on macOS 26.2+ (Sequoia).
 Canonical hotkey configuration is **mode-first**:
 
 - `Dictation`, `Formatting`, and `Assistive` each own one `ShortcutBinding`
-- bindings are persisted in `~/Library/Application Support/Codescribe/settings.json`
+- bindings are persisted in `~/Library/Application Support/x9bus/settings.json`
 - legacy `.env` hotkey keys such as `HOLD_MODS` / `TOGGLE_TRIGGER` are no longer part of the runtime contract
 - fixed application commands are a separate, non-configurable command plane and never become `WorkMode` bindings
 
@@ -658,7 +658,7 @@ Editing alone grants no seal, microphone admission, Agent send or delivery right
 
 Conversation mode exists in the controller, but **has no default hotkey binding** in the current release.
 If you wire a custom trigger, it runs full‑duplex audio (mic → Moshi → speaker) and uses Moshi’s internal
-turn‑taking. Requires Moshi models at `~/.codescribe/models/moshiko-q8/`.
+turn‑taking. Requires Moshi models at `~/.x9bus/models/moshiko-q8/`.
 
 ---
 
@@ -929,7 +929,7 @@ the Option double-taps carry their own guards. With either value:
 
 An ignored arm attempt emits one **INFO** line with a stable `reason=` token
 (visibility only — routing is unchanged). Filter
-`~/.codescribe/data.noindex/logs/codescribe.log` (or the Diagnostics surface) for:
+`~/.x9bus/data.noindex/logs/codescribe.log` (or the Diagnostics surface) for:
 
 ```text
 arm_ignored reason=wrong_arm_modifier
@@ -948,7 +948,7 @@ that started nothing leave no line by design. Only a gap that contains a
 ### Raw-input journal (INFO)
 
 To see what was pressed next to what the app understood, the event tap keeps a
-raw-input journal in `~/.codescribe/data.noindex/logs/codescribe.log` (the single log owner;
+raw-input journal in `~/.x9bus/data.noindex/logs/codescribe.log` (the single log owner;
 no new file or setting). Each line holds the raw event and the detector's
 decision for it:
 

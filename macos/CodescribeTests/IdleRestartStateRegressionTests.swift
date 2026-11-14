@@ -71,7 +71,7 @@ final class IdleRestartStateRegressionTests: XCTestCase {
         request: id, pid: 123, nonce: "fixture", created: Date().timeIntervalSince1970)
       try JSONEncoder().encode(payload).write(to: root.appendingPathComponent("\(id).request.json"))
       return (
-        try XCTUnwrap(URL(string: "codescribe://restart-if-idle?request=\(id)")),
+        try XCTUnwrap(URL(string: "x9bus://restart-if-idle?request=\(id)")),
         root.appendingPathComponent("\(id).receipt.json")
       )
     }

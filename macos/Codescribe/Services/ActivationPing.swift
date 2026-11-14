@@ -50,7 +50,7 @@ final class ActivationPing {
   static let shared = ActivationPing()
 
   private static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+    subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
     category: "activation-analytics"
   )
 
@@ -123,7 +123,7 @@ final class ActivationPing {
     var request = URLRequest(url: configuration.endpoint)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.setValue("Codescribe/\(version)", forHTTPHeaderField: "User-Agent")
+    request.setValue("x9bus/\(version)", forHTTPHeaderField: "User-Agent")
     request.httpBody = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
     return request
   }

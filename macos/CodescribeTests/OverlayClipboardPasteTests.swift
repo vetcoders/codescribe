@@ -186,8 +186,8 @@ final class OverlayClipboardPasteTests: XCTestCase {
   @MainActor
   func testPastedImageUsesCanonicalAssetStoreAndReusesIdenticalBytes() throws {
     let isolatedRoot = CodescribeConfig().configDir()
-    XCTAssertNotEqual(isolatedRoot, NSHomeDirectory() + "/.codescribe")
-    guard isolatedRoot != NSHomeDirectory() + "/.codescribe" else { return }
+    XCTAssertNotEqual(isolatedRoot, NSHomeDirectory() + "/.x9bus")
+    guard isolatedRoot != NSHomeDirectory() + "/.x9bus" else { return }
     let png = try XCTUnwrap(bitmap().representation(using: .png, properties: [:]))
     let path = try savePastedImage(data: png)
     XCTAssertTrue(path.hasPrefix(isolatedRoot + "/assets/inline_"))
@@ -678,7 +678,7 @@ final class OverlayClipboardPasteTests: XCTestCase {
   @MainActor
   func testPastedStoreAttachmentIsAPillAndTheEditorKeepsOnlyProse() throws {
     let isolatedRoot = CodescribeConfig().configDir()
-    guard isolatedRoot != NSHomeDirectory() + "/.codescribe" else {
+    guard isolatedRoot != NSHomeDirectory() + "/.x9bus" else {
       return XCTFail("tests must run under an isolated config root")
     }
     let board = NSPasteboard.withUniqueName()
@@ -860,7 +860,7 @@ final class OverlayClipboardPasteTests: XCTestCase {
   @MainActor
   func testDropOnComposerStagesAttachmentPillsWithoutLeakingPathsIntoProse() throws {
     let isolatedRoot = CodescribeConfig().configDir()
-    guard isolatedRoot != NSHomeDirectory() + "/.codescribe" else {
+    guard isolatedRoot != NSHomeDirectory() + "/.x9bus" else {
       return XCTFail("tests must run under an isolated config root")
     }
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

@@ -1,5 +1,5 @@
 //! P0-D Quality loop MVP: capture user corrections from overlay FINAL transcript edits.
-//! Writes quality records (raw, delivered, edited) to ~/.codescribe/quality/*.jsonl
+//! Writes quality records (raw, delivered, edited) to ~/.x9bus/quality/*.jsonl
 //! Extracts lexicon candidates (delivered→edited) and appends safe rules to the
 //! custom lexicon (`lexicon.custom.jsonl`) loaded by the current
 //! `custom_lexicon_entries` path and its bridge/quality readers.
@@ -262,7 +262,7 @@ fn normalized_correction_text(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Directory for quality records: ~/.codescribe/quality/
+/// Directory for quality records: ~/.x9bus/quality/
 pub fn quality_dir() -> PathBuf {
     Config::config_dir().join("quality")
 }
@@ -291,7 +291,7 @@ pub fn save_quality_record(record: &QualityRecord) -> Result<PathBuf> {
 }
 
 /// Under `cfg(test)`, quality/lexicon write paths must never touch the real
-/// home data dir. Evidence: real `~/.codescribe` pollution as recent as 2026-07-22.
+/// home data dir. Evidence: real `~/.x9bus` pollution as recent as 2026-07-22.
 fn assert_test_data_dir_isolated(caller: &str) {
     #[cfg(test)]
     {
@@ -2809,7 +2809,7 @@ mod tests {
         assert!(commit.evidence_only);
         assert_eq!(commit.acknowledgement_message(), "Saved as evidence");
         // Proof of isolation: the quality file landed under the overridden DATA_DIR
-        // (config_dir + quality_dir respect it; real ~/.codescribe untouched).
+        // (config_dir + quality_dir respect it; real ~/.x9bus untouched).
         assert!(
             p.starts_with(&temp_root),
             "quality record path must be under the CODESCRIBE_DATA_DIR temp for isolation (got: {})",

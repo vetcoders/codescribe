@@ -919,3 +919,227 @@ async fn direct_operation_refusals_leave_document_history_and_bus_unchanged() {
         "Raw document."
     );
 }
+
+#[tokio::test]
+async fn shared_capture_direct_operations_project_document_session_on_receipts() {
+    let temp = tempfile::tempdir().unwrap();
+    let bus_path = temp.path().join("shared-direct.jsonl");
+    let doc_id = "doc-shared-direct";
+    let capture_id = "dictation-capture-doc-shared-direct";
+    let bus = Arc::new(
+        TranscriptBus::open_at(
+            TranscriptSession {
+                session_id: doc_id.into(),
+                mode: TranscriptMode::Dictation,
+                has_latched_target: true,
+                latched_target_is_self: false,
+                audience: None,
+                badge_only: false,
+            },
+            bus_path.clone(),
+            None,
+        )
+        .unwrap()
+        .with_capture_session(capture_id.into()),
+    );
+    bus.publish_started();
+    let delivery = Arc::new(Mutex::new(String::new()));
+    let ledger = Arc::new(StdMutex::new(AcousticLedger::new()));
+    let emitted: Arc<StdMutex<Vec<super::transcript_bus::TranscriptBusEvidenceEvent>>> =
+        Arc::new(StdMutex::new(Vec::new()));
+    let emitted_sink = Arc::clone(&emitted);
+    let mut emitter = PresentationEmitter::new_with_authority(
+        Arc::clone(&delivery),
+        None,
+        None,
+        Some(Arc::clone(&bus)),
+        Some(Arc::clone(&ledger)),
+        Some(Arc::new(
+            move |event: &super::transcript_bus::TranscriptBusEvidenceEvent| {
+                emitted_sink.lock().unwrap().push(event.clone());
+            },
+        )),
+    )
+    .with_transcription_controls(false, false);
+    emitter.on_capture_opened(capture_id, 7);
+
+    emitter.on_event(&EngineEvent::DirectTranscript {
+        observation: ObservationIdentity::new(
+            ObservationProducer::Whisper,
+            1,
+            0,
+            OccurrenceIdentity::new(capture_id, 7, 0, 48000),
+        ),
+        text: "surowy tekst".into(),
+        final_chunk: true,
+    });
+    emitter.on_event(&EngineEvent::DirectTranscriptEnd {
+        session_id: capture_id.into(),
+        capture_epoch: 7,
+    });
+
+    let source = emitter.document_timeline(doc_id).0;
+    let formatted_commit = emitter
+        .apply_formatter_revision(
+            doc_id.into(),
+            source,
+            FormattingPolicy::Smart,
+            formatted("Sformatowany tekst."),
+        )
+        .unwrap();
+    assert_eq!(formatted_commit.session_id, doc_id);
+
+    // Navigate back to Surowa (step 0) and forward to Sformatowana (step 1).
+    let source = emitter.document_timeline(doc_id).0;
+    let undo_commit = emitter.navigate_document(doc_id.into(), source, 0).unwrap();
+    assert_eq!(undo_commit.session_id, doc_id);
+
+    let source = emitter.document_timeline(doc_id).0;
+    let redo_commit = emitter.navigate_document(doc_id.into(), source, 1).unwrap();
+    assert_eq!(redo_commit.session_id, doc_id);
+
+    for provenance in [
+        DocumentRevisionProvenance::UserEdit,
+        DocumentRevisionProvenance::Retranscribe,
+    ] {
+        let source = emitter.document_timeline(doc_id).0;
+        let commit = emitter
+            .apply_user_revision(UserRevisionIntent {
+                session_id: doc_id.into(),
+                source_revision: source,
+                rendered_text: format!("tekst po {}", provenance.as_str()),
+                provenance,
+            })
+            .unwrap();
+        assert_eq!(commit.session_id, doc_id);
+    }
+
+    let events = emitted.lock().unwrap().clone();
+    let receipt_events: Vec<_> = events
+        .iter()
+        .filter(|event| event.document_revision_receipt.is_some())
+        .collect();
+    assert_eq!(receipt_events.len(), 7);
+    assert_eq!(
+        receipt_events
+            .iter()
+            .filter(|event| event.reducer_action == "apply_direct_document_revision")
+            .count(),
+        5
+    );
+    assert_eq!(
+        receipt_events
+            .iter()
+            .filter(|event| event.reducer_action == "derived_projection")
+            .count(),
+        2
+    );
+    for event in receipt_events {
+        assert_eq!(event.session_id, doc_id);
+        assert_eq!(event.occurrence_session_id, capture_id);
+        assert_eq!(
+            event.document_revision_receipt.as_ref().unwrap().session_id,
+            doc_id
+        );
+    }
+    emitter.finish().await;
+}
+
+#[tokio::test]
+async fn shared_capture_empty_recovery_and_navigation_project_document_session_for_reader_and_overlay()
+ {
+    use super::transcript_projection::TranscriptProjectionReader;
+
+    let temp = tempfile::tempdir().unwrap();
+    let bus_path = temp.path().join("shared-empty.jsonl");
+    let doc_id = "doc-shared-empty";
+    let capture_id = "dictation-capture-doc-shared-empty";
+    let bus = Arc::new(
+        TranscriptBus::open_at(
+            TranscriptSession {
+                session_id: doc_id.into(),
+                mode: TranscriptMode::Dictation,
+                has_latched_target: true,
+                latched_target_is_self: false,
+                audience: None,
+                badge_only: false,
+            },
+            bus_path.clone(),
+            None,
+        )
+        .unwrap()
+        .with_capture_session(capture_id.into()),
+    );
+    bus.publish_started();
+    let delivery = Arc::new(Mutex::new(String::new()));
+    let ledger = Arc::new(StdMutex::new(AcousticLedger::new()));
+    let mut emitter = PresentationEmitter::new_with_authority(
+        Arc::clone(&delivery),
+        None,
+        None,
+        Some(Arc::clone(&bus)),
+        Some(Arc::clone(&ledger)),
+        None,
+    );
+    emitter.on_capture_opened(capture_id, 7);
+    bus.publish_ended(
+        TranscriptSessionEndReason::CoverageRefusedEmpty,
+        false,
+        TranscriptDelivery::EndedWithoutVoice,
+    );
+
+    let first_edit = emitter
+        .apply_user_revision(UserRevisionIntent {
+            session_id: doc_id.into(),
+            source_revision: 0,
+            rendered_text: "ręczny zapis po ciszy".into(),
+            provenance: DocumentRevisionProvenance::UserEdit,
+        })
+        .unwrap();
+    assert_eq!(first_edit.session_id, doc_id);
+
+    let source = emitter.document_timeline(doc_id).0;
+    let formatted_commit = emitter
+        .apply_formatter_revision(
+            doc_id.into(),
+            source,
+            FormattingPolicy::Smart,
+            formatted("Ręczny zapis po ciszy."),
+        )
+        .unwrap();
+    assert_eq!(formatted_commit.session_id, doc_id);
+
+    let source = emitter.document_timeline(doc_id).0;
+    let restored = emitter.navigate_document(doc_id.into(), source, 0).unwrap();
+    assert_eq!(restored.session_id, doc_id);
+
+    // Ledger retains physical capture identity, while Bus projections carry document identity.
+    for ledger_receipt in ledger.lock().unwrap().manual_document_revisions() {
+        assert_eq!(ledger_receipt.session_id, capture_id);
+    }
+
+    let bytes = std::fs::read(&bus_path).unwrap();
+    let mut reader = TranscriptProjectionReader::new();
+    let projections: Vec<_> = reader
+        .push_bytes(&bytes)
+        .into_iter()
+        .map(Result::unwrap)
+        .collect();
+    let manual_revisions: Vec<_> = projections
+        .iter()
+        .filter(|row| row.reducer_action == "apply_manual_edit")
+        .collect();
+    assert_eq!(
+        manual_revisions.len(),
+        3,
+        "empty-capture user edit, formatter step, and version navigation must all survive TranscriptProjectionReader"
+    );
+    for row in manual_revisions {
+        assert_eq!(row.session_id, doc_id);
+        assert_eq!(
+            row.document_revision_receipt.as_ref().unwrap().session_id,
+            doc_id
+        );
+    }
+    emitter.finish().await;
+}

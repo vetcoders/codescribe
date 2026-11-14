@@ -228,7 +228,9 @@ impl TranscriptBus {
                 // No ledger, no acoustic receipts: the capability above is the
                 // whole authority behind this row.
                 acoustic_receipts: Vec::new(),
-                document_revision_receipt: capability.document_revision_receipt(),
+                document_revision_receipt: capability
+                    .document_revision_receipt()
+                    .map(|receipt| self.project_document_revision_receipt(&receipt)),
                 seal_coverage: None,
                 comparison: None,
                 consultation_presentations: Vec::new(),
@@ -1001,7 +1003,7 @@ impl TranscriptBus {
             delivery: TranscriptDelivery::Unattempted,
             audience: self.session.audience.clone(),
             acoustic_receipts: Vec::new(),
-            document_revision_receipt: Some(receipt.clone()),
+            document_revision_receipt: Some(self.project_document_revision_receipt(receipt)),
             seal_coverage: revision
                 .seal_coverage
                 .as_ref()

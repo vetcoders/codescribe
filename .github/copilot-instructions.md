@@ -103,8 +103,8 @@ the same branch.
 - Pull before you commit; push fast-forward after each coherent cut.
 - Do not run `make install-app`, restart the app, clear `target/` or
   `macos/build/` or run cleanup while another build is active.
-- Never commit `.env*`, credentials, or anything under `~/.codescribe`. Do not
-  edit the operator prompts (`DEFAULT_ASSISTIVE_PROMPT`, `~/.codescribe/prompts/*`).
+- Never commit `.env*`, credentials, or anything under `~/.x9bus`. Do not
+  edit the operator prompts (`DEFAULT_ASSISTIVE_PROMPT`, `~/.x9bus/prompts/*`).
 
 ## Code and vocabulary
 

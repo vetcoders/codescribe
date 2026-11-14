@@ -1171,7 +1171,7 @@ impl LiveSessionSpeakerTracker {
         emitted
     }
 
-    /// Finalize speaker attribution at `seal_terminal` (`STOP`) and write `~/.codescribe/sessions/<session>.diarization.json`.
+    /// Finalize speaker attribution at `seal_terminal` (`STOP`) and write `~/.x9bus/sessions/<session>.diarization.json`.
     pub fn finalize_take(
         &mut self,
         ledger: &AcousticLedger,

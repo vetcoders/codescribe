@@ -1,6 +1,6 @@
 //! Simple transcript history manager for Codescribe
 //!
-//! Saves transcripts and audio to ~/.codescribe/transcriptions/YYYY-MM-DD/
+//! Saves transcripts and audio to ~/.x9bus/transcriptions/YYYY-MM-DD/
 //! Files are paired: HHMMSS_slug_kind.m4a + HHMMSS_slug_kind.txt with matching timestamps.
 
 use anyhow::{Context, Result};
@@ -820,7 +820,7 @@ pub fn navigate_archived_revision(
 /// Get the transcriptions base directory
 fn transcriptions_base_dir() -> PathBuf {
     // Use config_dir as the single source of truth for filesystem roots.
-    // This keeps behavior identical in normal runs (defaults to $HOME/.codescribe)
+    // This keeps behavior identical in normal runs (defaults to $HOME/.x9bus)
     // while allowing deterministic overrides in tests via CODESCRIBE_DATA_DIR.
     crate::config::Config::config_dir().join("transcriptions")
 }
@@ -865,7 +865,7 @@ pub fn drafts_dir() -> PathBuf {
 }
 
 /// Save a voice draft and return the file path
-/// Drafts are saved as: ~/.codescribe/drafts/YYYY-MM-DD_HH-MM-SS.txt
+/// Drafts are saved as: ~/.x9bus/drafts/YYYY-MM-DD_HH-MM-SS.txt
 pub fn save_draft(text: &str) -> PathBuf {
     let now = Local::now();
     let filename = format!("{}.txt", now.format("%Y-%m-%d_%H-%M-%S"));
@@ -1346,7 +1346,7 @@ fn archive_result(result: Result<PathBuf>) -> Option<PathBuf> {
 /// Put one take — hold or toggle — into the daily transcriptions bag.
 ///
 /// Committed speech writes a paired `*_raw.{m4a,wav}` + `*_raw.txt` under
-/// `~/.codescribe/transcriptions/YYYY-MM-DD/`. No-speech writes a `*_failed`
+/// `~/.x9bus/transcriptions/YYYY-MM-DD/`. No-speech writes a `*_failed`
 /// audio + empty marker with the fixed history title; unavailable lane output
 /// archives audio only and never persists its diagnostic as transcript text.
 /// `sessions/<id>.wav` is demux identity, not a second product bag.

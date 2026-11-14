@@ -3,8 +3,8 @@
 
 Commands:
   doctor                          Verify local toolchains, hooks, env registry, and gates
-  dev                             Verify running X9Bus.app process or live Voice Lab loopback
-  login                           Verify local ~/.codescribe bus bridge and settings.json state
+  dev                             Verify running x9bus.app process or live Voice Lab loopback
+  login                           Verify local ~/.x9bus bus bridge and settings.json state
   request METHOD /path [options]  Send real loopback HTTP request to Voice Lab (--contains, --dump)
   execute [--code-file <path>]    Run a local verification fixture or hermetic contract suite
   browse [--path <surface>]       Verify surface source + run its static/l10n check
@@ -28,12 +28,12 @@ from typing import Any
 from urllib.parse import urlparse
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_APP = Path("/Applications/X9Bus.app")
-# Executables a running app answers to: the installed X9Bus, and Codescribe for
+DEFAULT_APP = Path("/Applications/x9bus.app")
+# Executables a running app answers to: the installed x9bus, and Codescribe for
 # a process still started from the Codescribe.app bundle installed before
-# 2026-11-09 (scripts/restart-if-idle moves it to X9Bus.app when idle).
-APP_EXECUTABLE_NAMES = ("X9Bus", "X9bus", "Codescribe")
-DEFAULT_RESTART_ROOT = Path.home() / ".codescribe/agent-bridge/runtime/restart-if-idle"
+# 2026-11-09 (scripts/restart-if-idle moves it to x9bus.app when idle).
+APP_EXECUTABLE_NAMES = ("x9bus", "Codescribe")
+DEFAULT_RESTART_ROOT = Path.home() / ".x9bus/agent-bridge/runtime/restart-if-idle"
 
 SURFACES: dict[str, dict[str, str]] = {
     "core-ledger": {
@@ -109,7 +109,7 @@ def run_cmd(argv: list[str], cwd: Path = REPO_ROOT) -> tuple[int, str]:
 
 
 def running_codescribe_pids() -> set[int]:
-    rc, out = run_cmd(["/usr/bin/pgrep", "-x", "|".join(APP_EXECUTABLE_NAMES)])
+    rc, out = run_cmd(["/usr/bin/pgrep", "-i", "-x", "|".join(APP_EXECUTABLE_NAMES)])
     if rc not in (0, 1):
         return set()
     return {int(val) for val in out.split() if val.isdecimal()}
@@ -160,12 +160,9 @@ def resolve_restart_root() -> Path:
 
 
 def resolve_bus_helper() -> Path | None:
-    """Prefer the public command name while reading older installed aliases."""
-    for name in ("x9bus", "cs-bus"):
-        helper = Path.home() / ".local/bin" / name
-        if helper.is_file():
-            return helper
-    return None
+    """The installed x9bus command, or None when it is absent."""
+    helper = Path.home() / ".local/bin/x9bus"
+    return helper if helper.is_file() else None
 
 
 def inspect_running_and_installed(
@@ -310,7 +307,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
 
 
 def cmd_login(args: argparse.Namespace) -> int:
-    codescribe_home = Path.home() / ".codescribe"
+    codescribe_home = Path.home() / ".x9bus"
     bus_binding = codescribe_home / "agent-bridge/vc.agent-audience-binding.v1.json"
     bus_helper = resolve_bus_helper()
     checks: list[dict[str, Any]] = []
@@ -327,7 +324,7 @@ def cmd_login(args: argparse.Namespace) -> int:
             "name": "agent-bridge-binding",
             "ok": binding_ok,
             "detail": str(bus_binding) if binding_ok else "missing or invalid JSON",
-            "fix": "Start X9Bus or run x9bus --status to initialize agent-bridge",
+            "fix": "Start x9bus or run x9bus --status to initialize agent-bridge",
         }
     )
 
@@ -596,11 +593,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_doc.add_argument("--json", action="store_true")
     p_doc.set_defaults(func=cmd_doctor)
 
-    p_dev = sub.add_parser("dev", help="Verify running X9Bus.app or live Voice Lab status")
+    p_dev = sub.add_parser("dev", help="Verify running x9bus.app or live Voice Lab status")
     p_dev.add_argument("--json", action="store_true")
     p_dev.set_defaults(func=cmd_dev)
 
-    p_login = sub.add_parser("login", help="Verify local ~/.codescribe bridge and settings state")
+    p_login = sub.add_parser("login", help="Verify local ~/.x9bus bridge and settings state")
     p_login.add_argument("--json", action="store_true")
     p_login.set_defaults(func=cmd_login)
 

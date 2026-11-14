@@ -1,7 +1,7 @@
 ---
 name: x9bus
 description: >
-  Connects this chat agent to the X9Bus transcript bus with a named mailbox,
+  Connects this chat agent to the x9bus transcript bus with a named mailbox,
   provider wakeup, retained conversation context and verified voice delivery. Also guides explicit CLI
   transcript consumption. Use for "/x9bus", "x9bus", "x9say", "wpięcie w bus", "Hej Roman",
   "named agent on the transcript bus", "transcribe last", or "dyktowanie do CLI".
@@ -14,12 +14,12 @@ metadata:
   dogfooding: "required for repo-impacting work"
 ---
 
-# X9Bus — connect, read, acknowledge, reply
+# x9bus — connect, read, acknowledge, reply
 
-Connect this chat to a named X9Bus channel and reply through its retained
+Connect this chat to a named x9bus channel and reply through its retained
 voice. App/skill edits do not request a connection.
 
-Use **user** for the person using X9Bus.
+Use **user** for the person using x9bus.
 Keep this entrypoint below 12,000 characters and UTF-8 bytes; put details in references.
 
 ## Choose the operation first
@@ -52,7 +52,6 @@ Validate the channel as one digit 1–9. Quote arguments as data.
 
 Check `x9bus --version` and `x9say --version` at connect or when diagnosing;
 if absent from PATH, use `~/.local/bin/x9bus` and `~/.local/bin/x9say`.
-`cs-bus` and `cs-say` remain compatibility aliases for existing client setups.
 Missing helpers authorize no installation or app restart.
 
 ```bash
@@ -79,7 +78,7 @@ recovery and inherited messages. An undrained reader must resume, not be killed.
 ## Arm wakeup for this provider
 
 Follow [Monitor and agent wakeup](references/monitor.md) before ending the turn.
-Claude Code uses the X9Bus plugin or a completion-notifying background
+Claude Code uses the x9bus plugin or a completion-notifying background
 task; so do Kimi and agy. Codex runs `x9bus --watch --until-event` in one `tty`
 exec cell beside `codex-queue`; other output-notifying providers reuse one
 `--watch --bell` monitor. A queue, bare shell or `tail -F` alone proves no wakeup.

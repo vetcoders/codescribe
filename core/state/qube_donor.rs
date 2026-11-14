@@ -1,8 +1,8 @@
 //! Opt-in qube donor: persist session WAV + delivered transcript for lexicon mining.
 //!
 //! When `CODESCRIBE_QUBE_DONOR=on`, each stop writes a date-subfolder pair under
-//! `~/.codescribe/qube_inbox/<YYYY-MM-DD>/<session_ts>.{wav,txt}` so `qube-daemon`
-//! (`--input ~/.codescribe/qube_inbox`) can mine lexicon candidates even when
+//! `~/.x9bus/qube_inbox/<YYYY-MM-DD>/<session_ts>.{wav,txt}` so `qube-daemon`
+//! (`--input ~/.x9bus/qube_inbox`) can mine lexicon candidates even when
 //! ASR mode (donor never runs Whisper — files only).
 //!
 //! Default is hard-off. Persist failures log a warning and never fail delivery.
@@ -31,7 +31,7 @@ pub fn qube_donor_enabled() -> bool {
     }
 }
 
-/// Base inbox directory: `~/.codescribe/qube_inbox` (or `CODESCRIBE_DATA_DIR/qube_inbox`).
+/// Base inbox directory: `~/.x9bus/qube_inbox` (or `CODESCRIBE_DATA_DIR/qube_inbox`).
 pub fn qube_inbox_base_dir() -> PathBuf {
     Config::config_dir().join(INBOX_DIRNAME)
 }

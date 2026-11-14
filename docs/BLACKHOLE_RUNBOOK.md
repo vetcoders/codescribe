@@ -34,7 +34,7 @@ There are three distinct operations:
 
 - **Calibration handoff:** the agent plays a file; the Founder clicks calibration
   in Settings. Do not click native Start or Stop on their behalf.
-- **Native acceptance:** X9Bus.app Start → file playback → Stop → terminal
+- **Native acceptance:** x9bus.app Start → file playback → Stop → terminal
   event and actual delivery. This is the required app test.
 - **Engine harness:** `scripts/e2e-blackhole-dictation.sh` runs Cargo capture tests.
   It does not prove the installed app, overlay or native delivery works.
@@ -157,7 +157,7 @@ must pass the preflight above before using that attempt to bisect app builds.
 The earlier normalized player and raw afplay runs are different experimental
 conditions and must not be pooled.
 
-Private original regression filenames under `~/.codescribe/sessions/` on Dragon:
+Private original regression filenames under `~/.x9bus/sessions/` on Dragon:
 
 - `agent-channel-3-749e7099-1dd6-4557-a612-a1679473f7e4.wav` — about 25 s.
 - `agent-channel-0-c05faaa9-294e-4413-a01c-340a8460ba33.wav` — about 42 s.

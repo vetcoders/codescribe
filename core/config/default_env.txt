@@ -1,4 +1,4 @@
-# Codescribe Configuration
+# x9bus Configuration
 # Generated automatically - edit with care
 
 # === Secrets ===
@@ -34,7 +34,7 @@ HOLD_BADGE_OFFSET_Y=-10
 
 # Clean committed transcript observer. Unset uses
 # $XDG_STATE_HOME/codescribe/transcript-events.jsonl when available, otherwise
-# CODESCRIBE_DATA_DIR/transcript-events.jsonl (default ~/.codescribe/...).
+# CODESCRIBE_DATA_DIR/transcript-events.jsonl (default ~/.x9bus/...).
 # CODESCRIBE_TRANSCRIPT_BUS_PATH=
 
 # Unified runtime pipeline (event-based) is always active.

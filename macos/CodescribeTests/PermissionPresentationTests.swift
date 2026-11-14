@@ -68,7 +68,7 @@ final class PermissionPresentationTests: XCTestCase {
   func testReopenHintStatesMissingAccessWithoutPromisingARestartFix() throws {
     let english = try XCTUnwrap(
       PermissionKind.accessibility.repairNote(for: .denied, requested: true, locale: en))
-    XCTAssertTrue(english.hasPrefix("X9Bus doesn’t have access yet."), english)
+    XCTAssertTrue(english.hasPrefix("x9bus doesn’t have access yet."), english)
     XCTAssertTrue(english.contains("may"), english)
     XCTAssertFalse(english.hasPrefix("Already turned on?"), english)
 

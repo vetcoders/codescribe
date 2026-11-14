@@ -84,7 +84,7 @@ final class OverlayBroadcastSentToTests: XCTestCase {
       names.map { ["name": $0, "channel": owners[$0]?["channel"] ?? "9"] }
     }
 
-    /// One channel-0 copy of a typed text, as `cs-bus --send-text --channel 0`
+    /// One channel-0 copy of a typed text, as `x9bus --send-text --channel 0`
     /// publishes it per admitted recipient, with the frozen list stamped.
     func typedCopy(_ messageID: String, to name: String, sentTo: [String]?) -> [String: Any] {
       var row: [String: Any] = [
@@ -99,7 +99,7 @@ final class OverlayBroadcastSentToTests: XCTestCase {
       return row
     }
 
-    /// An agent's text to channel 0 (`cs-bus --send … --to 0`): one row, the
+    /// An agent's text to channel 0 (`x9bus --send … --to 0`): one row, the
     /// recipients frozen at publication, the admitted list stamped.
     func agentText(_ messageID: String, from author: String, to names: [String], sentTo: [String])
       -> [String: Any]
@@ -426,7 +426,7 @@ final class OverlayBroadcastSentToTests: XCTestCase {
       message.readReceipt, OverlayReadReceipt(read: 1, denominator: 2, unreceipted: []))
   }
 
-  /// `cs-bus --ack` writes `read.json`, then the app appends its own
+  /// `x9bus --ack` writes `read.json`, then the app appends its own
   /// `codescribe.agent-ack.v1` row; a poll can consume that row before it
   /// lists the directory. The row paints the copy's row, but only the file
   /// counts and only the file ends the listing.

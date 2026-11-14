@@ -3,7 +3,7 @@
 //! ## Submodules
 //!
 //! - `conversation` - Voice Chat session tracking (previous_response_id)
-//! - `history` - Transcript history management (~/.codescribe/transcriptions/)
+//! - `history` - Transcript history management (~/.x9bus/transcriptions/)
 
 pub mod conversation;
 /// Persisted transcription/session history store and query helpers.

@@ -786,7 +786,7 @@ and development); Whisper resolves from the paths below. Explicit fat builds
 may still opt into binary embedding:
 
 1. `CODESCRIBE_MODEL_PATH` environment variable
-2. `~/.codescribe/models/whisper-large-v3-turbo/` (fp16 default)
+2. `~/.x9bus/models/whisper-large-v3-turbo/` (fp16 default)
 3. A complete explicitly configured Hugging Face snapshot
 
 Every candidate must contain config, tokenizer, mel filters and safetensors
@@ -794,7 +794,7 @@ weights, and must pass config plus safetensors-header checks proving that it is
 not quantized. Q8 has no runtime fallback path.
 
 MiniLM resolution: `CODESCRIBE_EMBEDDER_PATH`, then
-`X9Bus.app/Contents/Resources/models/embedder`, then the configured/default
+`x9bus.app/Contents/Resources/models/embedder`, then the configured/default
 Hugging Face cache snapshot. `CODESCRIBE_EMBED_EMBEDDER=1` is the explicit
 binary-embed escape hatch.
 

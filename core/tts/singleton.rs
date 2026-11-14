@@ -59,7 +59,7 @@ fn resolve_model_path_fallback() -> Result<PathBuf> {
     // 3. Default models directory
     let base_dirs = BaseDirs::new().ok_or_else(|| anyhow!("Cannot determine home directory"))?;
     let home = base_dirs.home_dir();
-    let models_dir = home.join(".codescribe").join("models").join(DEFAULT_MODEL);
+    let models_dir = home.join(".x9bus").join("models").join(DEFAULT_MODEL);
     if models_dir.join("config.json").exists() {
         info!("Using TTS model from: {}", models_dir.display());
         return Ok(models_dir);

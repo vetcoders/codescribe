@@ -47,7 +47,7 @@ default = ""
 type = "string"
 reload = "restart"
 category = "test"
-description = "Cargo home; replay and bridge test fixtures derive the user's home from its parent when HOME carries no ~/.codescribe/data_assets (sandboxed-HOME E2E)"
+description = "Cargo home; replay and bridge test fixtures derive the user's home from its parent when HOME carries no ~/.x9bus/data_assets (sandboxed-HOME E2E)"
 
 [vars.CODESCRIBE_STREAM_TEST_WAV]
 default = ""
@@ -65,7 +65,7 @@ default = "4"
 type = "u64"
 reload = "restart"
 category = "runtime"
-description = "Named Tokio async workers owned by X9Bus.app (clamped to 1-16; invalid values fall back to 4)"
+description = "Named Tokio async workers owned by x9bus.app (clamped to 1-16; invalid values fall back to 4)"
 range = "1-16"
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -743,7 +743,7 @@ default = ""
 type = "string"
 reload = "restart"
 category = "test"
-description = "scripts/bench-stt.sh output directory under ~/.codescribe"
+description = "scripts/bench-stt.sh output directory under ~/.x9bus"
 
 [vars.BENCH_STT_LANGUAGE]
 default = "pl"
@@ -1473,7 +1473,7 @@ default = ""
 type = "string"
 reload = "restart"
 category = "storage"
-description = "Override data directory (default: ~/.codescribe); high-churn data (logs, overlay caches) lives in its data.noindex subfolder, which Spotlight does not index"
+description = "Override data directory (default: ~/.x9bus); high-churn data (logs, overlay caches) lives in its data.noindex subfolder, which Spotlight does not index"
 
 [vars.CODESCRIBE_TRANSCRIPT_BUS_PATH]
 default = ""
@@ -1533,7 +1533,7 @@ default = "off"
 type = "string"
 reload = "hot"
 category = "quality"
-description = "Opt-in qube donor at stop (off|on, default off). When on, copies each session's WAV + delivered transcript into ~/.codescribe/qube_inbox/<YYYY-MM-DD>/<session_ts>.{wav,txt} for lexicon candidate mining by qube-daemon. Writes files only — never runs Whisper. Independent of ASR mode. Persist failures log a warning and never fail delivery."
+description = "Opt-in qube donor at stop (off|on, default off). When on, copies each session's WAV + delivered transcript into ~/.x9bus/qube_inbox/<YYYY-MM-DD>/<session_ts>.{wav,txt} for lexicon candidate mining by qube-daemon. Writes files only — never runs Whisper. Independent of ASR mode. Persist failures log a warning and never fail delivery."
 
 [vars.QUBE_DAEMON_USE_CLOUD_STT]
 default = "0"
@@ -1824,11 +1824,11 @@ category = "storage"
 description = "Power-user age compaction for acoustic Bus evidence. A positive day count enables startup and idle passes; unset or zero leaves evidence intact. Delivery rows remain permanent."
 
 [vars.AGENT_WORKSPACE_ROOTS]
-default = "~/.codescribe"
+default = "~/.x9bus"
 type = "string"
 reload = "restart"
 category = "assistive"
-description = "Colon-separated workspace root directories the agent's list_projects tool scans (recursively, bounded depth, build/hidden dirs pruned) to resolve a project name to an absolute path. Defaults to ~/.codescribe — always exists, holds no checkouts, imposes no directory convention."
+description = "Colon-separated workspace root directories the agent's list_projects tool scans (recursively, bounded depth, build/hidden dirs pruned) to resolve a project name to an absolute path. Defaults to ~/.x9bus — always exists, holds no checkouts, imposes no directory convention."
 
 [vars.ASSISTIVE_CONTEXT_PROMPT_MAX_CHARS]
 default = "5000"
@@ -1884,7 +1884,7 @@ default = ""
 type = "string"
 reload = "rebuild"
 category = "install"
-description = "Existing Voice Lab checkout used by installation, bundle pack embedding, and development launch config seeding instead of cloning (~/.codescribe/src/voice-lab)"
+description = "Existing Voice Lab checkout used by installation, bundle pack embedding, and development launch config seeding instead of cloning (~/.x9bus/src/voice-lab)"
 
 [vars.VOICE_LAB_INSTALL_SETTINGS]
 default = ""

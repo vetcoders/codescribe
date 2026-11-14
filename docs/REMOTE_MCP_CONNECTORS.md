@@ -1,7 +1,7 @@
 # Remote MCP connectors
 
 Codescribe can connect the agent to MCP servers over Streamable HTTP. Remote
-and local (`stdio`) servers share the same `~/.codescribe/mcp.json` registry,
+and local (`stdio`) servers share the same `~/.x9bus/mcp.json` registry,
 tool namespace, and Allow / Ask / Deny policy gateway.
 
 ## Add a connector

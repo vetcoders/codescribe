@@ -253,6 +253,11 @@ final class OverlayHintPanel {
   private var pendingDismissal: Task<Void, Never>?
   private var closeCallback: (() -> Void)?
 
+  /// Where the pointer is, in screen coordinates. Card retention is decided
+  /// by geometry; a test names the pointer instead of inheriting the place
+  /// the physical mouse happens to rest.
+  var pointerLocation: () -> CGPoint = { NSEvent.mouseLocation }
+
   /// The window currently presenting a hint, for tests and diagnostics.
   var presentedPanel: NSPanel? { panel?.isVisible == true ? panel : nil }
 
@@ -279,7 +284,7 @@ final class OverlayHintPanel {
   func retainsPointer(owner: OverlayHintAnchor) -> Bool {
     guard self.owner === owner, interactive, let panel = presentedPanel else { return false }
     return pointerInside
-      || (panel.alphaValue > 0 && panel.frame.contains(NSEvent.mouseLocation))
+      || (panel.alphaValue > 0 && panel.frame.contains(pointerLocation()))
   }
 
   /// The child takes its parent's level and follows the parent's presence
@@ -322,7 +327,7 @@ final class OverlayHintPanel {
     // mode is `self.interactive` (a plain tooltip arriving under the card is
     // exactly the case).
     if self.owner !== owner, self.interactive, panel.isVisible,
-      panel.alphaValue > 0, panel.frame.contains(NSEvent.mouseLocation)
+      panel.alphaValue > 0, panel.frame.contains(pointerLocation())
     {
       return
     }
@@ -391,7 +396,7 @@ final class OverlayHintPanel {
     // where the pager sits, so a shorter page does not pull the card out from
     // under the pointer (which would read as leaving and close it).
     if !opening, interactive, panel.isVisible,
-      pointerInside || (panel.alphaValue > 0 && panel.frame.contains(NSEvent.mouseLocation))
+      pointerInside || (panel.alphaValue > 0 && panel.frame.contains(pointerLocation()))
     {
       frame.origin.y = panel.frame.minY
       let top = bounds.maxY - Self.screenInset
@@ -425,7 +430,7 @@ final class OverlayHintPanel {
         // The pointer really in the card keeps it, whatever the hover bit says.
         if self.pointerInside { return }
         if let panel = self.panel, panel.isVisible, panel.alphaValue > 0,
-          panel.frame.contains(NSEvent.mouseLocation)
+          panel.frame.contains(pointerLocation())
         {
           return
         }

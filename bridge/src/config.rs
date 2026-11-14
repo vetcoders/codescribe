@@ -236,7 +236,7 @@ pub struct CsSettings {
     /// Workspace root directories the agent scans (`list_projects` tool) to
     /// resolve project names to paths (`AGENT_WORKSPACE_ROOTS`, colon-joined on
     /// the wire). Effective value: never empty here — defaults to
-    /// `["~/.codescribe"]` so the Settings UI always shows the root the tool
+    /// `["~/.x9bus"]` so the Settings UI always shows the root the tool
     /// will actually scan. Written back via `update_config` with the same key
     /// (env-managed, NOT promoted).
     pub agent_workspace_roots: Vec<String>,
@@ -277,7 +277,7 @@ impl CsSettings {
             settings.agent_workspace_roots.clone().unwrap_or_default(),
         );
         if agent_workspace_roots.is_empty() {
-            agent_workspace_roots.push("~/.codescribe".to_string());
+            agent_workspace_roots.push("~/.x9bus".to_string());
         }
         Self {
             hold_exclusive: config.hold_exclusive,
@@ -1242,7 +1242,7 @@ impl CodescribeConfig {
         Ok(())
     }
 
-    /// Absolute path to the config directory (`~/.codescribe`, or the
+    /// Absolute path to the config directory (`~/.x9bus`, or the
     /// `CODESCRIBE_DATA_DIR` override).
     pub fn config_dir(&self) -> String {
         Config::config_dir().to_string_lossy().to_string()

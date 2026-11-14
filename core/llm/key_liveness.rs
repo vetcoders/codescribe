@@ -487,7 +487,7 @@ fn probe_github_token(client: &Client, account: &str, api_key: &str) -> ApiKeyLi
     let response = client
         .get(&endpoint)
         .bearer_auth(api_key)
-        .header("User-Agent", "Codescribe API key liveness probe")
+        .header("User-Agent", "x9bus API key liveness probe")
         .send();
 
     response_result(account, endpoint, response)

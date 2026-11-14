@@ -22,7 +22,7 @@ class PublisherManifestTests(unittest.TestCase):
         self.publisher = self.root / "bin/codescribe"
         self.publisher.write_bytes(b"unsigned-publisher")
         self.publisher.chmod(0o755)
-        helper = self.root / "bin/cs-bus"
+        helper = self.root / "bin/x9bus"
         helper.write_bytes(b"ordinary-helper")
         entries = [{"path": str(path.relative_to(self.root)), "bytes": path.stat().st_size,
                     "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "mode": "0755"}
@@ -40,7 +40,7 @@ class PublisherManifestTests(unittest.TestCase):
 
     def test_helper_tampering_is_refused_without_rewriting_manifest(self):
         before = self.manifest.read_bytes()
-        (self.root / "bin/cs-bus").write_bytes(b"tampered-helper")
+        (self.root / "bin/x9bus").write_bytes(b"tampered-helper")
         with self.assertRaises(ValueError):
             MODULE.refresh(self.root)
         self.assertEqual(self.manifest.read_bytes(), before)
@@ -52,7 +52,7 @@ class PublisherManifestTests(unittest.TestCase):
 
     def test_redirected_publisher_is_refused(self):
         self.publisher.unlink()
-        self.publisher.symlink_to(self.root / "bin/cs-bus")
+        self.publisher.symlink_to(self.root / "bin/x9bus")
         with self.assertRaises(ValueError):
             MODULE.refresh(self.root)
 

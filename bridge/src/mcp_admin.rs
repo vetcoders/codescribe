@@ -1,6 +1,6 @@
 //! MCP management surface — read/write UniFFI wrapper over the core MCP config
 //! store (`core/mcp/config_store.rs`). Distinct from the read-only
-//! `agent_status` slice: this one MUTATES `~/.codescribe/mcp.json` (add / update
+//! `agent_status` slice: this one MUTATES `~/.x9bus/mcp.json` (add / update
 //! / remove) and can spawn a server to test it.
 //!
 //! Also exposes the B2 tool-permission gateway: durable allow/ask/deny policy

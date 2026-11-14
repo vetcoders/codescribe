@@ -71,12 +71,12 @@ private final class OverlayChannelFileObservation: Sendable {
   }
 
   private static let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+    subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
     category: "channel-observation")
   let events: AsyncStream<Void>
   private let sink: OverlayChannelObservationSink
   private let root: URL
-  private let queue = DispatchQueue(label: "com.vetcoders.codescribe.channel-observation")
+  private let queue = DispatchQueue(label: "app.vetcoders.x9bus.channel-observation")
   private let state: Mutex<State>
 
   /// The path FSEvents will name. `resolvingSymlinksInPath` drops `/private`
@@ -3417,7 +3417,7 @@ final class OverlayState {
       if send.phase == .dispatching {
         textMessageErrors[send.conversationID] = String(
           localized:
-            "X9Bus quit while this message was being sent. It may already have reached the agent; check before sending it again."
+            "x9bus quit while this message was being sent. It may already have reached the agent; check before sending it again."
         )
       }
       if let existing = unadoptedComposerDrafts[send.conversationID] {
@@ -5273,7 +5273,7 @@ final class OverlayState {
       presentTerminalError(
         message: String(
           localized:
-            "Microphone access is off for X9Bus. Enable it in System Settings › Privacy & Security › Microphone."
+            "Microphone access is off for x9bus. Enable it in System Settings › Privacy & Security › Microphone."
         ),
         toast: String(localized: "Microphone access denied")
       )
@@ -5909,7 +5909,7 @@ final class OverlayState {
     // injected `engine` — so a mocked engine does NOT stop it, and the XCTest
     // suite was appending two synthetic corrections ("original delivered
     // transcript here with user fix") to the FOUNDER'S live
-    // ~/.codescribe/quality/corrections.jsonl on every run. 276 of 501 rows
+    // ~/.x9bus/quality/corrections.jsonl on every run. 276 of 501 rows
     // in the real store came from test runs, and they surfaced in Settings ›
     // Dictionary as if the user had made them (Founder screenshot
     // 2026-08-09 14:21, three seconds after a suite finished). The keychain
@@ -6729,7 +6729,7 @@ final class OverlayState {
     if message.contains("speech_auth_denied") || message.contains("speech_auth_restricted") {
       return String(
         localized:
-          "Speech Recognition is off for X9Bus — enable it in System Settings › Privacy & Security › Speech Recognition"
+          "Speech Recognition is off for x9bus — enable it in System Settings › Privacy & Security › Speech Recognition"
       )
     }
     return String(
@@ -7308,6 +7308,7 @@ final class OverlayState {
       // cursor (a format answers with a derived projection at the same
       // revision), so the read follows each one; only the newest lands.
       if projection.reducerAction == "apply_manual_edit"
+        || projection.reducerAction == "apply_direct_document_revision"
         || projection.reducerAction == "derived_projection" || isLifecycleTerminal
       {
         loadDocumentVersions()

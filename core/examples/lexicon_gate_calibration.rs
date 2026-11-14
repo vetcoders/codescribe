@@ -43,7 +43,7 @@ fn main() -> anyhow::Result<()> {
     embedder::init()?;
 
     let lexicon_path = std::path::PathBuf::from(std::env::var("HOME").expect("HOME"))
-        .join(".codescribe/lexicon.custom.jsonl");
+        .join(".x9bus/lexicon.custom.jsonl");
     let raw = std::fs::read_to_string(&lexicon_path)?;
 
     // GOOD population: every (mispronunciation, term) pair the product accepted.

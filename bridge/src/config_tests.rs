@@ -1390,7 +1390,7 @@ mod settings_snapshot_tests {
 
     /// Workspace roots must round-trip through durable settings.json and be
     /// rebuilt identically by a brand-new bridge handle. The failure this pins:
-    /// a fresh instance falling back to the `["~/.codescribe"]` default and
+    /// a fresh instance falling back to the `["~/.x9bus"]` default and
     /// quietly discarding the operator's configured roots.
     #[test]
     #[serial]
@@ -1670,7 +1670,7 @@ mod runtime_snapshot_cache_tests {
                         } else if key == "CODESCRIBE_ENV_PATH" {
                             // Pin the .env path to a nonexistent file inside the
                             // sandbox. Removing the key instead would let loads
-                            // fall back to the real ~/.codescribe/.env, whose
+                            // fall back to the real ~/.x9bus/.env, whose
                             // retired keys (e.g. AGENT_WORKSPACE_ROOTS) make any
                             // concurrent non-serial config load run migration
                             // writes against whatever settings.json

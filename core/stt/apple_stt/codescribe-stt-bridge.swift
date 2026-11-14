@@ -175,7 +175,7 @@ dispatchMain()
 ///
 /// Gated by `CODESCRIBE_BRIDGE_DISCLAIM=1` (set by `make engine-auth` /
 /// `test-engine-apple` / the BlackHole harness). The production path — bridge
-/// spawned by X9Bus.app — must NOT disclaim: there the bridge inherits
+/// spawned by x9bus.app — must NOT disclaim: there the bridge inherits
 /// the app's Speech Recognition grant, which is the one users actually see.
 private func respawnSelfResponsibleIfRequested() {
     let env = ProcessInfo.processInfo.environment
@@ -1091,7 +1091,7 @@ private func recognizeSfSpeechBufferWindow(
     request.contextualStrings = sanitizedContextualStrings(contextualStrings)
     // Isolate non-Sendable Speech request behind a serial-queue handle so
     // Dispatch/AVAudio @Sendable completions never capture it bare (S-4).
-    let requestHandle = SfSpeechRequestHandle(request, label: "com.vetcoders.codescribe.stt.sf-buffer")
+    let requestHandle = SfSpeechRequestHandle(request, label: "app.vetcoders.x9bus.stt.sf-buffer")
 
     let engine = AVAudioEngine()
     let player = AVAudioPlayerNode()
@@ -1326,7 +1326,7 @@ private func transcribeStreaming(
     request.contextualStrings = sanitizedContextualStrings(contextualStrings)
     // Stream PCM pump runs on a Dispatch queue (@Sendable); isolate the bare
     // request so append/endAudio never cross the Sendable boundary (L1068).
-    let requestHandle = SfSpeechRequestHandle(request, label: "com.vetcoders.codescribe.stt.sf-stream")
+    let requestHandle = SfSpeechRequestHandle(request, label: "app.vetcoders.x9bus.stt.sf-stream")
 
     emitStreamEvent(StreamEventOut(event: "ready"))
 
@@ -2119,7 +2119,7 @@ final class SfSpeechRequestHandle: @unchecked Sendable {
 
     init(
         _ request: SFSpeechAudioBufferRecognitionRequest,
-        label: String = "com.vetcoders.codescribe.stt.sf-request"
+        label: String = "app.vetcoders.x9bus.stt.sf-request"
     ) {
         self.request = request
         self.queue = DispatchQueue(label: label)

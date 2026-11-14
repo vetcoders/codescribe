@@ -2,7 +2,7 @@
 """Safe runtime-to-trash hygiene tool for Codescribe.
 
 Moves historical backup folders, orphaned follower logs, expired bridge artifacts,
-and old sessions/transcriptions from ~/.codescribe into a timestamped subfolder
+and old sessions/transcriptions from ~/.x9bus into a timestamped subfolder
 in ~/.Trash/codescribe-cleanup-<YYYYMMDD-HHMMSS>/ while preserving directory structure.
 
 Hard Invariants:
@@ -606,8 +606,8 @@ def main() -> None:
     parser.add_argument(
         "--codescribe-root",
         type=Path,
-        default=Path.home() / ".codescribe",
-        help="Root Codescribe runtime directory (default: ~/.codescribe)",
+        default=Path.home() / ".x9bus",
+        help="Root Codescribe runtime directory (default: ~/.x9bus)",
     )
     parser.add_argument(
         "--trash-root",

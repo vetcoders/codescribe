@@ -2010,15 +2010,15 @@ fn operator_configuration_fingerprints() -> Result<Vec<FileFingerprint>> {
     let mut fingerprints = [
         (
             "settings_json",
-            home.join("Library/Application Support/Codescribe/settings.json"),
+            home.join("Library/Application Support/x9bus/settings.json"),
         ),
-        ("dotenv", home.join(".codescribe/.env")),
+        ("dotenv", home.join(".x9bus/.env")),
     ]
     .into_iter()
     .map(|(label, path)| fingerprint_file(label, &path))
     .collect::<Result<Vec<_>>>()?;
 
-    let preferences = home.join("Library/Preferences/com.vetcoders.codescribe.plist");
+    let preferences = home.join("Library/Preferences/app.vetcoders.x9bus.plist");
     let exists = preferences.is_file();
     fingerprints.push(FileFingerprint {
         label: "preferences_plist_semantic".to_string(),

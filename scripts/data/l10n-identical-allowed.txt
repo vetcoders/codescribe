@@ -25,7 +25,7 @@
 %@ · %@ / %@ MB
 
 # Product, vendor and tool names.
-# InfoPlist.xcstrings: the localized bundle names carry the product name X9Bus.
+# InfoPlist.xcstrings: the localized bundle names carry the product name x9bus.
 CFBundleDisplayName
 CFBundleName
 AICX MCP

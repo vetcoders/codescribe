@@ -1203,7 +1203,7 @@ enum SettingsQuickStartAction: String, CaseIterable {
 @MainActor
 final class SettingsViewModel: ObservableObject {
   static let agentBridgeLaunchSynchronizationDidFinish = Notification.Name(
-    "com.vetcoders.codescribe.agent-bridge-launch-synchronization"
+    "app.vetcoders.x9bus.agent-bridge-launch-synchronization"
   )
   // A launch-result projection for Settings instances opened after the task
   // finishes. Installation ownership remains in the on-disk managed receipt.
@@ -2444,7 +2444,7 @@ final class SettingsViewModel: ObservableObject {
         localized: "API keys will also be removed from Keychain and are not recoverable from Trash."
       )
     }
-    return message + " " + String(localized: "X9Bus will relaunch as a fresh install.")
+    return message + " " + String(localized: "x9bus will relaunch as a fresh install.")
   }
 
   /// Move all local app data to Trash through the Rust bridge, clear the app's
@@ -2880,7 +2880,7 @@ final class SettingsViewModel: ObservableObject {
   var interfaceLanguageRestartExplanation: String {
     String(
       localized: LocalizedStringResource(
-        "X9Bus will restart in this language. Your recording must finish first.",
+        "x9bus will restart in this language. Your recording must finish first.",
         locale: interfaceLanguage.locale,
         comment: "Interface language restart explanation in Settings"))
   }
@@ -3912,18 +3912,18 @@ final class SettingsViewModel: ObservableObject {
   // MARK: - Agent workspace roots (list_projects tool)
 
   /// Effective workspace roots the `list_projects` tool scans. Never empty —
-  /// the bridge fills the built-in default (`~/.codescribe`) when unset.
+  /// the bridge fills the built-in default (`~/.x9bus`) when unset.
   var agentWorkspaceRoots: [String] { settings.agentWorkspaceRoots }
 
   /// Persist the workspace roots as the colon-joined `AGENT_WORKSPACE_ROOTS`
   /// value. Blank/whitespace rows are dropped; an all-empty list clears the
-  /// override so the core falls back to `~/.codescribe`.
+  /// override so the core falls back to `~/.x9bus`.
   func setAgentWorkspaceRoots(_ roots: [String]) {
     let cleaned =
       roots
       .map { $0.trimmingCharacters(in: .whitespaces) }
       .filter { !$0.isEmpty }
-    settings.agentWorkspaceRoots = cleaned.isEmpty ? ["~/.codescribe"] : cleaned
+    settings.agentWorkspaceRoots = cleaned.isEmpty ? ["~/.x9bus"] : cleaned
     persist("AGENT_WORKSPACE_ROOTS", cleaned.joined(separator: ":"))
   }
 

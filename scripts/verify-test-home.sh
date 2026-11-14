@@ -22,7 +22,7 @@ else
     fi
 fi
 
-for codescribe_root in "$HOME/.codescribe" "$HOME/Library/Application Support/Codescribe"; do
+for codescribe_root in "$HOME/.x9bus" "$HOME/Library/Application Support/x9bus"; do
     if [[ -e "$codescribe_root" ]]; then
         echo "verify: test process wrote under sandbox HOME: $codescribe_root" >&2
         find "$codescribe_root" -print >&2

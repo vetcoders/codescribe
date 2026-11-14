@@ -7,7 +7,7 @@ extension CsWhisperModelStatus {
     available: false,
     embedded: false,
     path: nil,
-    modelsDir: "~/.codescribe/models",
+    modelsDir: "~/.x9bus/models",
     modelId: "whisper-large-v3-turbo",
     repo: "mlx-community/whisper-large-v3-turbo",
     sizeHint: "~1.6 GB"

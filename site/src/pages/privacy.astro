@@ -34,7 +34,7 @@ import { page } from "../lib/asset";
         <tr>
           <td><strong>Transcripts</strong></td>
           <td>Local history; configured AI services when used</td>
-          <td>Stored under <code>~/.codescribe/transcriptions/</code></td>
+          <td>Stored under <code>~/.x9bus/transcriptions/</code></td>
         </tr>
         <tr>
           <td><strong>AI requests</strong></td>
@@ -65,18 +65,18 @@ import { page } from "../lib/asset";
         defaults to Forever; choices are Forever / 30 days / 7 days / 24h / Off.
       </li>
       <li>
-        <strong>Transcripts</strong> — <code>~/.codescribe/transcriptions/</code
+        <strong>Transcripts</strong> — <code>~/.x9bus/transcriptions/</code
         >; you control retention.
       </li>
       <li>
         <strong>Configuration</strong> — settings plus optional <code
-          >~/.codescribe/.env</code
+          >~/.x9bus/.env</code
         >.
       </li>
       <li>
         <strong>API keys</strong> — macOS Keychain (and/or restricted local config).
       </li>
-      <li><strong>Prompts</strong> — <code>~/.codescribe/prompts/</code>.</li>
+      <li><strong>Prompts</strong> — <code>~/.x9bus/prompts/</code>.</li>
     </ul>
     <p>
       Once the local speech models and permissions are ready, recording, local
@@ -150,14 +150,14 @@ import { page } from "../lib/asset";
       verifies the signed licence locally.</p>
     <h2>Data retention and rights</h2>
     <p>
-      Audio lives locally under <code>~/.codescribe/takes/</code>,
-      <code>~/.codescribe/sessions/</code>, and the daily
-      <code>~/.codescribe/transcriptions/</code> archive. Finite retention expires
+      Audio lives locally under <code>~/.x9bus/takes/</code>,
+      <code>~/.x9bus/sessions/</code>, and the daily
+      <code>~/.x9bus/transcriptions/</code> archive. Finite retention expires
       completed owned audio after processing and read leases settle. Off applies
       to future takes and does not erase old recordings. Active takes keep their
       starting choice; uncertain completion or failed deletion preserves audio
       and records an error. Audio retention does not delete transcript text.
-      Transcript history lives under <code>~/.codescribe/</code>. You can
+      Transcript history lives under <code>~/.x9bus/</code>. You can
       disable history, delete files, or remove the whole directory. For EU users
       under GDPR-style access/erasure/portability requests: your data is already
       on your Mac as plain files you control. We do not operate a cloud account

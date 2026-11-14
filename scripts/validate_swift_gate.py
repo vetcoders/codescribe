@@ -146,7 +146,7 @@ SWIFT_TEST_MAX_TEST_SECONDS="$5"
 SWIFT_TEST_LOG="$6"
 shift 6'''),
     ('runner-isolation', r'''# Xcode forwards only TEST_RUNNER_ variables into the XCTest host. Keep its
-# native config and FFI on Make's disposable test root, never ~/.codescribe.
+# native config and FFI on Make's disposable test root, never ~/.x9bus.
 : "${CODESCRIBE_DATA_DIR:?test-swift requires an isolated test data directory}"
 export TEST_RUNNER_CODESCRIBE_DATA_DIR="$CODESCRIBE_DATA_DIR"
 export TEST_RUNNER_CODESCRIBE_DISABLE_KEYCHAIN=1'''),
@@ -155,7 +155,7 @@ export TEST_RUNNER_CODESCRIBE_DISABLE_KEYCHAIN=1'''),
 unset TEST_RUNNER_CODESCRIBE_AX_PROBE TEST_RUNNER_CODESCRIBE_INTERACTION_RUN_ID \
   TEST_RUNNER_CODESCRIBE_INTERACTION_SOURCE_SHA TEST_RUNNER_CODESCRIBE_INTERACTION_RECEIPTS'''),
     ('runner-bridge-isolation', r'''# The host's overlay polls the agent bridge and its Rust core answers the
-# channel roster from it. A live ~/.codescribe/agent-bridge drew a second
+# channel roster from it. A live ~/.x9bus/agent-bridge drew a second
 # overlay with the real conversations during a take (2026-10-13).
 mkdir -p "$CODESCRIBE_DATA_DIR/agent-bridge" || exit $?
 export TEST_RUNNER_CODESCRIBE_AGENT_BRIDGE_HOME="$CODESCRIBE_DATA_DIR/agent-bridge"'''),

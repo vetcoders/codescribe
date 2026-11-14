@@ -15,7 +15,7 @@ Ten dokument porządkuje **wszystkie zmienne środowiskowe** używane przez code
 
 > Źródło prawdy: zmienne używane w kodzie (runtime + build + testy). Nie ma tu żadnych „nowych” envów.
 >
-> **Uwaga:** GUI zapisuje „regularne” ustawienia do `~/Library/Application Support/Codescribe/settings.json`,
+> **Uwaga:** GUI zapisuje „regularne” ustawienia do `~/Library/Application Support/x9bus/settings.json`,
 > a sekrety trafiają do **macOS Keychain**. `.env` jest tylko dla power‑userów i override’ów.
 >
 > **Hotkeys truth:** per-mode bindings żyją już tylko w `settings.json` (`Settings → Modes & Shortcuts`).
@@ -118,7 +118,7 @@ i runtime nie może znaleźć Whispera przez cache / config:
 
 **Ścieżki / data dir**
 
-- `CODESCRIBE_DATA_DIR` > `~/.codescribe` (RESTART NEEDED)
+- `CODESCRIBE_DATA_DIR` > `~/.x9bus` (RESTART NEEDED)
 - `CODESCRIBE_ENV_PATH` nadpisuje lokalizację `.env` (RESTART NEEDED)
 
 **Model lokalny**
@@ -151,7 +151,7 @@ i runtime nie może znaleźć Whispera przez cache / config:
 
 ### Runtime aplikacji
 
-- `CODESCRIBE_APP_RUNTIME_WORKERS` (RESTART NEEDED; default `4`; clamp `1..16`) — liczba nazwanych workerów jedynego runtime'u Tokio należącego do X9Bus.app. Eksporty async UniFFI są natychmiast przenoszone na ten executor; wartość jest odczytywana wyłącznie przy pierwszym starcie runtime'u.
+- `CODESCRIBE_APP_RUNTIME_WORKERS` (RESTART NEEDED; default `4`; clamp `1..16`) — liczba nazwanych workerów jedynego runtime'u Tokio należącego do x9bus.app. Eksporty async UniFFI są natychmiast przenoszone na ten executor; wartość jest odczytywana wyłącznie przy pierwszym starcie runtime'u.
 
 ### Audio
 
@@ -258,9 +258,9 @@ i runtime nie może znaleźć Whispera przez cache / config:
 
 ## Testy (dla człowieka, bez bólu)
 
-Makefile **automatycznie** ładuje `~/.codescribe/.env` przy uruchamianiu testów.
+Makefile **automatycznie** ładuje `~/.x9bus/.env` przy uruchamianiu testów.
 
-**Domyślnie** testy używają Twojej referencji z `~/.codescribe/.env`.
+**Domyślnie** testy używają Twojej referencji z `~/.x9bus/.env`.
 Jeśli chcesz wymusić lokalny test LLM (diagnostycznie), uruchom:
 
 ```
@@ -331,5 +331,5 @@ CODESCRIBE_STREAM_NOVELTY=0.20
 
 ## Report expectation (dla wdrożeniowca)
 
-- Jeśli coś nie działa: sprawdź `~/.codescribe/.env` i porównaj z sekcją „B” i „C”.
+- Jeśli coś nie działa: sprawdź `~/.x9bus/.env` i porównaj z sekcją „B” i „C”.
 - Jeśli brak AI: sprawdź czy `LLM_*` są ustawione.

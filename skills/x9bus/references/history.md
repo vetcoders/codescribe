@@ -31,7 +31,7 @@ conversations. Never borrow an old session ID to make its history look current.
 
 Using the available native computer-use tool:
 
-1. Open the X9Bus widget, expand it if necessary, and open **Agents / Agenci**.
+1. Open the x9bus widget, expand it if necessary, and open **Agents / Agenci**.
 2. For the same resumed owner, select its current agent row. For a previous owner,
    expand **Saved conversations / Zapisane rozmowy** and select its matching row.
    Use the row's accessibility identifier/owner coordinates to distinguish

@@ -6,8 +6,8 @@
 //! 3. `.env` is optional and only used for env-managed / developer overrides
 //!
 //! Runtime/user settings are stored under:
-//! - `~/Library/Application Support/Codescribe/settings.json` on macOS
-//! - `~/.codescribe/.env` only when an optional power-user env file exists
+//! - `~/Library/Application Support/x9bus/settings.json` on macOS
+//! - `~/.x9bus/.env` only when an optional power-user env file exists
 //!
 //! ## Module Structure
 //!
@@ -235,7 +235,7 @@ mod tests {
 
     /// `config_dir` respects `CODESCRIBE_DATA_DIR`; in test builds it otherwise
     /// defaults to the per-process temporary root, never the account's real
-    /// `$HOME/.codescribe` — even when `HOME` points at a hostile directory.
+    /// `$HOME/.x9bus` — even when `HOME` points at a hostile directory.
     #[test]
     #[serial]
     fn test_config_dir() {
@@ -243,9 +243,9 @@ mod tests {
         // other tests mutate — without serialization this races and flakes.
         let previous_home = std::env::var_os("HOME");
         let hostile = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(hostile.path().join(".codescribe")).unwrap();
+        std::fs::create_dir_all(hostile.path().join(".x9bus")).unwrap();
         std::fs::write(
-            hostile.path().join(".codescribe/settings.json"),
+            hostile.path().join(".x9bus/settings.json"),
             r#"{"schema_version":3}"#,
         )
         .unwrap();

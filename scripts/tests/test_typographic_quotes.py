@@ -46,20 +46,20 @@ class TypographicQuotesTests(unittest.TestCase):
                 "name": "vagabond", "bus": str(root / "bus-1.jsonl")})
             args = argparse.Namespace(bridge_home=root, provider="claude-code",
                                       session="sender-session",
-                                      send='Zobacz "to", proszę, i `cs-bus --send "x"`', to="lena")
+                                      send='Zobacz "to", proszę, i `x9bus --send "x"`', to="lena")
             with patch.object(DEMUX, "publish_reply_event", return_value=RECEIPT) as publish, \
                  patch.object(DEMUX, "live_follower_pid", return_value=321), \
                  patch.object(DEMUX, "emit"):
                 self.assertEqual(DEMUX.send_peer_command(args), 0)
             self.assertEqual(publish.call_args.args[1]["text"],
-                             'Zobacz „to”, proszę, i `cs-bus --send "x"`')
+                             'Zobacz „to”, proszę, i `x9bus --send "x"`')
 
     def test_say_publishes_writers_quotes(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
             args = argparse.Namespace(
                 bridge_home=root, provider="claude-code", session="say-session", name="agent",
-                say='Ścieżka "główna" to `~/.codescribe/"x"`', voice=None, speed=None,
+                say='Ścieżka "główna" to `~/.x9bus/"x"`', voice=None, speed=None,
                 tts_vendor=None, reply_to=None)
             with patch.object(DEMUX, "reply_delivery_envelope", return_value=(root / "bus.jsonl", None)), \
                  patch.object(DEMUX, "voice_profile", return_value={"voice": "leo", "speed": 1.0}), \
@@ -68,7 +68,7 @@ class TypographicQuotesTests(unittest.TestCase):
                  patch.object(DEMUX, "speak_published_reply", return_value=0):
                 self.assertEqual(DEMUX.say_reply(args), 0)
             self.assertEqual(publish.call_args.args[1]["text"],
-                             'Ścieżka „główna” to `~/.codescribe/"x"`')
+                             'Ścieżka „główna” to `~/.x9bus/"x"`')
 
 
 if __name__ == "__main__":

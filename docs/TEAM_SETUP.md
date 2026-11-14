@@ -17,7 +17,7 @@ cd codescribe
 # Build and install the SwiftUI app over the Rust UniFFI core
 make app PROFILE=local-release
 make install-app
-/usr/bin/open "/Applications/X9Bus.app"
+/usr/bin/open "/Applications/x9bus.app"
 ```
 
 ### 3. Development Mode
@@ -25,18 +25,18 @@ make install-app
 ```bash
 # Build and launch the debug app bundle
 make app PROFILE=debug
-/usr/bin/open "$PWD/macos/build/Build/Products/Debug/X9Bus.app"
+/usr/bin/open "$PWD/macos/build/Build/Products/Debug/x9bus.app"
 ```
 
 Native dev/test launches must open the **app bundle through LaunchServices**.
 `make start` also uses LaunchServices but selects by app name first; use the
 explicit path above when choosing Debug or a particular build. Directly
-executing `X9Bus.app/Contents/MacOS/X9Bus` from a terminal or agent
+executing `x9bus.app/Contents/MacOS/x9bus` from a terminal or agent
 host is unsupported: TCC may attribute Speech Recognition to that host and
 abort even though the app bundle contains the usage description.
 
-Debug uses `com.vetcoders.codescribe.dev`; Release uses
-`com.vetcoders.codescribe`. Grant permissions separately for the app being
+Debug uses `app.vetcoders.x9bus.dev`; Release uses
+`app.vetcoders.x9bus`. Grant permissions separately for the app being
 tested. For an isolated manual profile, follow
 [Installation: supported native launch context](./INSTALLATION.md#supported-native-launch-context)
 and its `open --env` example. Opening an already running app does not change
@@ -135,7 +135,7 @@ codescribe bus status
 
 ## Configuration
 
-File: `~/.codescribe/.env`
+File: `~/.x9bus/.env`
 
 ```env
 USE_LOCAL_STT=1
@@ -164,7 +164,7 @@ LLM_ASSISTIVE_MODEL=gpt-5.5
 
 ### Custom Prompts
 
-Prompts are loaded from `~/.codescribe/prompts/` at each request (no restart needed):
+Prompts are loaded from `~/.x9bus/prompts/` at each request (no restart needed):
 
 - `formatting.txt` - System prompt for formatting mode (punctuation, structure)
 - `assistive.txt` - System prompt for assistive mode (KURIER/ASYSTENT logic)
@@ -183,7 +183,7 @@ make hooks
 make check       # fmt + clippy + unit tests
 
 # E2E tests with real API
-make test-sse    # SSE streaming tests (requires ~/.codescribe/.env)
+make test-sse    # SSE streaming tests (requires ~/.x9bus/.env)
 ```
 
 ### CI (GitHub Actions)

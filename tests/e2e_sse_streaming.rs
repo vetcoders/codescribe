@@ -1,7 +1,7 @@
 //! E2E tests for SSE streaming with real OpenAI/Libraxis Responses API
 //!
 //! Tests both FORMATTING and ASSISTIVE modes with real API calls.
-//! Config loaded from: ~/.codescribe/.env
+//! Config loaded from: ~/.x9bus/.env
 //!
 //! Run: make test-sse
 //!
@@ -11,13 +11,13 @@ use codescribe::{ai_formatting, config::Config};
 use serial_test::serial;
 use tracing_subscriber::EnvFilter;
 
-/// Load environment from ~/.codescribe/.env if not already set
+/// Load environment from ~/.x9bus/.env if not already set
 fn load_codescribe_env() {
     let Ok(home) = std::env::var("HOME") else {
         eprintln!("HOME not set");
         return;
     };
-    let env_path = std::path::PathBuf::from(home).join(".codescribe/.env");
+    let env_path = std::path::PathBuf::from(home).join(".x9bus/.env");
 
     if !env_path.exists() {
         eprintln!("Config not found: {:?}", env_path);

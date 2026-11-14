@@ -110,11 +110,8 @@ enum AgentWindowMetrics {
 /// for Mission Control, Exposé, and the Window menu. It is not painted, so the
 /// replacement top accessory is the detail header's only owner.
 enum AgentWindowChrome {
-  static func title(bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> String {
-    AppBranding.localized(
-      bundleIdentifier: bundleIdentifier,
-      x9bus: "X9Bus Agent",
-      codescribe: "Agent")
+  static func title() -> String {
+    String(localized: "x9bus Agent")
   }
 
   /// The one Agent window, built the same way for the app and its tests.
@@ -795,7 +792,7 @@ enum ThreadExportOutcome: Equatable {
           comment: "Placeholders: file name, then folder path")
     case .failed(let threadTitle, _):
       return Text(
-        "X9Bus couldn't write the Markdown file for “\(threadTitle)”. Check the Transcripts folder shown under Settings › User › Local data, then try again.",
+        "x9bus couldn't write the Markdown file for “\(threadTitle)”. Check the Transcripts folder shown under Settings › User › Local data, then try again.",
         comment: "The placeholder is the thread title")
     }
   }
@@ -805,8 +802,8 @@ enum ThreadExportOutcome: Equatable {
     (path as NSString).lastPathComponent
   }
 
-  /// `/Users/me/.codescribe/transcriptions/2026-10-03/x.md` →
-  /// `~/.codescribe/transcriptions/2026-10-03`.
+  /// `/Users/me/.x9bus/transcriptions/2026-10-03/x.md` →
+  /// `~/.x9bus/transcriptions/2026-10-03`.
   static func folderLabel(of path: String) -> String {
     ((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath
   }

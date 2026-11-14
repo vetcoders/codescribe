@@ -7,7 +7,7 @@ import Foundation
 /// collaborator a test can mock — writes to the operator's REAL data directory.
 /// That is not theoretical: `OverlayState.captureQualityIfEdited` calls the free
 /// `commitOverlayQualityRecord`, and every `make test-swift` run appended two
-/// synthetic corrections to `~/.codescribe/quality/corrections.jsonl`. By the
+/// synthetic corrections to `~/.x9bus/quality/corrections.jsonl`. By the
 /// time it was caught, 276 of 501 rows in the live store were test residue and
 /// they were rendering in Settings › Dictionary as the user's own corrections.
 ///
@@ -59,7 +59,7 @@ enum QualityCaptureHost {
   /// `AppModel()` in a test attaches the production overlay, whose delivery
   /// reader polls the agent bridge and the shared transcript bus every 500 ms,
   /// and the in-process Rust core answers the channel roster from the same
-  /// bridge. Against the real `~/.codescribe`, a test run during a take drew a
+  /// bridge. Against the real `~/.x9bus`, a test run during a take drew a
   /// second, English-language overlay with the live conversations (screen
   /// recording 2026-10-13 09:46, review 2026-10-14).
   ///

@@ -36,13 +36,13 @@ temp/
 
 # Local assets not tracked
 /.archive
-/.codescribe
+/.x9bus
 /.codex
 /.grok
 /.gemini
 /extracted_frames
 /.gemini-clipboard
-.codescribe.lock
+.x9bus.lock
 /.fastembed_cache
 /.loctree
 /.ai-agents
@@ -62,7 +62,7 @@ CONFIG_AUDIT.md
 /agents
 
 # Codescribe
-.codescribe/state/
+.x9bus/state/
 codescribe_memory_*.md
 codescribe_memory_*.json
 docs/runtime-diagnosis.md
@@ -86,7 +86,7 @@ site/.astro/
 *.sha256
 
 # Private STT fixtures (real operator speech + verbatim transcripts) live in
-# ~/.codescribe/data_assets — NEVER in the repo. Burned twice (deprivatize
+# ~/.x9bus/data_assets — NEVER in the repo. Burned twice (deprivatize
 # 2026-07, regression in #68). Only the contract README stays tracked.
 tests/assets/data_assets/*
 !tests/assets/data_assets/README.md

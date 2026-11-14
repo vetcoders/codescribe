@@ -1,7 +1,7 @@
 import Foundation
 
 /// The diagnostic log: a second file beside `codescribe.log` in
-/// `~/.codescribe/data.noindex/logs/`
+/// `~/.x9bus/data.noindex/logs/`
 /// for disturbances worth reading after the fact — presentation morphs, policy
 /// decisions, refusals (Maciej, 2026-10-17: a diagnostic log next to the main
 /// one, for "zaburzenia"). The unified log stays the live stream; this file

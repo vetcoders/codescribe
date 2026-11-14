@@ -1691,7 +1691,7 @@ enum DictationOverlayWindow {
   @MainActor
   static let brandWordWidth: CGFloat = {
     let font = NSFont.systemFont(ofSize: miniWordSize, weight: .bold)
-    let wordmark = AppBranding.wordmark()
+    let wordmark = AppBranding.productName
     return ceil(
       (wordmark as NSString).size(withAttributes: [.font: font, .kern: miniWordTracking])
         .width) + 1

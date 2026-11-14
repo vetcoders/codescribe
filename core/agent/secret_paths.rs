@@ -2,7 +2,7 @@
 //!
 //! A read-level `Allow` — the migration default for read-only tools, or a
 //! blanket per-tool/per-server operator rule — must never silently cover
-//! credential-bearing files. With `~/.codescribe` inside the workspace roots,
+//! credential-bearing files. With `~/.x9bus` inside the workspace roots,
 //! a plain `read_file` could lift `.env` or the `env` blocks of `mcp.json`
 //! without the operator ever seeing an approval card. The gateway therefore
 //! re-classifies any Allow whose input references a secret-bearing path down
@@ -97,11 +97,11 @@ mod tests {
     #[test]
     fn env_and_mcp_config_paths_are_secret() {
         for path in [
-            "/Users/op/.codescribe/.env",
-            "~/.codescribe/.env.debug",
-            "/Users/op/.codescribe/mcp.json",
-            "/Users/op/.codescribe/mcp.json.backup-20260720",
-            "/Users/op/.codescribe/tool_grants.json",
+            "/Users/op/.x9bus/.env",
+            "~/.x9bus/.env.debug",
+            "/Users/op/.x9bus/mcp.json",
+            "/Users/op/.x9bus/mcp.json.backup-20260720",
+            "/Users/op/.x9bus/tool_grants.json",
             "~/.ssh/id_rsa",
             "~/.ssh/known_hosts",
             "~/.ssh",
@@ -124,8 +124,8 @@ mod tests {
     fn ordinary_workspace_paths_and_bare_words_pass() {
         for path in [
             "/Users/op/project/src/main.rs",
-            "/Users/op/.codescribe/notes/todo.md",
-            "~/.codescribe/transcriptions/2026-08-04/raw.txt",
+            "/Users/op/.x9bus/notes/todo.md",
+            "~/.x9bus/transcriptions/2026-08-04/raw.txt",
             "/Users/op/project/environment.md",
             "keychain_env_docs.md",
             "/Users/op/project/notes.ssh.md",
@@ -145,12 +145,9 @@ mod tests {
     #[test]
     fn nested_arrays_and_objects_are_scanned() {
         let input = json!({
-            "args": ["cat", "~/.codescribe/.env"],
+            "args": ["cat", "~/.x9bus/.env"],
             "options": { "cwd": "/tmp" }
         });
-        assert_eq!(
-            find_secret_path(&input).as_deref(),
-            Some("~/.codescribe/.env")
-        );
+        assert_eq!(find_secret_path(&input).as_deref(), Some("~/.x9bus/.env"));
     }
 }

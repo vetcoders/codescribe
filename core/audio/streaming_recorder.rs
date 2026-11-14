@@ -4182,7 +4182,7 @@ mod tests {
             let path = std::env::var("HOME")
                 .ok()
                 .map(std::path::PathBuf::from)
-                .filter(|h| h.join(".codescribe/data_assets").is_dir())
+                .filter(|h| h.join(".x9bus/data_assets").is_dir())
                 .or_else(|| {
                     std::env::var("CARGO_HOME").ok().and_then(|c| {
                         std::path::PathBuf::from(c)
@@ -4191,7 +4191,7 @@ mod tests {
                     })
                 })
                 .expect("operator home")
-                .join(".codescribe/data_assets/01_no-to-dobra.wav");
+                .join(".x9bus/data_assets/01_no-to-dobra.wav");
             if !path.is_file() {
                 // Operator-local corpus acceptance: the hosted runner has no
                 // data_assets, and a missing fixture is not a VAD regression.
@@ -4468,7 +4468,7 @@ mod tests {
     #[test]
     fn test_vad_supervisor_segments_real_audio() {
         let corpus_dir =
-            std::path::PathBuf::from(shellexpand::tilde("~/.codescribe/transcriptions").as_ref());
+            std::path::PathBuf::from(shellexpand::tilde("~/.x9bus/transcriptions").as_ref());
         if !corpus_dir.exists() {
             eprintln!("Skipping: no transcriptions dir");
             return;

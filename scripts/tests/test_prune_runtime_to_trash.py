@@ -37,7 +37,7 @@ class TestPruneRuntimeToTrash(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.base = Path(self.temp_dir.name)
-        self.codescribe_root = self.base / ".codescribe"
+        self.codescribe_root = self.base / ".x9bus"
         self.trash_root = self.base / ".Trash"
 
         self.codescribe_root.mkdir(parents=True)

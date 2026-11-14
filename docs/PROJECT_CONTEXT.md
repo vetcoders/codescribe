@@ -48,7 +48,7 @@ Kontrakty: [AGENTS.md](../AGENTS.md), [STT](STT_CONTRACT.md), [bus](TRANSCRIPT_B
 
 ## Prawda runtime i bramki
 
-Na tej maszynie `~/.codescribe/data.noindex/logs/codescribe.log` zawiera tracing rdzenia, `diagnostic.log` diagnostykę Swift. Take'i: `~/.codescribe/takes/`, sesje: `~/.codescribe/sessions/`, voice lab: `~/.codescribe/voice-lab/` — lokalizacje jako relacja, sprawdź konfigurację i istnienie przed użyciem. Dane mogą być prywatne. Zawsze rozdziel źródła, zbudowany artefakt, zainstalowaną aplikację, uruchomiony proces i faktyczne zachowanie UI.
+Na tej maszynie `~/.x9bus/data.noindex/logs/codescribe.log` zawiera tracing rdzenia, `diagnostic.log` diagnostykę Swift. Take'i: `~/.x9bus/takes/`, sesje: `~/.x9bus/sessions/`, voice lab: `~/.x9bus/voice-lab/` — lokalizacje jako relacja, sprawdź konfigurację i istnienie przed użyciem. Dane mogą być prywatne. Zawsze rozdziel źródła, zbudowany artefakt, zainstalowaną aplikację, uruchomiony proces i faktyczne zachowanie UI.
 
 Bramki repo: `make check` (format, Clippy, Semgrep, rejestr env, ledger), `make verify`, `make test-swift`, `make app-bindings`, `make verify-l10n-catalog`. Bezpośredni `cargo clippy --workspace --all-targets -- -D warnings` wymaga wspólnego absolutnego `CARGO_TARGET_DIR` i `CARGO_BUILD_BUILD_DIR` oraz uprzedniego `scripts/target-source-guard.sh "$CARGO_TARGET_DIR"`; patrz AGENTS.md. Testy i build nie dowodzą żywej ścieżki mikrofon → Stop → widoczne dostarczenie.
 

@@ -3,7 +3,7 @@ import OSLog
 import SwiftUI
 
 private let windowHeaderLog = Logger(
-  subsystem: "com.vetcoders.codescribe", category: "window-header")
+  subsystem: "app.vetcoders.x9bus", category: "window-header")
 
 /// One passive glass surface and one foreground accessory in the same band.
 /// Material coverage never defines the native controls' pointer exclusion.

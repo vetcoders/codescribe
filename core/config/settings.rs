@@ -1,6 +1,6 @@
 //! User-facing settings stored as JSON (GUI-managed).
 //!
-//! These are the "regular user" tier. Power users override via ~/.codescribe/.env.
+//! These are the "regular user" tier. Power users override via ~/.x9bus/.env.
 //!
 //! # Immutable settings part set
 //!
@@ -119,7 +119,7 @@ impl FormattingPolicy {
 /// nothing instead of inventing a directory convention. The previous `~/Git`
 /// default was an accidental import from another operator's layout, not a
 /// chosen contract (removed 2026-08-09).
-pub const DEFAULT_AGENT_WORKSPACE_ROOT: &str = "~/.codescribe";
+pub const DEFAULT_AGENT_WORKSPACE_ROOT: &str = "~/.x9bus";
 
 /// Explicit local Agent selection in `speech.assistive.acp`. Arguments are
 /// already separated; no shell, model-prefix parser or environment override
@@ -529,7 +529,7 @@ pub struct UserSettings {
     /// project name to an absolute path. The Settings UI sends the
     /// `AGENT_WORKSPACE_ROOTS` wire key, but this field in durable
     /// `settings.json` is the source of truth. `None`/absent means the built-in
-    /// default (`~/.codescribe` — exists everywhere, holds no checkouts).
+    /// default (`~/.x9bus` — exists everywhere, holds no checkouts).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent_workspace_roots: Option<Vec<String>>,
 
@@ -2748,7 +2748,7 @@ impl UserSettings {
     /// Returns the settings directory.
     ///
     /// Respects `CODESCRIBE_DATA_DIR` for test isolation; otherwise uses
-    /// `~/Library/Application Support/Codescribe/`. Test builds default to a
+    /// `~/Library/Application Support/x9bus/`. Test builds default to a
     /// per-process temporary root instead, so tests never observe the account's
     /// real `settings.json`.
     pub fn settings_dir() -> PathBuf {
@@ -2765,10 +2765,10 @@ impl UserSettings {
             #[cfg(not(any(test, feature = "test-isolation")))]
             {
                 BaseDirs::new()
-                    .map(|b| b.data_dir().join("Codescribe"))
+                    .map(|b| b.data_dir().join("x9bus"))
                     .unwrap_or_else(|| {
                         let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-                        PathBuf::from(home).join("Library/Application Support/Codescribe")
+                        PathBuf::from(home).join("Library/Application Support/x9bus")
                     })
             }
         }

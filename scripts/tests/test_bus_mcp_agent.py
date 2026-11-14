@@ -321,7 +321,7 @@ class ScopeContractTests(Fixture):
                 view = self.child_view({**base, **config})
                 self.assertEqual(view["bus_path"], expected)
                 self.assertNotIn("TRANSPORT_TOKEN", view["env"])
-        self.assertNotEqual(expected, str(self.root / ".codescribe" / DEMUX.BUS_FILENAME))
+        self.assertNotEqual(expected, str(self.root / ".x9bus" / DEMUX.BUS_FILENAME))
 
     def test_check_scope_refuses_other_modes_and_an_invalid_scope(self):
         path = self.root / "scope.json"

@@ -597,7 +597,7 @@ final class OverlayMenuCursorTests: XCTestCase {
     // Only pointers into Codescribe's own stores become pills, so the fixture
     // lives under the isolated config directory's assets store.
     let configDirectory = CodescribeConfig().configDir()
-    guard configDirectory != NSHomeDirectory() + "/.codescribe" else {
+    guard configDirectory != NSHomeDirectory() + "/.x9bus" else {
       throw XCTSkip("needs an isolated CODESCRIBE_DATA_DIR, as make test-swift provides")
     }
     let store = URL(fileURLWithPath: configDirectory, isDirectory: true)

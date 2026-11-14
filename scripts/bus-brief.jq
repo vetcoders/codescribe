@@ -1,6 +1,6 @@
 # One-line projection of Transcript Bus events for a human eye.
 #
-#   tail -F ~/.codescribe/transcript-events.jsonl | jq -rn --unbuffered -f scripts/bus-brief.jq
+#   tail -F ~/.x9bus/transcript-events.jsonl | jq -rn --unbuffered -f scripts/bus-brief.jq
 #
 # Every reducer revision fans out one Bus line per document entry, each carrying
 # the whole rendered document. By default only the first line of such a burst

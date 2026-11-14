@@ -278,7 +278,7 @@ final class RealComposerPaletteSource: ComposerPaletteSourcing {
     // A revoke list that silently swallowed its error would tell the
     // operator "nothing is granted" while grants keep letting tools run.
     guard let grants = try? mcpAdmin.listToolGrants() else {
-      let grantsFile = "~/.codescribe/tool_grants.json"
+      let grantsFile = "~/.x9bus/tool_grants.json"
       return [
         ComposerPaletteEntry(
           id: "",

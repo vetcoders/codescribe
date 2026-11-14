@@ -9,7 +9,7 @@ fn file_stream_emits_before_completion_and_matches_the_plain_verdict() {
     let operator_home = std::env::var("HOME")
         .map(std::path::PathBuf::from)
         .ok()
-        .filter(|h| h.join(".codescribe/data_assets").is_dir())
+        .filter(|h| h.join(".x9bus/data_assets").is_dir())
         .or_else(|| {
             std::env::var("CARGO_HOME").ok().and_then(|c| {
                 std::path::PathBuf::from(c)
@@ -20,11 +20,11 @@ fn file_stream_emits_before_completion_and_matches_the_plain_verdict() {
         .expect("operator home");
     let wav = std::env::var("CODESCRIBE_STREAM_TEST_WAV").unwrap_or_else(|_| {
         operator_home
-            .join(".codescribe/data_assets/01_no-to-dobra.wav")
+            .join(".x9bus/data_assets/01_no-to-dobra.wav")
             .to_string_lossy()
             .into_owned()
     });
-    let models_dir = operator_home.join(".codescribe/models");
+    let models_dir = operator_home.join(".x9bus/models");
     let data_dir = tempfile::tempdir().expect("isolated data dir");
     let binary = env!("CARGO_BIN_EXE_codescribe");
     let mut child = Command::new(binary)

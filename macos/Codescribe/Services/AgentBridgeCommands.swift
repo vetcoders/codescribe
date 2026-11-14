@@ -393,7 +393,7 @@ struct AgentBusSkippedRecipient: Codable, Equatable, Sendable {
         comment: "Why a broadcast skipped an agent: its listener process is gone")
     default:
       Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+        subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
         category: "agent-bus-skipped"
       ).notice("unknown skipped-recipient reason=\(reason, privacy: .public)")
       return String(
@@ -1027,8 +1027,7 @@ extension RealAgentBridgeInstaller {
           String(data: refusalData.suffix(4096), encoding: .utf8)?
           .trimmingCharacters(in: .whitespacesAndNewlines)
           .components(separatedBy: "\n").last?
-          .replacingOccurrences(of: "x9bus: ", with: "")
-          .replacingOccurrences(of: "cs-bus: ", with: "") ?? ""
+          .replacingOccurrences(of: "x9bus: ", with: "") ?? ""
         throw NSError(
           domain: "Codescribe.BusText", code: Int(process.terminationStatus),
           userInfo: [
@@ -1091,8 +1090,7 @@ extension RealAgentBridgeInstaller {
           String(data: diagnosticData.suffix(4096), encoding: .utf8)?
           .trimmingCharacters(in: .whitespacesAndNewlines)
           .components(separatedBy: "\n").last?
-          .replacingOccurrences(of: "x9bus: ", with: "")
-          .replacingOccurrences(of: "cs-bus: ", with: "") ?? ""
+          .replacingOccurrences(of: "x9bus: ", with: "") ?? ""
         // The helper's refusal names the actual cause (stale epoch, closed
         // capture, unreadable file); a bare generic sentence left the person
         // guessing (Maciej, 2026-10-28). Show both.
@@ -1380,7 +1378,7 @@ extension RealAgentBridgeInstaller {
           .components(separatedBy: "\n").last?
           .replacingOccurrences(of: "codescribe: ", with: "") ?? ""
         Logger(
-          subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+          subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
           category: "agent-panel-focus"
         ).error(
           "panel focus publish failed channel=\(owner.channel, privacy: .public) request_id=\(request.requestID, privacy: .public) exit=\(process.terminationStatus, privacy: .public) executable=\(executablePath, privacy: .public) stderr=\(refusal, privacy: .public)"

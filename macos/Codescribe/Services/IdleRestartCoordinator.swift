@@ -62,7 +62,7 @@ final class IdleRestartCoordinator {
   }
 
   func handle(_ url: URL) async {
-    guard url.scheme == "codescribe", url.host == "restart-if-idle",
+    guard url.scheme == "x9bus", url.host == "restart-if-idle",
       let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
       let id = components.queryItems?.first(where: { $0.name == "request" })?.value,
       UUID(uuidString: id) != nil,

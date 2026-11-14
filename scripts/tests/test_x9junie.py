@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 
-SOURCE = Path(__file__).resolve().parents[1] / "cs-junie"
-SPEC = importlib.util.spec_from_loader("cs_junie", importlib.machinery.SourceFileLoader("cs_junie", str(SOURCE)))
+SOURCE = Path(__file__).resolve().parents[1] / "x9junie"
+SPEC = importlib.util.spec_from_loader("x9junie", importlib.machinery.SourceFileLoader("x9junie", str(SOURCE)))
 PLUGIN = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PLUGIN)
 
@@ -111,11 +111,11 @@ class DeliveryTests(unittest.TestCase):
                         "sender": {"name": "Founder"}, "kind": "message"}
 
     def test_prompt_preserves_complete_envelope_and_exact_ack_command(self):
-        command = ["/path with spaces/cs-bus", "--provider", "junie", "--session", "real-session"]
+        command = ["/path with spaces/x9bus", "--provider", "junie", "--session", "real-session"]
         prompt = PLUGIN.delivery_prompt(self.payload, command)
         self.assertEqual(json.loads(prompt.split("Codescribe envelope:\n", 1)[1]), self.payload)
         self.assertIn("--ack " + self.payload["delivery_id"], prompt)
-        self.assertIn("'/path with spaces/cs-bus'", prompt)
+        self.assertIn("'/path with spaces/x9bus'", prompt)
         self.assertFalse(PLUGIN.is_acknowledged(self.root, self.payload))
 
     def test_foreign_ack_is_not_receipt(self):

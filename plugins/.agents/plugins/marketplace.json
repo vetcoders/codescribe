@@ -1,6 +1,6 @@
 {
   "name": "x9bus-local",
-  "interface": { "displayName": "X9Bus local desktop" },
+  "interface": { "displayName": "x9bus local desktop" },
   "plugins": [
     {
       "name": "x9bus",

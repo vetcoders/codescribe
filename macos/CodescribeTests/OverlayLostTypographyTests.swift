@@ -31,9 +31,12 @@ final class OverlayLostTypographyTests: XCTestCase {
     XCTAssertTrue(
       OverlayLostBehaviorSource.compact(preview).contains(
         "let type = IntercomPreviewTypography.measured(scale: scale)"))
-    XCTAssertTrue(
-      OverlayLostBehaviorSource.compact(preview).contains(
-        "type.lineHeight + type.metadataLineHeight"))
+    for needle in [
+      "* (type.lineHeight + OverlayIntercomWidgetLayout.compactPreviewBodyLineSpacing)",
+      "minimumBodyHeight + type.metadataLineHeight",
+    ] {
+      XCTAssertTrue(OverlayLostBehaviorSource.compact(preview).contains(needle), needle)
+    }
     for budget in [typography, minimum] {
       XCTAssertTrue(
         OverlayLostBehaviorSource.compact(budget).contains(
@@ -94,12 +97,14 @@ final class OverlayLostTypographyTests: XCTestCase {
       let width = max(900, metrics.actionsWidth + 100)
       let chrome = OverlayIntercomWidgetLayout.controlHeight(scale: scale)
         + OverlayIntercomWidgetLayout.contextStripHeight(scale: scale)
-      let boundary = chrome + body + metadata + 8 + 5
+      // Three body lines with 5 pt between them, the route line, 2 * 4 pt
+      // padding and 5 pt spacing: the literals are measured apart from the product.
+      let boundary = chrome + 3 * body + 2 * 5 + metadata + 8 + 5
       XCTAssertNil(metrics.compactPreviewLayout(width: width, cardHeight: boundary - 0.5))
       let admitted = try XCTUnwrap(
         metrics.compactPreviewLayout(width: width, cardHeight: boundary))
-      XCTAssertEqual(admitted.height, body + metadata + 8 + 5, accuracy: 0.001)
-      XCTAssertFalse(admitted.showsComposer, "A single preview line cannot admit the full composer")
+      XCTAssertEqual(admitted.height, 3 * body + 2 * 5 + metadata + 8 + 5, accuracy: 0.001)
+      XCTAssertFalse(admitted.showsComposer, "The minimum preview cannot admit the full composer")
     }
   }
 

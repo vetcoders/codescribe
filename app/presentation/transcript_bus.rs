@@ -367,6 +367,18 @@ impl TranscriptBus {
         }
     }
 
+    /// Stamp this Bus's document session onto a reducer-authenticated document
+    /// revision receipt, matching `UserRevisionCommit` and `event.session_id`
+    /// when capture runs in a shared or `dictation-capture-*` namespace.
+    pub(super) fn project_document_revision_receipt(
+        &self,
+        receipt: &ManualDocumentRevisionReceipt,
+    ) -> ManualDocumentRevisionReceipt {
+        let mut projected = receipt.clone();
+        projected.session_id.clone_from(&self.session.session_id);
+        projected
+    }
+
     /// Observe one reducer revision and copy its ledger receipts byte-for-byte.
     /// The Bus owns only publication sequence and emission time; it cannot admit,
     /// reduce, choose labels, or infer finality.
@@ -514,7 +526,9 @@ impl TranscriptBus {
                     },
                 )],
                 document_revision_receipt: match &revision.action {
-                    ReducerAction::ApplyUserRevision { receipt } => Some(receipt.clone()),
+                    ReducerAction::ApplyUserRevision { receipt } => {
+                        Some(self.project_document_revision_receipt(receipt))
+                    }
                     _ => None,
                 },
                 seal_coverage: revision

@@ -1,4 +1,4 @@
-//! MCP config store — CRUD over `~/.codescribe/mcp.json` for the Settings
+//! MCP config store — CRUD over `~/.x9bus/mcp.json` for the Settings
 //! management UI.
 //!
 //! Two hard guarantees so a hand-edited config is never silently destroyed:
@@ -62,7 +62,7 @@ pub struct McpServerSpec {
 }
 
 /// List every configured server (sorted by name) from the canonical config path
-/// (`~/.codescribe/mcp.json`). A missing `mcp.json` is an empty list, never an
+/// (`~/.x9bus/mcp.json`). A missing `mcp.json` is an empty list, never an
 /// error — the UI shows an empty section with an add form.
 pub fn list_servers() -> Result<Vec<McpServerSummary>> {
     list_servers_at(&default_mcp_config_path()?)
@@ -70,7 +70,7 @@ pub fn list_servers() -> Result<Vec<McpServerSummary>> {
 
 /// Path-explicit twin of [`list_servers`]. Every public entry point in this
 /// module delegates to an `_at` variant so the tests can drive the real logic
-/// against a temp dir instead of the operator's live `~/.codescribe/mcp.json`.
+/// against a temp dir instead of the operator's live `~/.x9bus/mcp.json`.
 pub fn list_servers_at(path: &Path) -> Result<Vec<McpServerSummary>> {
     let Some(config) = McpConfigFile::load_optional(path)? else {
         return Ok(Vec::new());

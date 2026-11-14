@@ -434,7 +434,7 @@ fn retainable_session_id(session_id: Option<&str>) -> Option<&str> {
     valid_session_audio_id(raw.strip_suffix(":stopping").unwrap_or(raw))
 }
 
-/// Canonical wav for one Bus take: `~/.codescribe/sessions/<session_id>.wav`.
+/// Canonical wav for one Bus take: `~/.x9bus/sessions/<session_id>.wav`.
 /// Bus-demux assigns this path to attached followers. `last_session.wav` is
 /// only a latest-take alias for overlay / `codescribe transcribe last`.
 fn session_audio_path(root: &std::path::Path, session_id: &str) -> Option<std::path::PathBuf> {
@@ -1555,7 +1555,7 @@ where
 /// error the user sees names the refused seal rather than the mic. Any other
 /// processing error carries producer-owned recovery evidence when available.
 ///
-/// Incident 2026-09-02 02:17 UTC (`~/.codescribe/logs/codescribe.log`): a quiet
+/// Incident 2026-09-02 02:17 UTC (`~/.x9bus/logs/codescribe.log`): a quiet
 /// take (-57.9 dB) ended with `terminal_seal_coverage_incomplete`; the toggle
 /// stop propagated the refusal with `?` past its own state reset, the
 /// controller stayed `Busy` for good, the Bus session never ended and every
@@ -7084,7 +7084,7 @@ impl RecordingController {
         // STOP_TIMEOUT now bounds only callers, never this owned body.
         // Operator reported "hands-off, double option, który potrafi wywołać
         // nagrywanie, ale nie potrafi zakończyć nagrywania" — confirmed in
-        // ~/.codescribe/logs/codescribe.log @ 2026-05-13 23:03:22 PDT
+        // ~/.x9bus/logs/codescribe.log @ 2026-05-13 23:03:22 PDT
         // where "Stopping toggle recording with final-pass adjudication" was
         // followed by 41s of silence before watchdog forced recovery.
         // These per-phase elapsed logs will identify the exact hang point next
@@ -7131,7 +7131,7 @@ impl RecordingController {
         // if-let chain scrutinee outlives the chain body. Inlining the read
         // would keep the guard alive across `.write().await`, blocking the
         // write on this same task's read guard → STOP_TIMEOUT hang reproduced in
-        // ~/.codescribe/logs/codescribe.log 2026-05-14T00:16:23 (PHASE 1
+        // ~/.x9bus/logs/codescribe.log 2026-05-14T00:16:23 (PHASE 1
         // never reached; watchdog forced recovery). Materialize the snapshot
         // first so the read guard drops at the semicolon.
         let session_id_snapshot = self.session_id.read().await.clone();

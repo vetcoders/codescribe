@@ -188,10 +188,9 @@ final class OnboardingViewModel: ObservableObject {
 
   var step: OnboardingStep { OnboardingStep.step(at: stepIndex) }
   var windowTitle: String {
-    let key: String.LocalizationValue = AppBranding.isX9bus() ? "X9Bus Setup" : "Getting started"
     return String(
       localized: LocalizedStringResource(
-        key, locale: interfaceLocale,
+        "x9bus Setup", locale: interfaceLocale,
         comment: "Setup wizard window title: the wizard itself, reopened from Settings (General)"
       ))
   }

@@ -1,6 +1,6 @@
 //! Migrate plaintext MCP env credentials into Keychain account references.
 //!
-//! Live `~/.codescribe/mcp.json` historically stored provider API keys in
+//! Live `~/.x9bus/mcp.json` historically stored provider API keys in
 //! `env`. Migration:
 //! 1. timestamped backup with restrictive permissions
 //! 2. move secret-looking values into Keychain
@@ -95,7 +95,7 @@ pub fn migrate_plaintext_env_secrets(path: &Path, dry_run: bool) -> Result<Secre
         });
     }
 
-    // Operator / CLI path only (default `~/.codescribe/mcp.json` or TempDir in
+    // Operator / CLI path only (default `~/.x9bus/mcp.json` or TempDir in
     // tests). Canonicalize before read so the open site never uses a relative
     // or symlink-escaping form of the input path.
     let path = safe_canonicalize(path)

@@ -1,7 +1,7 @@
 //! Fixture resolution contract for the shell harness surface.
 //!
 //! `tests/assets/data_assets/README.md` documents ONE resolution order for the
-//! private STT fixtures: `CODESCRIBE_DATA_ASSETS` → `~/.codescribe/data_assets`
+//! private STT fixtures: `CODESCRIBE_DATA_ASSETS` → `~/.x9bus/data_assets`
 //! → the gitignored in-repo drop dir. The Rust e2e tests implement it
 //! (`data_assets_dir()` in `e2e_overlay_delivery_parity.rs`,
 //! `e2e_full_pipeline.rs`, `tail_silence_contract.rs`) and so does
@@ -98,10 +98,7 @@ fn resolver_script_exists_and_is_executable() {
 fn explicit_env_dir_wins_over_home_corpus() {
     let home = scratch("env-home");
     let explicit = scratch("env-explicit");
-    write_stub(
-        &home.join(".codescribe/data_assets"),
-        "05_apple-live-parity.wav",
-    );
+    write_stub(&home.join(".x9bus/data_assets"), "05_apple-live-parity.wav");
     let wanted = write_stub(&explicit, "05_apple-live-parity.wav");
 
     let out = run(
@@ -116,10 +113,7 @@ fn explicit_env_dir_wins_over_home_corpus() {
 #[test]
 fn home_corpus_is_the_fallback_when_env_is_unset() {
     let home = scratch("home-fallback");
-    let wanted = write_stub(
-        &home.join(".codescribe/data_assets"),
-        "05_apple-live-parity.wav",
-    );
+    let wanted = write_stub(&home.join(".x9bus/data_assets"), "05_apple-live-parity.wav");
 
     let out = run(&["resolve", "05_apple-live-parity.wav"], &home, None);
     assert!(out.status.success(), "resolve failed: {}", stderr_of(&out));
@@ -130,10 +124,7 @@ fn home_corpus_is_the_fallback_when_env_is_unset() {
 fn env_dir_without_the_fixture_falls_through_to_home() {
     let home = scratch("env-miss-home");
     let explicit = scratch("env-miss-explicit");
-    let wanted = write_stub(
-        &home.join(".codescribe/data_assets"),
-        "05_apple-live-parity.wav",
-    );
+    let wanted = write_stub(&home.join(".x9bus/data_assets"), "05_apple-live-parity.wav");
 
     // Dir exists, fixture does not — a partial corpus must not dead-end the run.
     let out = run(
@@ -171,10 +162,7 @@ fn repo_relative_path_resolves_by_basename() {
     // path that does not exist on this checkout, whose fixture lives in the
     // home corpus. Before the resolver this was the fatal `fixture not found`.
     let home = scratch("relative-shape");
-    let wanted = write_stub(
-        &home.join(".codescribe/data_assets"),
-        "05_apple-live-parity.wav",
-    );
+    let wanted = write_stub(&home.join(".x9bus/data_assets"), "05_apple-live-parity.wav");
 
     let out = run(
         &[
@@ -195,7 +183,7 @@ fn existing_explicit_path_passes_through_untouched() {
     let clip = write_stub(&elsewhere, "99_ad-hoc.wav");
     // A decoy of the same basename in the home corpus must NOT win: an operator
     // who names a real path means that path.
-    write_stub(&home.join(".codescribe/data_assets"), "99_ad-hoc.wav");
+    write_stub(&home.join(".x9bus/data_assets"), "99_ad-hoc.wav");
 
     let out = run(&["resolve", clip.to_str().unwrap()], &home, None);
     assert!(out.status.success(), "resolve failed: {}", stderr_of(&out));
@@ -206,7 +194,7 @@ fn existing_explicit_path_passes_through_untouched() {
 fn missing_fixture_fails_loudly_and_lists_every_checked_path() {
     let home = scratch("missing-home");
     let explicit = scratch("missing-explicit");
-    fs::create_dir_all(home.join(".codescribe/data_assets")).expect("create empty home corpus");
+    fs::create_dir_all(home.join(".x9bus/data_assets")).expect("create empty home corpus");
 
     let out = run(
         &["resolve", "05_apple-live-parity.wav"],
@@ -223,7 +211,7 @@ fn missing_fixture_fails_loudly_and_lists_every_checked_path() {
     let err = stderr_of(&out);
     for expected in [
         explicit.to_string_lossy().to_string(),
-        home.join(".codescribe/data_assets")
+        home.join(".x9bus/data_assets")
             .to_string_lossy()
             .to_string(),
         "tests/assets/data_assets".to_string(),
@@ -240,7 +228,7 @@ fn dir_subcommand_reports_the_active_fixtures_directory() {
     // The Makefile derives ENGINE_CLIP and the 01–04 glob from this one value,
     // so it must never print an empty string (`$(DIR)/05_….wav` → `/05_….wav`).
     let home = scratch("dir-home");
-    let corpus = home.join(".codescribe/data_assets");
+    let corpus = home.join(".x9bus/data_assets");
     write_stub(&corpus, "01_no-to-dobra.wav");
 
     let out = run(&["dir"], &home, None);

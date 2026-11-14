@@ -217,7 +217,7 @@ mod tests {
         let home = crate::test_isolation::account_home().expect("account home");
         let _data_dir = crate::test_isolation::EnvGuard::set(
             "CODESCRIBE_DATA_DIR",
-            home.join(".codescribe-asset-fence-probe"),
+            home.join(".x9bus-asset-fence-probe"),
         );
         for save in [
             AgentAssetStore::save_image,
@@ -226,7 +226,7 @@ mod tests {
             let refused = std::panic::catch_unwind(|| save(b"fence", "image/png"));
             assert!(refused.is_err(), "real-home asset write must be refused");
         }
-        assert!(!home.join(".codescribe-asset-fence-probe").exists());
+        assert!(!home.join(".x9bus-asset-fence-probe").exists());
     }
 
     /// Paths without a file-name component are rejected before directory listing.

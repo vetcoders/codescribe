@@ -78,7 +78,7 @@ class NativeKeyTests(NativeFixture):
 
     def test_foreign_namespaces_and_refs_refused_before_child_spawn(self):
         with patch.object(KEYS.subprocess,'Popen',side_effect=AssertionError('spawn forbidden')):
-            for ref in ['codescribe_keychain_bundle_v1',self.ref+'extra','MCP_EVENTS_'+'b'*64+'_'+'a'*32]:
+            for ref in ['x9bus_keychain_bundle_v1',self.ref+'extra','MCP_EVENTS_'+'b'*64+'_'+'a'*32]:
                 with self.assertRaises(KEYS.NativeKeyError):self.store.get(ref)
             with self.assertRaises(KEYS.NativeKeyError):self.store.references('foreign')
         self.assertFalse((self.root/'metadata.json').exists())

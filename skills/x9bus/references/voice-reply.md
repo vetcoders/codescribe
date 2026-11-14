@@ -95,7 +95,7 @@ and `recipients` describe only this copy's mailbox.
 
 ## Never speak into a live take
 
-X9Bus records the same room that the speaker plays into, so audio spoken
+x9bus records the same room that the speaker plays into, so audio spoken
 while a take is live is captured and enters the transcript as if the human
 had said it.
 
@@ -110,7 +110,7 @@ had said it.
 ## Speak with `--say`
 
 `x9say auth --provider xai --login-type oauth` opens xAI OAuth through
-`grok login --oauth`, independently of X9Bus. `device-code` selects the
+`grok login --oauth`, independently of x9bus. `device-code` selects the
 provider's device flow. These two modes require the Grok CLI. `--login-type key`
 prompts privately into macOS Keychain for `--provider xai|openai|deepinfra|custom`.
 The xAI speaker prefers that explicit key, otherwise it reads Grok's xAI OAuth
@@ -129,7 +129,7 @@ x9say "Build gotowy. Czeka na decyzję o wydaniu." \
 ```
 
 - `--name` defaults to the name on this session's lease. Voice and speed come
-  from that name's profile in `~/.codescribe/agent-bridge/voices.json`;
+  from that name's profile in `~/.x9bus/agent-bridge/voices.json`;
   `--voice` / `--speed` override a single reply. A profile is stored by
   `--attach --voice` (see [Attach](attach.md)).
 - `--provider claude-code` may omit `--session`; the helper reads
@@ -139,7 +139,7 @@ x9say "Build gotowy. Czeka na decyzję o wydaniu." \
   configuration in order to speak.
 
 Synthesis can run in parallel. Playback shares one exclusive lock at
-`~/.codescribe/agent-bridge/runtime/playback.lock` (under the selected bridge
+`~/.x9bus/agent-bridge/runtime/playback.lock` (under the selected bridge
 home when overridden). Replies play in lock acquisition order. The wait is
 bounded to 120 seconds; timeout leaves a text-only bus reply with
 `spoken: false` and `reason: playback_busy`. Immediately after acquiring the

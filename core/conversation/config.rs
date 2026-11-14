@@ -34,14 +34,14 @@ pub struct MoshiConfig {
 }
 
 impl Default for MoshiConfig {
-    /// Moshiko voice under `~/.codescribe/models/` with streaming-friendly defaults.
+    /// Moshiko voice under `~/.x9bus/models/` with streaming-friendly defaults.
     fn default() -> Self {
         // Default to moshiko (male voice), paths can be overridden
-        // All models in ~/.codescribe/models/ (unified path)
+        // All models in ~/.x9bus/models/ (unified path)
         let models_dir = directories::BaseDirs::new()
             .map(|d| d.home_dir().to_path_buf())
             .unwrap_or_else(|| PathBuf::from("."))
-            .join(".codescribe")
+            .join(".x9bus")
             .join("models");
 
         Self {
@@ -71,11 +71,11 @@ impl MoshiConfig {
 
     /// Create config for Moshika (female voice)
     pub fn moshika() -> Self {
-        // All models in ~/.codescribe/models/ (unified path)
+        // All models in ~/.x9bus/models/ (unified path)
         let models_dir = directories::BaseDirs::new()
             .map(|d| d.home_dir().to_path_buf())
             .unwrap_or_else(|| PathBuf::from("."))
-            .join(".codescribe")
+            .join(".x9bus")
             .join("models");
 
         Self {

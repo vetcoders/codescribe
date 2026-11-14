@@ -15,7 +15,7 @@ const DEFAULT_LAB_PORT: u16 = 8765;
 /// Written by the Swift `VoiceLabRuntime` when it finds or spawns the Lab:
 /// `:8765` is often held by another loopback tool (screenscribe), so the
 /// Lab can live on the next free candidate port.
-const LAB_PORT_FILE: &str = ".codescribe/voice-lab/port";
+const LAB_PORT_FILE: &str = ".x9bus/voice-lab/port";
 
 /// One POST at most every this often while samples keep arriving.
 const FLUSH_EVERY: Duration = Duration::from_millis(250);

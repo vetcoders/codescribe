@@ -4,16 +4,16 @@ import OSLog
 import SwiftUI
 
 /// Diagnostic breadcrumbs for the attachment staging path. Filter with:
-///   log show --predicate 'subsystem == "com.vetcoders.codescribe"' --info
+///   log show --predicate 'subsystem == "app.vetcoders.x9bus"' --info
 private let attachLog = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+  subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
   category: "attachments"
 )
 
 /// Turn-queue diagnostics: accept / promote / cancel with queue depth and
 /// thread binding. Never logs message text or attachment contents.
 private let queueLog = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+  subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
   category: "turn-queue"
 )
 
@@ -707,7 +707,7 @@ protocol ChatThreadsProviding: AnyObject {
   /// when the user already owns the title, or on persistence failure.
   func setGeneratedTitle(backendId: String, title: String) -> Bool
   /// Export a persisted thread to a Markdown file under
-  /// `~/.codescribe/transcriptions/YYYY-MM-DD/`. Returns the absolute path of the
+  /// `~/.x9bus/transcriptions/YYYY-MM-DD/`. Returns the absolute path of the
   /// written file, or `nil` on failure. `assistantOnly` keeps only assistant turns.
   func exportThreadMarkdown(backendId: String, assistantOnly: Bool) -> String?
   /// Mint a fresh ThreadStore id for a new conversation (so it persists).

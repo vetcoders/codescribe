@@ -584,7 +584,7 @@ the sentence.**
    the translation column and `notes` are the translator's.
 3. Import: `scripts/l10n-sheet.py import <lang> <csv>...`. A key is imported
    whole or not at all; a row that does not read the arguments of the English
-   source (R4) or spells the product `CodeScribe` is refused and its key left
+   source (R4) or carries the retired spelling `CodeScribe` is refused and its key left
    untouched. `--check` reports without writing. Exit status 1 means something
    was refused or is still untranslated. The catalogs are written in the byte
    layout `xcstringstool` uses, so a later `l10n-sync` shows no spurious diff.
@@ -594,7 +594,7 @@ the sentence.**
 5. Build. The bundle gains `<lang>.lproj`; Sparkle's own translation for that
    language activates with it.
 6. Run the app under that language without changing the system setting:
-   `open -a X9Bus --args -AppleLanguages '(pl)'`.
+   `open -a x9bus --args -AppleLanguages '(pl)'`.
 
 After the import the catalog is the source of the translation; the worksheet is
 transport. New English copy added later shows up as untranslated rows in the
@@ -641,7 +641,7 @@ A round goes like this:
 1. The cut that adds or changes English copy adds the draft of every language
    the bundle carries (`--draft`). Coverage stays green; the draft is marked.
 2. The reviewer reads the app, not the file: run the Debug or installed build
-   under the language (`open -a X9Bus --args -AppleLanguages '(pl)'`) and
+   under the language (`open -a x9bus --args -AppleLanguages '(pl)'`) and
    go through the screens the pending export names in its `where` column.
 3. Corrections are given in whatever form is fastest — a sentence in chat, a
    voice note, a screenshot with the wrong word circled, an edited pending
@@ -714,8 +714,10 @@ and a substitution without plural forms are refused; a valid reordering and the
 shipped catalogs pass. Languages the app does not carry yet are held to their
 own plural forms (Arabic, Japanese, French, Russian, Czech, Hebrew), a regional
 code to those of its language, and an unknown code is refused. A language the
-bundle carries must be complete in both catalogs; `CodeScribe` is refused in
-any string. It runs in `make verify`.
+bundle carries must be complete in both catalogs; the retired spelling
+`CodeScribe` is refused in any string. It runs in `make verify`. The current
+product name, x9bus, is not this lint's: `make verify-naming`
+(`docs/NAMING.md`) owns its spelling and reads the catalogs too.
 
 `scripts/tests/test_l10n_sheet.py` holds the worksheet to its word: an export
 writes one row per plural form and per substitution form, an import of a filled

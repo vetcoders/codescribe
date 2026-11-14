@@ -465,7 +465,7 @@ impl CodescribeThreads {
     }
 
     /// Export a thread as a Markdown transcript saved under
-    /// `~/.codescribe/transcriptions/YYYY-MM-DD/`. Returns the absolute path of
+    /// `~/.x9bus/transcriptions/YYYY-MM-DD/`. Returns the absolute path of
     /// the written file. `assistant_only = true` keeps only assistant turns.
     /// Formatting lives in `codescribe_core::agent::thread_export` (unit-tested);
     /// this wrapper owns the on-disk placement + collision-avoidance, mirroring

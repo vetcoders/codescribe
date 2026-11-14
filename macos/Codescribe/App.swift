@@ -7,14 +7,14 @@ import SwiftUI
 // via UniFFI. AppKit owns the menu-bar status item/popover; SwiftUI owns the
 // Settings scene and the content hosted inside AppKit windows.
 private let appLogger = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+  subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
   category: "App"
 )
 
 // Breadcrumbs for the tray Notes actions. Inspect with:
-//   log show --predicate 'subsystem == "com.vetcoders.codescribe" && category == "notes"' --info
+//   log show --predicate 'subsystem == "app.vetcoders.x9bus" && category == "notes"' --info
 private let notesLog = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe",
+  subsystem: Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus",
   category: "notes"
 )
 
@@ -179,7 +179,6 @@ struct CodescribeApp: App {
   @Environment(\.openWindow) private var openWindow
 
   init() {
-    AppPreferencesMigration.migrateIfNeeded(bundleIdentifier: Bundle.main.bundleIdentifier)
     // Before any engine: a test host must not see the live runtime.
     QualityCaptureHost.isolateFromLiveRuntime()
     if QualityCaptureHost.hidesTestWindows() {
@@ -255,7 +254,7 @@ struct CodescribeApp: App {
 
   private var settingsWindow: some Scene {
     Window(
-      AppBranding.localized(x9bus: "X9Bus Settings", codescribe: "Settings"),
+      "x9bus Settings",
       id: SettingsView.windowID
     ) {
       Group {
@@ -279,7 +278,7 @@ struct CodescribeApp: App {
     .windowToolbarStyle(.unified)
     .commands {
       CommandGroup(replacing: .appSettings) {
-        Button(AppBranding.localized(x9bus: "X9Bus Settings…", codescribe: "Settings…")) {
+        Button("x9bus Settings…") {
           openWindow.presentSettings()
         }
         .keyboardShortcut(",", modifiers: .command)
@@ -419,7 +418,7 @@ enum InterfaceLanguageRestartError: Error, Equatable {
     case .unavailable:
       return String(
         localized: LocalizedStringResource(
-          "X9Bus could not restart. Your language choice is saved; quit and reopen the app to apply it.",
+          "x9bus could not restart. Your language choice is saved; quit and reopen the app to apply it.",
           locale: locale, comment: "Language restart unavailable; saved preference remains valid"))
     }
   }
@@ -427,8 +426,8 @@ enum InterfaceLanguageRestartError: Error, Equatable {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
-  private static let showAgentNotification = Notification.Name("com.vetcoders.codescribe.showAgent")
-  private static let notificationObject = Bundle.main.bundleIdentifier ?? "com.vetcoders.codescribe"
+  private static let showAgentNotification = Notification.Name("app.vetcoders.x9bus.showAgent")
+  private static let notificationObject = Bundle.main.bundleIdentifier ?? "app.vetcoders.x9bus"
 
   private static let helpURL = URL(string: "https://github.com/vetcoders/codescribe#readme")!
   private static let privacyURL = URL(string: "https://codescribe.vetcoders.io/privacy")!
@@ -548,7 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
   func application(_ application: NSApplication, open urls: [URL]) {
     guard !Self.isRunningTests, !shouldExitForDuplicate else { return }
     for url in urls {
-      if url.scheme == "codescribe", url.host == "restart-if-idle" {
+      if url.scheme == "x9bus", url.host == "restart-if-idle" {
         Task { @MainActor [weak self] in await self?.idleRestartCoordinator?.handle(url) }
         continue
       }
@@ -839,7 +838,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
       let tagline =
         String(
           localized: "Voice orchestration for your agent fleet.",
-          comment: "About panel: the product descriptor under the name X9Bus") + "\n\n"
+          comment: "About panel: the product descriptor under the name x9bus") + "\n\n"
       let provenance =
         String(
           localized: "Commit: \(commit)",
@@ -872,15 +871,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
       credits.append(NSAttributedString(string: "\n", attributes: mono))
       credits.append(terms)
       var aboutOptions: [NSApplication.AboutPanelOptionKey: Any] = [
-        .applicationName: AppBranding.productName(),
+        .applicationName: AppBranding.productName,
         .credits: credits,
         .version: info["CSBuildNumber"] as? String ?? "unknown",
       ]
-      let aboutIcon =
-        AppBranding.isX9bus()
-        ? NSApp.applicationIconImage
-        : NSImage(named: "MenuBarIcon")
-      if let aboutIcon { aboutOptions[.applicationIcon] = aboutIcon }
+      if let aboutIcon = NSApp.applicationIconImage { aboutOptions[.applicationIcon] = aboutIcon }
       NSApp.orderFrontStandardAboutPanel(options: aboutOptions)
     }
     model.tray.onHelp = {
@@ -1312,18 +1307,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
   }
 
   private func statusItemImage() -> NSImage? {
-    let image: NSImage?
-    if AppBranding.isX9bus() {
-      // X9Bus uses the exact bundle icon in both visible locations; keep its
-      // colors when the activity dot is composited in the corner.
-      image = NSApp.applicationIconImage.copy() as? NSImage
-      image?.size = NSSize(width: 18, height: 18)
-      image?.isTemplate = false
-    } else {
-      // Preserve Codescribe's template glyph and native menu-bar tinting.
-      image = NSImage(named: "MenuBarIcon")
-      image?.isTemplate = true
-    }
+    // The menu bar carries the monochrome X9B mark as a template image, so
+    // the system tints it for light and dark bars; the Dock keeps the full
+    // app icon. MenuBarStatusImage composites the activity dot on top.
+    let image = NSImage(named: "MenuBarIcon")?.copy() as? NSImage
+    image?.isTemplate = true
     return image
   }
 

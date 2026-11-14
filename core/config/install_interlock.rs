@@ -1,6 +1,6 @@
 //! Cross-process leases the installer consults before replacing the bundle.
 //!
-//! Two files under `~/.codescribe`:
+//! Two files under `~/.x9bus`:
 //! - `install-runtime.lock` — held shared for the app process lifetime. Since
 //!   2026-09-08 (Founder) a merely running app does **not** refuse
 //!   `make install-if-idle`; the lease only lets an exclusive installer step
@@ -56,10 +56,10 @@ pub fn install_interlock_path() -> PathBuf {
         BaseDirs::new()
             .map(|dirs| {
                 dirs.home_dir()
-                    .join(".codescribe")
+                    .join(".x9bus")
                     .join(INSTALL_INTERLOCK_FILE_NAME)
             })
-            .unwrap_or_else(|| PathBuf::from(".codescribe").join(INSTALL_INTERLOCK_FILE_NAME))
+            .unwrap_or_else(|| PathBuf::from(".x9bus").join(INSTALL_INTERLOCK_FILE_NAME))
     }
 }
 
@@ -173,7 +173,7 @@ mod tests {
         let path = crate::test_isolation::account_home()
             .expect("passwd account home")
             .join(format!(
-                ".codescribe/test-isolation-agent-turn-refusal-{}.lock",
+                ".x9bus/test-isolation-agent-turn-refusal-{}.lock",
                 std::process::id()
             ));
         assert!(!path.exists(), "probe path must be absent");

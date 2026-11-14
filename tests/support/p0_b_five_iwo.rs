@@ -563,7 +563,7 @@ fn p0_b_fixture_provenance_digest_and_energy_are_public_synthetic() {
             .description
             .contains("Harmonic tone bursts")
     );
-    assert!(!manifest.fixture.contains(".codescribe"));
+    assert!(!manifest.fixture.contains(".x9bus"));
     assert!(!manifest.fixture.contains("/Users/"));
     assert_eq!(manifest.sample_format, "pcm_s16le");
 

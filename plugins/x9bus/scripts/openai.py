@@ -20,12 +20,12 @@ def runtime():
     bundled = plugin / "server"
     manifest = json.loads((bundled / "manifest.json").read_text())
     if (manifest.get("api_version") != 1 or not isinstance(manifest.get("files"), list)
-            or not {"x9bus", "x9say", "cs-bus", "cs-say", "bus-demux.py", "bus-mcp.py", "bus-mcp-agent.py", "bus-mcp-sessions.py"}
+            or not {"x9bus", "x9say", "bus-demux.py", "bus-mcp.py", "bus-mcp-agent.py", "bus-mcp-sessions.py"}
             <= {entry.get("path") for entry in manifest["files"]}):
-        raise ValueError("X9Bus server package is incomplete or incompatible")
+        raise ValueError("x9bus server package is incomplete or incompatible")
     # Paths are derived locally. Tool arguments cannot select executables,
     # helper versions, bridge roots, environment variables or another scope.
-    root = Path(os.environ.get("CODESCRIBE_AGENT_BRIDGE_HOME", str(Path.home() / ".codescribe/agent-bridge"))).expanduser().resolve()
+    root = Path(os.environ.get("CODESCRIBE_AGENT_BRIDGE_HOME", str(Path.home() / ".x9bus/agent-bridge"))).expanduser().resolve()
     installed = root / "runtime" / "bin"
     for entry in manifest["files"]:
         name = entry["path"]
@@ -35,7 +35,7 @@ def runtime():
             path = base / name
             if (path.is_symlink() or not path.is_file()
                     or hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]):
-                raise ValueError("X9Bus plugin and managed helpers differ; install the matching X9Bus BUS package, then reload this plugin")
+                raise ValueError("x9bus plugin and managed helpers differ; install the matching x9bus BUS package, then reload this plugin")
     return root, load("codescribe_plugin_demux", installed / "bus-demux.py"), installed
 
 

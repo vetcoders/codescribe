@@ -363,7 +363,7 @@ impl ModelManager {
     /// Resolves the runtime models directory:
     /// 1. Bundled .app: Contents/Resources/models/
     /// 2. Development: ./models/ relative to executable
-    /// 3. Fallback: ~/.codescribe/models/
+    /// 3. Fallback: ~/.x9bus/models/
     pub fn new() -> Result<Self> {
         let models_dir = Self::resolve_models_dir()?;
         Ok(Self { models_dir })
@@ -373,7 +373,7 @@ impl ModelManager {
     ///
     /// Order: `CODESCRIBE_MODELS_DIR` override, bundled `Contents/Resources/models`,
     /// the development tree two levels above the executable, a repo-root-relative
-    /// `../../models`, and finally `~/.codescribe/models`, which is returned even
+    /// `../../models`, and finally `~/.x9bus/models`, which is returned even
     /// when it does not exist; callers treat a missing directory as no models.
     fn resolve_models_dir() -> Result<PathBuf> {
         // Environment override
@@ -417,11 +417,11 @@ impl ModelManager {
                 .context("Failed to canonicalize local models path");
         }
 
-        // 4. Fallback: ~/.codescribe/models/ (lowercase!)
+        // 4. Fallback: ~/.x9bus/models/ (lowercase!)
         // Anchored to HOME, not CODESCRIBE_DATA_DIR: an isolated data dir
         // (read-only CLI decodes, parity) must still find the installed model.
         let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-        let user_models = PathBuf::from(&home).join(".codescribe/models");
+        let user_models = PathBuf::from(&home).join(".x9bus/models");
         Ok(user_models)
     }
 
@@ -650,7 +650,7 @@ pub fn whisper_model_status() -> WhisperModelStatus {
     let models_dir = manager
         .as_ref()
         .map(|manager| display_with_home_tilde(manager.models_dir()))
-        .unwrap_or_else(|| "~/.codescribe/models".to_string());
+        .unwrap_or_else(|| "~/.x9bus/models".to_string());
     WhisperModelStatus {
         available: embedded || path.is_some(),
         embedded,
@@ -1065,7 +1065,7 @@ pub fn is_whisper_download_cancelled(error: &anyhow::Error) -> bool {
     error.downcast_ref::<WhisperDownloadCancelled>().is_some()
 }
 
-/// Download the default Whisper model into `~/.codescribe/models/<DEFAULT_MODEL>/`.
+/// Download the default Whisper model into `~/.x9bus/models/<DEFAULT_MODEL>/`.
 ///
 /// Files are fetched from the Hugging Face resolve endpoint (same repo as
 /// `make download-model`). Optional `on_progress(file, bytes_done, bytes_total)`
@@ -1823,7 +1823,7 @@ mod tests {
         let home = temp_dir.path().join("home");
         let data_dir = temp_dir.path().join("isolated-data");
         fs::create_dir_all(&data_dir).unwrap();
-        let installed = home.join(".codescribe/models");
+        let installed = home.join(".x9bus/models");
         create_complete_whisper_model(&installed.join(DEFAULT_MODEL));
 
         let _home = EnvGuard::set("HOME", &home);

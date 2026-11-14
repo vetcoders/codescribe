@@ -51,7 +51,7 @@ struct MockAgentStatusEngine: AgentStatusEngine {
 extension CsMcpStatusReport {
   /// Sample MCP status with a mix of live / pending servers (preview seed).
   static let sample = CsMcpStatusReport(
-    configPathDisplay: "~/.codescribe/mcp.json",
+    configPathDisplay: "~/.x9bus/mcp.json",
     configured: true,
     rows: [
       CsMcpStatusRow(
@@ -72,7 +72,7 @@ extension CsAgenticReadiness {
   /// Sample readiness: the core capability gate passes (provider + key + native
   /// tools), and the operator-tooling MCP rows are informational (preview seed).
   static let sample = CsAgenticReadiness(
-    configPathDisplay: "~/.codescribe/mcp.json",
+    configPathDisplay: "~/.x9bus/mcp.json",
     ready: true,
     rows: [
       CsMcpStatusRow(

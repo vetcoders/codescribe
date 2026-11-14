@@ -1,4 +1,4 @@
-# Native X9Bus extension for Junie
+# Native x9bus extension for Junie
 
 The native extension runs **inside the current Junie CLI conversation**. It uses
 Junie's normal extension, skill, hook and MCP mechanisms. No IDE, separate agent
@@ -13,15 +13,15 @@ make install-bus
 In ordinary Junie, register and install through its native extension manager:
 
 ```text
-/extensions marketplace add ~/.codescribe/agent-bridge/runtime/plugins
+/extensions marketplace add ~/.x9bus/agent-bridge/runtime/plugins
 /extensions install x9bus
 /x9bus junie 6
 ```
 
 Junie owns marketplace identity and caching. No private registry hash is
-reimplemented by X9Bus. Installation is hot-loadable and does not require
+reimplemented by x9bus. Installation is hot-loadable and does not require
 an app or CLI restart. For an already registered local marketplace,
-`x9bus --install-junie-extension` can enable X9Bus in Junie's user scope;
+`x9bus --install-junie-extension` can enable x9bus in Junie's user scope;
 it preserves unrelated configuration and refuses to invent a marketplace ID.
 
 The MCP launcher resolves the verified helper at `$HOME/.local/bin/x9bus` and
@@ -101,14 +101,14 @@ successful speaker playback require separate acceptance evidence.
 
 ## Separate headless ACP utility
 
-The previously shipped `cs-junie` is a separate headless ACP runner, **not this
+The previously shipped `x9junie` is a separate headless ACP runner, **not this
 native extension**. It is not needed or started by the native connection. Its
 original delivery evidence is archived in `docs/proofs/junie-plugin-20261011.md`.
 The instructions below describe that optional runner only.
 
 ### ACP runner
 
-`cs-junie` connects Codescribe's owned mailbox to a persistent Junie session
+`x9junie` connects Codescribe's owned mailbox to a persistent Junie session
 through [ACP](https://agentclientprotocol.com/protocol/v1/initialization).
 It does not simulate keystrokes, poll the model, use cron, or depend on a CLI
 notifying the agent when a background process writes to stdout.
@@ -120,7 +120,7 @@ Junie's model and authentication stay in Junie's existing configuration.
 
 ```sh
 make install-bus
-cs-junie --name junie --channel 6 --project /path/to/repo
+x9junie --name junie --channel 6 --project /path/to/repo
 ```
 
 Keep this command running in a terminal. It creates a real session with
@@ -134,7 +134,7 @@ from its owning conversation before moving its name/channel to this plugin.
 Starting a second plugin for the same project/name/channel is also refused.
 
 ```sh
-cs-junie --name junie --channel 6 --project /path/to/repo --speak
+x9junie --name junie --channel 6 --project /path/to/repo --speak
 ```
 
 `--speak` passes the final answer and the exact delivery ID to `x9say`. It keeps
@@ -173,7 +173,7 @@ Run the same command to load the stored session, lease and cursor. You can also
 select an existing **idle** session explicitly:
 
 ```sh
-cs-junie --name junie --channel 6 --project /path/to/repo \
+x9junie --name junie --channel 6 --project /path/to/repo \
   --session junie://sessions/SESSION_ID
 ```
 
@@ -182,7 +182,7 @@ agent does not advertise `loadSession`, resume refuses instead of creating a
 replacement identity. A plugin slot with a different saved session also refuses.
 
 Connection and execution records are under
-`~/.codescribe/agent-bridge/plugins/junie/<slot>/`. The slot hashes the absolute
+`~/.x9bus/agent-bridge/plugins/junie/<slot>/`. The slot hashes the absolute
 project path, name and channel. A receipt in `deliveries/<delivery_id>.json`
 records submission, completion and answer independently of the bus ACK. An
 interrupted or incomplete execution is never automatically submitted again:
@@ -197,7 +197,7 @@ or recovery of an interrupted task.
 ## Verification
 
 ```sh
-python3 -m unittest discover -s scripts/tests -p test_cs_junie.py
+python3 -m unittest discover -s scripts/tests -p test_x9junie.py
 bash scripts/tests/agent-bridge-payload-test.sh
 ```
 

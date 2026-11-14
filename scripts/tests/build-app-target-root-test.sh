@@ -171,8 +171,8 @@ elif name == "xcodebuild":
     localized = contents / "Resources/en.lproj"
     localized.mkdir(parents=True)
     localized_plist = plistlib.dumps({
-        "CFBundleDisplayName": "X9Bus",
-        "CFBundleName": "X9Bus",
+        "CFBundleDisplayName": "x9bus",
+        "CFBundleName": "x9bus",
     }, fmt=plistlib.FMT_XML).decode("utf-8").encode("utf-16")
     (localized / "InfoPlist.strings").write_bytes(localized_plist)
 elif name == "cp":
@@ -237,7 +237,7 @@ else:
 passed = failed = 0
 
 def run_case(base, profile, layout, mode="success", skip=False, signing_identity="fixture-identity",
-             app_name="X9Bus", bundle_id="com.vetcoders.x9bus", marketing_version="0.18.1",
+             app_name="x9bus", bundle_id="app.vetcoders.x9bus", marketing_version="0.18.1",
              build_version="0.18.1", icon_name="X9busAppIcon"):
     global passed, failed
     label = f"{profile}/{layout}/{mode}" + ("/bindings-only" if skip else "")
@@ -254,7 +254,7 @@ def run_case(base, profile, layout, mode="success", skip=False, signing_identity
     # The agent bridge sources stage_agent_bridge in build-app.sh refuses to
     # stage without: every bin/ entrypoint, the Claude marketplace manifest and
     # the x9bus plugin directory that receives the server/ copies.
-    for entry in ["bus-demux.py", "x9bus", "x9say", "cs-bus", "cs-say", "cs-junie", "bus-mcp.py", "bus-mcp-agent.py", "bus-mcp-events.py", "bus-mcp-runtime.py", "bus-mcp-key-store.py", "bus-mcp-sessions.py"]:
+    for entry in ["bus-demux.py", "x9bus", "x9say", "x9junie", "bus-mcp.py", "bus-mcp-agent.py", "bus-mcp-events.py", "bus-mcp-runtime.py", "bus-mcp-key-store.py", "bus-mcp-sessions.py"]:
         (repo / "scripts" / entry).write_text("# fixture helper\n")
     (repo / "plugins/.claude-plugin").mkdir(parents=True)
     (repo / "plugins/.claude-plugin/marketplace.json").write_text('{"name":"fixture","plugins":[]}\n')
@@ -346,7 +346,7 @@ def run_case(base, profile, layout, mode="success", skip=False, signing_identity
                 config = "Debug" if profile == "debug" else "Release"
                 product = repo / "macos/build/Build/Products" / config
                 assert (product / f"{app_name}.app/Contents/MacOS/{app_name}").is_file()
-                assert not (product / ("Codescribe.app" if app_name == "X9Bus" else "X9Bus.app")).exists()
+                assert not (product / ("Codescribe.app" if app_name == "x9bus" else "x9bus.app")).exists()
                 assert str(product / f"{app_name}.app") in result.stdout
                 localized_plist = product / f"{app_name}.app/Contents/Resources/en.lproj/InfoPlist.strings"
                 localized_info = plistlib.loads(localized_plist.read_bytes())
@@ -386,9 +386,6 @@ with tempfile.TemporaryDirectory(prefix="build-app-target-root-") as tmp:
     run_case(base, "debug", "spaces", "custom-key-files", skip=True)
     for mode in ("metadata-error", "metadata-malformed", "metadata-relative", "ffi-error", "sidecar-error", "missing-receipt", "missing-file", "malformed-receipt", "unfinished", "cross-env", "cross-config", "fresh-receipt", "stage", "publisher-library-only", "missing-sparkle-key", "missing-license-key"):
         run_case(base, "debug", "spaces", mode)
-    run_case(base, "local-release", "spaces", "success", app_name="Codescribe",
-             bundle_id="com.vetcoders.codescribe", marketing_version="0.18.0",
-             build_version="0.18.0", icon_name="AppIcon")
 print(f"build-app-target-root: scenarios={passed + failed} passed={passed} failed={failed}")
 sys.exit(1 if failed or not passed else 0)
 PY

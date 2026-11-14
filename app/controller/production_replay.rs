@@ -871,7 +871,7 @@ mod tests {
 
         if std::env::var_os("CODESCRIBE_APPLE_STT_BRIDGE").is_none() {
             let installed =
-                Path::new("/Applications/X9Bus.app/Contents/MacOS/codescribe-stt-bridge");
+                Path::new("/Applications/x9bus.app/Contents/MacOS/codescribe-stt-bridge");
             if installed.is_file() {
                 unsafe {
                     std::env::set_var("CODESCRIBE_APPLE_STT_BRIDGE", installed);
@@ -1016,7 +1016,7 @@ mod tests {
             // The generic file replay intentionally has no microphone identity
             // and cannot qualify PCM; never substitute an invented energy floor.
             let capture_root = Path::new(&wav).ancestors().nth(3).unwrap();
-            let calibration_path = capture_root.join("Library/Application Support/Codescribe/energy-calibration.json");
+            let calibration_path = capture_root.join("Library/Application Support/x9bus/energy-calibration.json");
             std::fs::copy(calibration_path, codescribe_core::config::energy_calibration_path())
                 .expect("copy measured calibration into the isolated test profile");
             let snapshot = std::sync::Arc::new(codescribe_core::config::Config::load_runtime_snapshot_without_keychain().unwrap());
@@ -1100,7 +1100,7 @@ mod tests {
     async fn forensic_saved_pcm_produces_authenticated_projection() {
         if std::env::var_os("CODESCRIBE_APPLE_STT_BRIDGE").is_none() {
             let installed =
-                Path::new("/Applications/X9Bus.app/Contents/MacOS/codescribe-stt-bridge");
+                Path::new("/Applications/x9bus.app/Contents/MacOS/codescribe-stt-bridge");
             if installed.is_file() {
                 unsafe {
                     std::env::set_var("CODESCRIBE_APPLE_STT_BRIDGE", installed);
@@ -1111,7 +1111,7 @@ mod tests {
         let operator_home = std::env::var("HOME")
             .ok()
             .map(std::path::PathBuf::from)
-            .filter(|h| h.join(".codescribe/data_assets").is_dir())
+            .filter(|h| h.join(".x9bus/data_assets").is_dir())
             .or_else(|| {
                 std::env::var("CARGO_HOME").ok().and_then(|c| {
                     std::path::PathBuf::from(c)
@@ -1122,11 +1122,11 @@ mod tests {
             .expect("operator home");
         let _models_dir = codescribe_core::test_isolation::EnvGuard::set(
             "CODESCRIBE_MODELS_DIR",
-            operator_home.join(".codescribe/models"),
+            operator_home.join(".x9bus/models"),
         );
         let wav = std::env::var("CODESCRIBE_STREAM_TEST_WAV").unwrap_or_else(|_| {
             operator_home
-                .join(".codescribe/data_assets/01_no-to-dobra.wav")
+                .join(".x9bus/data_assets/01_no-to-dobra.wav")
                 .to_string_lossy()
                 .into_owned()
         });

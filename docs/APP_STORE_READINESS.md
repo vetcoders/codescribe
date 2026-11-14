@@ -99,7 +99,7 @@ the store) and off (for the agent). Do not attempt one binary for both.
 **P1 — required but not the gate**
 
 4. **Bundle-id split** — RESOLVED. The app, Makefile/Info.plist, TCC, and
-   keychain identity now all use the canonical `com.vetcoders.codescribe`
+   keychain identity now all use the canonical `app.vetcoders.x9bus`
    (matching `core/config/keychain.rs:15` and `release.yml:73`).
 5. **Accessibility / Apple Events purpose strings** — review-risky for a store
    build; fine for Developer ID.
@@ -234,7 +234,7 @@ Apple Distribution identity and a sandboxed build profile that do not exist yet)
 codesign --force --options runtime \
   --entitlements scripts/entitlements.appstore-basic.plist \
   --sign "Apple Distribution: <Team Name> (<TEAMID>)" \
-  X9Bus.app/Contents/MacOS/<each-nested-dylib>     # then the .app last
+  x9bus.app/Contents/MacOS/<each-nested-dylib>     # then the .app last
 
 # 2. Build the installer package for the store:
 productbuild --component codescribe.app /Applications \

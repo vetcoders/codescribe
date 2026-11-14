@@ -2,7 +2,7 @@
 fn bridge_integration_test_refuses_account_home_lock_without_runtime_arming() {
     let home = codescribe_core::test_isolation::account_home().expect("passwd account home");
     let path = home.join(format!(
-        ".codescribe/test-isolation-bridge-{}.lock",
+        ".x9bus/test-isolation-bridge-{}.lock",
         std::process::id()
     ));
     assert!(!path.exists(), "probe path must be absent");

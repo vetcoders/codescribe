@@ -4,7 +4,7 @@ import Foundation
 import OSLog
 
 /// Agent clients that can consume the installed `x9bus` foundation skill.
-/// The raw values are receipt/API tokens and must remain stable. X9Bus owns
+/// The raw values are receipt/API tokens and must remain stable. x9bus owns
 /// only the `x9bus` skill folder in each client; a `codescribe` folder beside
 /// it belongs to Codescribe.app and is never created, updated or removed here.
 enum AgentBridgeClient: String, CaseIterable, Codable, Hashable, Identifiable {
@@ -112,7 +112,7 @@ enum AgentBridgeInstallationError: LocalizedError {
       )
     case .payloadUnavailable:
       return String(
-        localized: "The app bundle does not contain the X9Bus agent bridge payload."
+        localized: "The app bundle does not contain the x9bus agent bridge payload."
       )
     case .invalidManifest(let reason):
       return String(
@@ -121,7 +121,7 @@ enum AgentBridgeInstallationError: LocalizedError {
       )
     case .conflict(let path, let reason):
       return String(
-        localized: "X9Bus will not overwrite \(path): \(reason)",
+        localized: "x9bus will not overwrite \(path): \(reason)",
         comment: "First placeholder is a file path, second a technical diagnostic"
       )
     case .transaction(let reason):
@@ -190,7 +190,7 @@ private struct AgentBridgeReceipt: Codable, Equatable {
   }
 }
 
-/// Written as `.codescribe-managed.json` inside the managed `x9bus` folder. The
+/// Written as `.x9bus-managed.json` inside the managed `x9bus` folder. The
 /// file name and schema belong to the shared agent-bridge data layer (bridge
 /// root, receipt and command headers keep the same `codescribe` identifiers),
 /// so they change together with it, not with the skill's name.
@@ -259,7 +259,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
           ).standardizedFileURL
       }
       ?? homeDirectory
-      .appendingPathComponent(".codescribe/agent-bridge", isDirectory: true)
+      .appendingPathComponent(".x9bus/agent-bridge", isDirectory: true)
     self.runtimeDirectory = bridgeRoot.appendingPathComponent("runtime", isDirectory: true)
     self.receiptURL = bridgeRoot.appendingPathComponent("receipt.json")
   }
@@ -419,7 +419,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
   private func automaticReplacementRefusal(
     receipt: AgentBridgeReceipt, manifest: AgentBridgeBundleManifest
   ) -> String? {
-    let commands = Set(["bin/x9bus", "bin/x9say", "bin/cs-bus", "bin/cs-say"])
+    let commands = Set(["bin/x9bus", "bin/x9say"])
     let installedCommands = Set(receipt.payloadFiles.map(\.path)).intersection(commands)
     let bundledCommands = Set(manifest.files.map(\.path)).intersection(commands)
     guard installedCommands.isSubset(of: bundledCommands) else {
@@ -692,7 +692,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
           agentBridgeRoot: bridgeRoot.standardizedFileURL.path,
           bundleVersion: manifest.bundleVersion
         )
-        try writeJSON(marker, to: stage.appendingPathComponent(".codescribe-managed.json"))
+        try writeJSON(marker, to: stage.appendingPathComponent(".x9bus-managed.json"))
         clientStages[client] = stage
       }
 
@@ -920,7 +920,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
       let values = try? destination.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
       values.isDirectory == true, values.isSymbolicLink != true,
       !fileManager.fileExists(
-        atPath: destination.appendingPathComponent(".codescribe-managed.json").path),
+        atPath: destination.appendingPathComponent(".x9bus-managed.json").path),
       let skill = try? destination.appendingPathComponent("SKILL.md")
         .resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
       skill.isRegularFile == true, skill.isSymbolicLink != true
@@ -1139,7 +1139,7 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
     destination: URL,
     client: AgentBridgeClient
   ) -> AgentBridgeManagedMarker? {
-    let markerURL = destination.appendingPathComponent(".codescribe-managed.json")
+    let markerURL = destination.appendingPathComponent(".x9bus-managed.json")
     guard
       let values = try? destination.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
       values.isDirectory == true, values.isSymbolicLink != true,
@@ -1276,9 +1276,8 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
     else {
       throw AgentBridgeInstallationError.conflict(
         path: destination.path,
-        reason: AppBranding.localized(
-          x9bus: "the X9Bus-managed marker is missing or does not match this client and bridge root",
-          codescribe: "the Codescribe-managed marker is missing or does not match this client and bridge root")
+        reason: String(
+          localized: "the x9bus-managed marker is missing or does not match this client and bridge root")
       )
     }
   }
@@ -1313,22 +1312,11 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
   }
 
   private static let publishedCommandNames = [
-    "x9bus", "cs-bus", "x9say", "cs-say", "cs-junie", "bus-mcp.py",
+    "x9bus", "x9say", "x9junie", "bus-mcp.py",
   ]
 
   private func commandManifestPath(for name: String) -> String {
-    switch name {
-    case "x9bus":
-      return "bin/x9bus"
-    case "cs-bus":
-      return "bin/cs-bus"
-    case "x9say":
-      return "bin/x9say"
-    case "cs-say":
-      return "bin/cs-say"
-    default:
-      return "bin/" + name
-    }
+    "bin/" + name
   }
 
   private func commandNames(manifest: AgentBridgeBundleManifest) -> [String] {
@@ -1393,24 +1381,6 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
     for name in commandNames(manifest: manifest) {
       let destination = commandURL(name)
       let link = try? fileManager.destinationOfSymbolicLink(atPath: destination.path)
-      let compatibilityName =
-        name == "x9bus" ? "cs-bus" : name == "x9say" ? "cs-say" : nil
-      let compatibilityURL = compatibilityName.map(commandURL)
-      let compatibilityLink = compatibilityURL.flatMap {
-        try? fileManager.destinationOfSymbolicLink(atPath: $0.path)
-      }
-      let compatibilityOwnedFile = compatibilityURL.flatMap { managedCommandID($0) }.map {
-        ownedCommandIDs.isEmpty || ownedCommandIDs.contains($0)
-      } == true
-      let compatibilityOwnedLink = compatibilityName.map { alias in
-        let runtimeTargets = [
-          runtimeDirectory.appendingPathComponent("bin/" + alias).path,
-          runtimeDirectory.appendingPathComponent(commandManifestPath(for: alias)).path,
-        ]
-        return runtimeTargets.contains(compatibilityLink ?? "")
-      } == true
-      let compatibilityAliasOwned =
-        compatibilityURL != nil && (compatibilityOwnedFile || compatibilityOwnedLink)
       if fileManager.fileExists(atPath: destination.path) || link != nil {
         let ownedSiblingTarget =
           link != nil
@@ -1421,8 +1391,6 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
           link == runtimeDirectory.appendingPathComponent(commandManifestPath(for: name)).path
           || link == runtimeDirectory.appendingPathComponent("bin/" + name).path
           || ownedSiblingTarget
-          || (compatibilityAliasOwned
-            && (link == compatibilityName || link == compatibilityURL?.path))
         let ownedFile =
           link == nil
           && managedCommandID(destination).map {
@@ -1444,12 +1412,12 @@ final class RealAgentBridgeInstaller: AgentBridgeInstalling {
     try requireCommandOwnership(manifest: manifest, ownedCommandIDs: ownedCommandIDs)
     for name in commandNames(manifest: manifest) {
       let destination = commandURL(name)
-      // x9bus and its compatibility alias receive the complete verified helper,
-      // so neither depends on the replaceable runtime/bin payload afterward.
+      // x9bus receives the complete verified helper, so it does not depend on
+      // the replaceable runtime/bin payload afterward.
       let mode = name.hasSuffix(".py") ? 0o644 : 0o755
       let manifestPath = commandManifestPath(for: name)
       let source = runtimeDirectory.appendingPathComponent(
-        (name == "x9bus" || name == "cs-bus") ? manifest.helper : manifestPath)
+        name == "x9bus" ? manifest.helper : manifestPath)
       let script = try String(contentsOf: source, encoding: .utf8)
       let body = script.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
         .dropFirst().joined(separator: "\n")

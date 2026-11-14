@@ -1,8 +1,8 @@
-# X9Bus plugin for OMP (oh-my-pi)
+# x9bus plugin for OMP (oh-my-pi)
 
-The same X9Bus plugin that serves Claude Code ([Claude Code](CLAUDE_CODE_PLUGIN.md))
+The same x9bus plugin that serves Claude Code ([Claude Code](CLAUDE_CODE_PLUGIN.md))
 and Junie ([Junie](JUNIE_PLUGIN.md)) connects **the OMP conversation you are in**
-to a named X9Bus channel. Messages arrive in that conversation without a
+to a named x9bus channel. Messages arrive in that conversation without a
 typed nudge, and silence costs no model turn. OMP (`omp`, the oh-my-pi coding
 agent) reads Claude Code marketplaces natively; the only OMP-specific piece is one
 extension module that replaces the Claude Code `asyncRewake` hook, which OMP does
@@ -15,10 +15,10 @@ make install-bus
 ```
 
 The installer ships the plugin with the helpers into
-`~/.codescribe/agent-bridge/runtime/plugins`. In a shell:
+`~/.x9bus/agent-bridge/runtime/plugins`. In a shell:
 
 ```sh
-omp plugin marketplace add ~/.codescribe/agent-bridge/runtime/plugins
+omp plugin marketplace add ~/.x9bus/agent-bridge/runtime/plugins
 omp plugin install x9bus@x9bus
 ```
 
@@ -57,7 +57,7 @@ extension therefore reads the id from its own session manager on
 appends one hidden context message:
 
 ```text
-X9Bus identity for THIS OMP conversation: provider=omp session_id=<id>.
+x9bus identity for THIS OMP conversation: provider=omp session_id=<id>.
 ```
 
 `codescribe_connect` takes `provider=omp` and that id explicitly. The canonical

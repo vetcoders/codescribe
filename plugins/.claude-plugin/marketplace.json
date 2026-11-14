@@ -5,7 +5,7 @@
     {
       "name": "x9bus",
       "source": "./x9bus",
-      "description": "Native X9Bus conversation, mailbox, wakeup and voice in Claude Code, Junie and OMP."
+      "description": "Native x9bus conversation, mailbox, wakeup and voice in Claude Code, Junie and OMP."
     }
   ]
 }
