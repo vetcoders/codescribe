@@ -516,4 +516,21 @@ final class OverlayAgentsHoverListTests: XCTestCase {
       try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: policy)) as? [String: Any])
     }
   }
+
+  func testPresenceDotIsCompactAndPulsesCoaxiallyWhenActive() {
+    XCTAssertEqual(OverlayAgentStatusDot.diameter, 5)
+    XCTAssertEqual(OverlayAgentStatusDot.symbolSize, 7.5)
+    XCTAssertEqual(
+      OverlayAgentStatusDot.activePulseRingScale(at: 0, reduceMotion: false), 1.0, accuracy: 0.001)
+    XCTAssertGreaterThan(
+      OverlayAgentStatusDot.activePulseRingScale(at: 0.3, reduceMotion: false), 1.3)
+    XCTAssertEqual(
+      OverlayAgentStatusDot.activePulseRingScale(at: 0.3, reduceMotion: true), 1.0, accuracy: 0.001)
+    XCTAssertGreaterThan(
+      OverlayAgentStatusDot.activePulseRingOpacity(at: 0.05, reduceMotion: false),
+      OverlayAgentStatusDot.activePulseRingOpacity(at: 0.45, reduceMotion: false))
+    XCTAssertEqual(
+      OverlayAgentStatusDot.activePulseRingOpacity(at: 0.2, reduceMotion: true), 0.0,
+      accuracy: 0.001)
+  }
 }

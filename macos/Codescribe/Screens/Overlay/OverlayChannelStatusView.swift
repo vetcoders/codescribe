@@ -3769,10 +3769,20 @@ private func overlayGlassGroup<Content: View>(_ content: Content) -> some View {
 struct OverlayAgentStatusDot: View {
   @Environment(\.csTextScale) private var textScale
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var isHovered = false
   let kind: OverlayAgentDotKind
   let palette: OverlayAppearancePalette
 
-  static let diameter: CGFloat = 8
+  /// Compact 5 pt presence dot so rows and chips keep their horizontal budget
+  /// for agent names instead of wearing an oversized 8 pt blob.
+  static let diameter: CGFloat = 5
+  /// Symbol glyphs (`?`, `-`) draw slightly larger than the solid dot so their
+  /// inner stroke stays legible inside the compact status slot.
+  static let symbolSize: CGFloat = 7.5
+  /// Hover lift multiplier for the tactile micro-interaction.
+  static let hoverScale: CGFloat = 1.24
+  /// Hover halo multiplier around the core dot.
+  static let hoverHaloScale: CGFloat = 1.72
   /// The speaking dot blinks on the listening caret's beat (`OverlayCaret`):
   /// full for one beat, faint for the next. Reduce Motion holds it full.
   static let speakingBeat: TimeInterval = 0.6
@@ -3783,6 +3793,21 @@ struct OverlayAgentStatusDot: View {
     guard !reduceMotion else { return 1 }
     return Int(time / speakingBeat) % 2 == 0 ? 1 : speakingFaintOpacity
   }
+
+  /// Coaxial pulse ring scale for active voice states (`.speaking` / `.listening`).
+  static func activePulseRingScale(at time: TimeInterval, reduceMotion: Bool) -> CGFloat {
+    guard !reduceMotion else { return 1 }
+    let phase = (time / speakingBeat).truncatingRemainder(dividingBy: 1)
+    return 1 + 0.75 * CGFloat(phase)
+  }
+
+  /// Coaxial pulse ring opacity for active voice states (`.speaking` / `.listening`).
+  static func activePulseRingOpacity(at time: TimeInterval, reduceMotion: Bool) -> Double {
+    guard !reduceMotion else { return 0 }
+    let phase = (time / speakingBeat).truncatingRemainder(dividingBy: 1)
+    return 0.55 * (1 - phase)
+  }
+
   /// The sleeping mark is wider than the dot: three rising z's.
   static let sleepWidth: CGFloat = 12
 
@@ -3808,6 +3833,21 @@ struct OverlayAgentStatusDot: View {
 
   @ViewBuilder
   var body: some View {
+    dotContent
+      .scaleEffect(isHovered && !reduceMotion ? Self.hoverScale : 1.0)
+      .animation(
+        reduceMotion ? nil : .spring(response: CSMotion.Tempo.hover, dampingFraction: 0.72),
+        value: isHovered
+      )
+      .animation(
+        reduceMotion ? nil : .spring(response: CSMotion.Tempo.hover, dampingFraction: 0.74),
+        value: kind
+      )
+      .onHover { isHovered = $0 }
+  }
+
+  @ViewBuilder
+  private var dotContent: some View {
     if kind == .broadcast {
       Image(systemName: "antenna.radiowaves.left.and.right")
         .font(.system(size: 10 * textScale, weight: .semibold))
@@ -3823,15 +3863,23 @@ struct OverlayAgentStatusDot: View {
         .foregroundStyle(tone.color)
         .frame(width: Self.sleepWidth * textScale, height: Self.diameter * textScale)
         .accessibilityHidden(true)
-    } else if kind == .speaking {
-      TimelineView(.animation(minimumInterval: Self.speakingBeat, paused: reduceMotion)) {
+    } else if kind == .speaking || kind == .listening {
+      TimelineView(.animation(minimumInterval: 0.08, paused: reduceMotion)) {
         context in
+        let t = context.date.timeIntervalSinceReferenceDate
+        let coreOpacity =
+          kind == .speaking
+          ? Self.speakingOpacity(at: t, reduceMotion: reduceMotion)
+          : 1.0
         Circle()
           .fill(tone.color)
-          .opacity(
-            Self.speakingOpacity(
-              at: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)
-          )
+          .opacity(coreOpacity)
+          .overlay {
+            Circle()
+              .strokeBorder(tone.color, lineWidth: 1)
+              .scaleEffect(Self.activePulseRingScale(at: t, reduceMotion: reduceMotion))
+              .opacity(Self.activePulseRingOpacity(at: t, reduceMotion: reduceMotion))
+          }
           .frame(width: Self.diameter * textScale, height: Self.diameter * textScale)
           .accessibilityHidden(true)
       }
@@ -3839,7 +3887,7 @@ struct OverlayAgentStatusDot: View {
       // No liveness claim: a "?" in a circle, the dot's size, in the muted
       // tone (Founder, 2026-11-04, decision 7).
       Image(systemName: "questionmark.circle")
-        .font(.system(size: Self.diameter * textScale, weight: .semibold))
+        .font(.system(size: Self.symbolSize * textScale, weight: .semibold))
         .foregroundStyle(tone.color)
         .frame(width: Self.diameter * textScale, height: Self.diameter * textScale)
         .accessibilityHidden(true)
@@ -3847,7 +3895,7 @@ struct OverlayAgentStatusDot: View {
       // A stalled reader wears a calm muted horizontal dash in a circle,
       // never a warning triangle or exclamation mark (Founder, 2026-11-09).
       Image(systemName: "minus.circle")
-        .font(.system(size: Self.diameter * textScale, weight: .semibold))
+        .font(.system(size: Self.symbolSize * textScale, weight: .semibold))
         .foregroundStyle(tone.color)
         .frame(width: Self.diameter * textScale, height: Self.diameter * textScale)
         .accessibilityHidden(true)
@@ -3856,7 +3904,11 @@ struct OverlayAgentStatusDot: View {
         .fill(filled ? tone.color : .clear)
         .overlay {
           if !filled {
-            Circle().strokeBorder(tone.color, lineWidth: 1.5)
+            Circle().strokeBorder(tone.color, lineWidth: 1.25)
+          } else if isHovered && !reduceMotion {
+            Circle()
+              .strokeBorder(tone.color.opacity(0.38), lineWidth: 1)
+              .scaleEffect(Self.hoverHaloScale)
           }
         }
         .frame(width: Self.diameter * textScale, height: Self.diameter * textScale)
