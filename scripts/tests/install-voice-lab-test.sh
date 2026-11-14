@@ -232,19 +232,19 @@ fi
 
 # A Voice Lab whose setup.sh takes no product home is refused before it runs:
 # it would install into another product's home.
-legacy_home="$WORKDIR/home-legacy"
-legacy="$WORKDIR/legacy-pack"
-make_pack "$legacy" legacy
-printf '#!/bin/sh\nmkdir -p "$HOME/.codescribe/voice-lab"\necho ran-setup-legacy\n' >"$legacy/setup.sh"
-if out="$(HOME="$legacy_home" CODESCRIBE_VOICE_LAB_SRC="$legacy" "$INSTALL" 2>&1)"; then
+bare_home="$WORKDIR/home-bare"
+bare="$WORKDIR/bare-pack"
+make_pack "$bare" bare
+printf '#!/bin/sh\nmkdir -p "$HOME/.codescribe/voice-lab"\necho ran-setup-bare\n' >"$bare/setup.sh"
+if out="$(HOME="$bare_home" CODESCRIBE_VOICE_LAB_SRC="$bare" "$INSTALL" 2>&1)"; then
   echo "a setup.sh without a product home must be refused: $out" >&2
   exit 1
 fi
-[[ "$out" == *"takes no product home"* && "$out" != *ran-setup-legacy* ]] || {
+[[ "$out" == *"takes no product home"* && "$out" != *ran-setup-bare* ]] || {
   echo "expected a refusal before setup.sh ran: $out" >&2
   exit 1
 }
-[[ ! -e "$legacy_home/.codescribe" ]] || { echo "refused install still wrote ~/.codescribe" >&2; exit 1; }
+[[ ! -e "$bare_home/.codescribe" ]] || { echo "refused install still wrote ~/.codescribe" >&2; exit 1; }
 [[ ! -e "$HOME/Library/Application Support/x9bus/settings.json" ]] || {
   echo "installer must not write app settings" >&2
   exit 1
