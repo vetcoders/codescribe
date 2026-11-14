@@ -205,8 +205,12 @@ final class TrayViewModelTests: XCTestCase {
     let bounds = NSRect(origin: .zero, size: size)
     let dotRect = TrayStatusDotIcon.dotRect(in: bounds)
 
-    XCTAssertEqual(dotRect.maxX, bounds.maxX, accuracy: 0.001)
-    XCTAssertEqual(dotRect.minY, bounds.minY, accuracy: 0.001)
+    XCTAssertEqual(
+      dotRect.minX, bounds.minX + bounds.width * TrayStatusDotIcon.dotOriginXFraction,
+      accuracy: 0.001)
+    XCTAssertEqual(
+      dotRect.minY, bounds.minY + bounds.height * TrayStatusDotIcon.dotOriginYFraction,
+      accuracy: 0.001)
     XCTAssertTrue(bounds.contains(dotRect))
 
     let base = NSImage(size: size, flipped: false) { rect in
@@ -602,8 +606,43 @@ final class TrayViewModelTests: XCTestCase {
     return (
       image, bitmap,
       CGPoint(x: dotRect.midX, y: dotRect.midY),
-      CGPoint(x: image.size.width / 2, y: image.size.height / 2)
+      CGPoint(x: 6.5, y: image.size.height / 2)
     )
+  }
+
+  func testMenuBarDotSitsOnNineBowlAndLeavesXAndTailUncovered() throws {
+    let bounds = NSRect(x: 0, y: 0, width: 18, height: 18)
+    let dotRect = TrayStatusDotIcon.dotRect(in: bounds)
+    XCTAssertEqual(dotRect.midX, 13.0952, accuracy: 0.01)
+    XCTAssertEqual(dotRect.midY, 10.4715, accuracy: 0.01)
+    XCTAssertEqual(dotRect.width, 8.4096, accuracy: 0.01)
+    XCTAssertEqual(dotRect.height, 8.4096, accuracy: 0.01)
+
+    let base = try XCTUnwrap(NSImage(named: "MenuBarIcon")?.copy() as? NSImage)
+    base.isTemplate = true
+    let composited = MenuBarStatusImage.make(base: base, dot: CSPalette.assistive)
+    let bitmap = try menuBarBitmap(composited, appearance: .darkAqua)
+
+    let bowlCenter = try menuBarColor(
+      bitmap, image: composited, at: CGPoint(x: dotRect.midX, y: dotRect.midY))
+    XCTAssertGreaterThan(bowlCenter.alphaComponent, 0.9)
+    XCTAssertGreaterThan(
+      bowlCenter.blueComponent, bowlCenter.greenComponent + 0.15,
+      "the circular head of the 9 carries the status dot color")
+
+    let xCenter = try menuBarColor(bitmap, image: composited, at: CGPoint(x: 4.3, y: 7.5))
+    XCTAssertGreaterThan(xCenter.alphaComponent, 0.7, "the x glyph stays visible on the left")
+    XCTAssertLessThan(
+      abs(xCenter.blueComponent - xCenter.greenComponent), 0.05,
+      "the x glyph remains monochrome label ink")
+
+    let nineTail = try menuBarColor(bitmap, image: composited, at: CGPoint(x: 13.8, y: 5.25))
+    XCTAssertGreaterThan(
+      nineTail.alphaComponent, 0.6,
+      "the curved tail of the 9 below the bowl stays uncovered")
+    XCTAssertLessThan(
+      abs(nineTail.blueComponent - nineTail.greenComponent), 0.05,
+      "the 9 tail remains monochrome label ink")
   }
 
   private func menuBarBitmap(_ image: NSImage, appearance: NSAppearance.Name) throws

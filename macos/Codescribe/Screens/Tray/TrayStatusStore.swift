@@ -1,26 +1,28 @@
 import AppKit
 import SwiftUI
 
-/// Renders the status dot INTO the menu bar glyph's bottom-right corner
-/// (screen #72) instead of as a separate character beside it. The result is a
-/// flattened, non-template image: the glyph is tinted at draw time (label
-/// color resolves against the menu bar appearance), a thin ring is punched
-/// out so the dot stays legible over glyph strokes, and the dot fills the
-/// corner.
+/// Renders the status dot onto the circular bowl of the `9` in `MenuBarIcon`
+/// (`<circle cx="50" cy="42" r="30"/>` inside the 18×18
+/// `x9bus-menubar-template.svg` viewBox) instead of covering the `9`'s tail at
+/// the bottom-right corner. The `x` and the curved tail of the `9` remain
+/// uncovered and tinted with the menu bar appearance while the `9`'s bowl
+/// carries the status color.
 enum TrayStatusDotIcon {
-  /// Dot diameter as a fraction of the glyph's smaller dimension.
-  static let dotFraction: CGFloat = 0.42
-  /// Punched-out separation ring around the dot, in points.
-  static let ringWidth: CGFloat = 1.5
+  /// Normalized origin of the `9`'s circular bowl in the 18×18 non-flipped
+  /// (`flipped: false`, bottom-left origin) menu bar template.
+  static let dotOriginXFraction: CGFloat = 8.8904 / 18.0
+  static let dotOriginYFraction: CGFloat = 6.26668 / 18.0
+  /// Dot diameter as a fraction of the glyph's smaller dimension (`8.4096 / 18`).
+  static let dotFraction: CGFloat = 8.4096 / 18.0
   /// Colored rim drawn inside the dot's edge, in points.
   static let rimWidth: CGFloat = 1.25
 
-  /// The dot's frame: flush with the glyph's bottom-right corner.
+  /// The dot's frame: aligned with the circular head of the `9` in `MenuBarIcon`.
   static func dotRect(in bounds: CGRect) -> CGRect {
     let diameter = min(bounds.width, bounds.height) * dotFraction
     return CGRect(
-      x: bounds.maxX - diameter,
-      y: bounds.minY,
+      x: bounds.minX + bounds.width * dotOriginXFraction,
+      y: bounds.minY + bounds.height * dotOriginYFraction,
       width: diameter,
       height: diameter
     )
@@ -42,12 +44,6 @@ enum TrayStatusDotIcon {
       }
 
       let dotRect = dotRect(in: rect)
-      if let cg = NSGraphicsContext.current?.cgContext {
-        cg.saveGState()
-        cg.setBlendMode(.destinationOut)
-        cg.fillEllipse(in: dotRect.insetBy(dx: -ringWidth, dy: -ringWidth))
-        cg.restoreGState()
-      }
       dot.setFill()
       NSBezierPath(ovalIn: dotRect).fill()
       if let rim {
