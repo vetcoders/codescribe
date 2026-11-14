@@ -32,14 +32,15 @@ Related contracts, each the single owner of its subject:
   — glass, chrome and reading surfaces.
 - [`OVERLAY_PRESENTATION.md`](OVERLAY_PRESENTATION.md) — the bus window: bar,
   Agents panel, conversation and Intercom.
-- [`LOCALIZATION.md`](LOCALIZATION.md) — String Catalogs and UI copy rules.
+- [`LOCALIZATION.md`](LOCALIZATION.md) — String Catalogs, the English/Polish
+  glossary and UI copy rules.
 
 ## Vocabulary
 
 | Word             | Means                                                                                       | Not to be confused with |
 | ---------------- | ------------------------------------------------------------------------------------------- | ----------------------- |
 | accent           | the colour the user picked in macOS (System Settings › Appearance); `CSColor.chromeAccent`  | the brand               |
-| state colour     | a system colour that carries one meaning                                                    | decoration              |
+| state colour     | a system colour that carries one role                                                       | decoration              |
 | dictation colour | terracotta, worn only while a dictation is recorded                                         | the accent, the brand   |
 | mode colour      | the colour a recording wears: terracotta for dictation, indigo for an agent                 | the accent              |
 | material         | the frosted backdrop of a large surface (`NSVisualEffectView`, e.g. `.sidebar`)             | glass                   |
@@ -207,16 +208,19 @@ semibold ≥ `settingName` 13 semibold > `helper` 12; plus `pageBlurb` 12,
 medium, `monoValue` mono 12 semibold. A section title is never quieter than the
 rows under it; titles sit above cards, setting names inside them.
 
-Text scale (`TextScale.swift`): ⌘+ / ⌘− / ⌘0 separately for the overlay (read
-from a distance) and Agent chat (read up close). It scales text and what sits
-on its line (lamp, receipt checks, roster dots, overlay header pills). Scaled
-text goes through `csFont` / `csMono`.
+Text scale (`TextScale.swift`): ⌘+ / ⌘− / ⌘0, set separately for the overlay,
+the Agent chat and Intercom. Scaled text goes through `csFont` / `csMono`,
+and what sits on a scaled line scales with it (lamp, receipt checks, roster
+dots).
 
-**Larger text comes first.** Legibility has priority over fixed dimensions:
-chrome, padding and controls keep their size only while the larger text still
-fits. Where it would be clipped or crowded, the layout adapts — the control
-grows, the text wraps, the row gets taller. Enlarged text is never cut off to
-preserve a dimension.
+- **Reading surfaces scale in full:** the transcript, conversations, the
+  agent list and the Agent chat. Their columns grow with the text. Enlarged
+  text there is not cut off to keep a dimension: it wraps, and the row gets
+  taller.
+- **Compact surfaces stay compact:** the bar scales only part of the way; the
+  mini bar and the hover card keep their size. They stay small and light at
+  every scale and may shorten a name with an ellipsis, because the full text
+  is one step away in the panel.
 
 Long text: Polish runs longer than English — let text wrap or truncate (paths
 and repository names in the middle); never fix widths. Capsules never wrap; the
@@ -334,13 +338,12 @@ Source: `Wordmark` in `Components.swift`; the name comes from
 `macos/Codescribe/AppBranding.swift`, its one owner.
 
 - The word alone, **`x9bus`**, lowercase, as [`NAMING.md`](NAMING.md) spells
-  it: system face, bold, tracking −0.3, primary text. Default size 15; tray
-  menu 14; window headers and the wizard 16; the overlay passes its own size.
-  One per surface.
-- A surface that needs a control before the word hands in its own view; the
-  overlay hands in its close dot. `showsWord: false` draws only that view —
-  the mini overlay puts its channel counter there.
-- Never translated, coloured, set in mono, capitalised or made clickable.
+  it: system face, bold, primary text. One per surface; its size is set per
+  surface in code.
+- A surface may place one control before the word: the overlay puts its close
+  dot there, the mini overlay its channel counter.
+- Never translated, coloured, set in mono or capitalised. It is a name, not a
+  control.
 
 ### Mark
 
