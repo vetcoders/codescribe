@@ -6,18 +6,18 @@ The dictionary defines the **meaning of colours**, their use and how tokens are 
 
 ## 1. Model
 
-| Level             | Definition                                                                                             | Example                               | Who decides                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------- | --------------------------------------------------- |
-| **Role**          | Information conveyed to the user                                                                       | `presence.available`                  | Monika / Maciej — product and DS rules              |
-| **Token**         | A named reference point in code; an adaptive token points to a pair of values for two themes           | `chromeAccent`, `terracottaLight`     | Implementation within the approved role and DS      |
-| **Colour sample** | One specific custom value; a system colour is a dynamic source, its reading depends on the environment | `terakota-42` / `systemGreen` reading | Custom: DS; system: macOS and user settings         |
-| **Family**        | Classification of a hue, not permission to use it                                                      | indigo, terracotta, neutrals          | Measurement description; does not confer a new role |
+| Level             | Definition                                                                                             | Example                                               | Who decides                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | --------------------------------------------------- |
+| **Role**          | Information conveyed to the user                                                                       | `presence.available`                                  | Monika / Maciej — product and DS rules              |
+| **Token**         | A named reference point in code; an adaptive token points to a pair of values for two themes           | `chromeAccent`, `terracottaLight`                     | Implementation within the approved role and DS      |
+| **Colour sample** | One specific custom value; a system colour is a dynamic source, its reading depends on the environment | `terracottaLight·L` `#862C08` / `systemGreen` reading | Custom: DS; system: macOS and user settings         |
+| **Family**        | Classification of a hue, not permission to use it                                                      | indigo, terracotta, neutrals                          | Measurement description; does not confer a new role |
 
 **Flow:** role → token → value in a specific theme/surface. The same state may have different forms of representation, but cannot be assigned arbitrary colours. Membership of a family alone does not give a colour sample a role. In documentation and tasks we use the name of the role or token, not just the family name.
 
-An adaptive token is a pair of values: e.g. `terracottaLight` = `terakota-42` in the light theme and `terakota-82` in the dark theme. The pair can also point to the same colour. A system token remains dependent on macOS, the accent setting and accessibility settings; a measured pair does not turn it into fixed HEX values.
+An adaptive token is a pair of values: e.g. `terracottaLight` = `#862C08` in the light theme and `#E9B79F` in the dark theme. The pair can also point to the same colour. A system token remains dependent on macOS, the accent setting and accessibility settings; a measured pair does not turn it into fixed HEX values.
 
-**Custom colour sample ID:** `rodzina-LL`, where LL is OKLCH L × 100 rounded to the nearest integer; neutrals: `n-<odcień>-LL`, where the hue is written as `cieply`, `chlodny` or `czysty`. We do not assign IDs to readings of system colours or to the results of recipes dependent on them. We do not add descriptive names to colour samples. The same colour sample may serve two approved roles if shape and location distinguish them; this does not override the usage boundaries in §2, including the neutrality of message acknowledgements.
+**Naming a colour sample:** a custom sample is named by its token and theme (`terracottaLight·L`) together with its HEX. It has no separate ID and no descriptive name. The same colour sample may serve two approved roles if shape and location distinguish them; this does not override the usage boundaries in §2, including the neutrality of message acknowledgements.
 
 Colour cannot be the sole carrier of state. It is supported by shape, icon, text or position. We do not add exceptions or new meanings based on a component's current appearance.
 
@@ -51,9 +51,9 @@ Readings in the new columns show **current code / AppKit values**, not a change 
 | `interaction.selected`                          | Selected conversation, option, step or custom control                                                                                         | `chromeAccent`; native and custom elements respect the macOS accent                                                                                                    | `#F7821B`; user accent reading during measurement; bus: discrepancy in §4                                                                                                                             | `#F7821B`; user accent reading during measurement |
 | `interaction.focus`                             | Keyboard / control focus                                                                                                                      | `chromeAccent` and native focus handling                                                                                                                               | `#F7821B`; user accent reading during measurement                                                                                                                                                     | `#F7821B`; user accent reading during measurement |
 | `voice.agent`                                   | Voice communication with an agent in both directions: user speaks to agent, agent speaks to user (icon, waveform, indicator, dot beside name) | `agentIndigo` — **one colour value**                                                                                                                                   | `#6155F5`; Swift today; shared target token and Rust: §4                                                                                                                                              | `#6D7CFF`                                         |
-| `voice.dictation`                               | Dictation mode; corresponding icons, waveform and microphone ring, including the microphone in the composer                                   | `dictationTerracotta`                                                                                                                                                  | `terakota-67` / Overlay `terakota-42`                                                                                                                                                                 | `terakota-67` / Overlay `terakota-82`             |
+| `voice.dictation`                               | Dictation mode; corresponding icons, waveform and microphone ring, including the microphone in the composer                                   | `dictationTerracotta`                                                                                                                                                  | `#D97757` / Overlay `#862C08`                                                                                                                                                                         | `#D97757` / Overlay `#E9B79F`                     |
 | `recording.silence`                             | Silence detected during an ongoing recording                                                                                                  | `indicatorSilence` — yellow                                                                                                                                            | `#FFCC00`                                                                                                                                                                                             | `#FFD600`                                         |
-| `recording.active`                              | Recording in progress during dictation: red dot (cursor, menu bar). When recording to an agent, the dot has the colour `voice.agent`          | Custom red `indicatorRecording` / Rust `Recording`; deliberate exception, contrast threshold applies (§6); do not equate with `voice.dictation` or `recording.silence` | `czerwien-65` `#FF3B30`; custom value; cursor / menu bar                                                                                                                                              | `czerwien-65` `#FF3B30`                           |
+| `recording.active`                              | Recording in progress during dictation: red dot (cursor, menu bar). When recording to an agent, the dot has the colour `voice.agent`          | Custom red `indicatorRecording` / Rust `Recording`; deliberate exception, contrast threshold applies (§6); do not equate with `voice.dictation` or `recording.silence` | `#FF3B30`; custom value; cursor / menu bar                                                                                                                                                            | `#FF3B30`                                         |
 | `presence.available`                            | Agent active / available; **solid green dot beside the name**                                                                                 | `systemGreen`                                                                                                                                                          | `#34C759`                                                                                                                                                                                             | `#30D158`                                         |
 | `gesture.test.recognized`                       | Gesture correctly recognised during a test in Settings                                                                                        | `systemGreen`                                                                                                                                                          | `#34C759`                                                                                                                                                                                             | `#30D158`                                         |
 | `presence.stalled`                              | Agent is present but has not read for a long time                                                                                             | Neutral `minus.circle`; no green exclamation-mark dot                                                                                                                  | `#000000` α 0.4980; code: mutedText, OverlayChannelStatusView.swift:3805                                                                                                                              | `#FFFFFF` α 0.5490                                |
@@ -110,7 +110,7 @@ Below are the **target roles** and existing code locations that require mapping.
 | ----------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `chromeAccent` → `NSColor.controlAccentColor`   | system                                                                                 | system                                                                                 | all selections and focus                                                                                                  |
 | `agentIndigo`                                   | **same colour — target value undetermined; Swift today `systemIndigo`, readings §5.3** | **same colour — target value undetermined; Swift today `systemIndigo`, readings §5.3** | voice communication with agents in both directions; intended to replace historical `assistive*` and Rust agent indicators |
-| `dictationTerracotta`                           | today `terakota-67`; label `terakota-42`                                               | today `terakota-67`; label `terakota-82`                                               | dictation only, including the microphone in the composer; mapping of existing `terracotta*` by role                       |
+| `dictationTerracotta`                           | today `#D97757`; label `#862C08`                                                       | today `#D97757`; label `#E9B79F`                                                       | dictation only, including the microphone in the composer; mapping of existing `terracotta*` by role                       |
 | `recordingActive`                               | custom #FF3B30                                                                         | custom #FF3B30                                                                         | red recording dot during dictation; deliberate exception, contrast threshold §6                                           |
 | `presenceAvailable` → `NSColor.systemGreen`     | system                                                                                 | system                                                                                 | green dot for an active agent; replaces historical `oliveStatus`                                                          |
 | `gestureTestRecognized` → `NSColor.systemGreen` | system                                                                                 | system                                                                                 | positive gesture test result in Settings                                                                                  |
@@ -274,11 +274,11 @@ The bands are envelopes calculated from the current custom values and system rea
 
 | Family              | OKLCH band of measured values | In code                                                       |
 | ------------------- | ----------------------------- | ------------------------------------------------------------- |
-| Indigo              | H 274.7–281.6°; C 0.121–0.230 | `systemIndigo`; readings, without IDs                         |
-| System green        | H 147.0–147.4°; C 0.161–0.208 | `systemGreen`; readings, without IDs                          |
-| System yellow       | H 73.5–97.5°; C 0.121–0.182   | `systemYellow`; readings, without IDs                         |
-| System orange       | H 46.0–57.1°; C 0.144–0.172   | `systemOrange`; readings, without IDs                         |
-| System red          | H 22.1–25.7°; C 0.193–0.233   | `systemRed`; readings, without IDs                            |
+| Indigo              | H 274.7–281.6°; C 0.121–0.230 | `systemIndigo`; readings                                      |
+| System green        | H 147.0–147.4°; C 0.161–0.208 | `systemGreen`; readings                                       |
+| System yellow       | H 73.5–97.5°; C 0.121–0.182   | `systemYellow`; readings                                      |
+| System orange       | H 46.0–57.1°; C 0.144–0.172   | `systemOrange`; readings                                      |
+| System red          | H 22.1–25.7°; C 0.193–0.233   | `systemRed`; readings                                         |
 | Terracotta          | H 38,7–46,9°; C 0,067–0,131   | `terracotta`, `terracottaLight`                               |
 | Indicator red       | H 28,7°; C 0,232              | custom base `indicatorRecording`; not systemRed               |
 | Warm neutrals       | H 67,7–80,7°; C 0,002–0,011   | `warmCarbon`, `todayLight`, `limestone`, `travertine`         |
@@ -291,46 +291,46 @@ The macOS accent is the user’s choice, so it has no fixed family band; the cur
 
 #### Terracotta
 
-| ID            | HEX       | OKLCH (L C H)       | Light contrast (min–max) | Dark contrast (min–max)  | Token·theme; file:line                               |
-| ------------- | --------- | ------------------- | ------------------------ | ------------------------ | ---------------------------------------------------- |
-| `terakota-67` | `#D97757` | 0.6724 0.1308 38.8° | 2.10–2.82:1              | 5.27–6.45:1              | `terracotta·L/D`; `DesignSystem/Tokens.swift:55`     |
-| `terakota-42` | `#862C08` | 0.4240 0.1304 38.7° | 5.95–7.98:1              | — not used in this theme | `terracottaLight·L`; `DesignSystem/Tokens.swift:112` |
-| `terakota-82` | `#E9B79F` | 0.8184 0.0669 46.9° | — not used in this theme | 9.20–11.26:1             | `terracottaLight·D`; `DesignSystem/Tokens.swift:112` |
+| Token·theme; file:line                               | HEX       | OKLCH (L C H)       | Light contrast (min–max) | Dark contrast (min–max)  |
+| ---------------------------------------------------- | --------- | ------------------- | ------------------------ | ------------------------ |
+| `terracotta·L/D`; `DesignSystem/Tokens.swift:55`     | `#D97757` | 0.6724 0.1308 38.8° | 2.10–2.82:1              | 5.27–6.45:1              |
+| `terracottaLight·L`; `DesignSystem/Tokens.swift:112` | `#862C08` | 0.4240 0.1304 38.7° | 5.95–7.98:1              | — not used in this theme |
+| `terracottaLight·D`; `DesignSystem/Tokens.swift:112` | `#E9B79F` | 0.8184 0.0669 46.9° | — not used in this theme | 9.20–11.26:1             |
 
 #### Indicator red
 
-| ID            | HEX       | OKLCH (L C H)       | Light contrast (min–max)          | Dark contrast (min–max)           | Token·theme; file:line                                                             |
-| ------------- | --------- | ------------------- | --------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
-| `czerwien-65` | `#FF3B30` | 0.6542 0.2321 28.7° | not applicable: cursor / menu bar | not applicable: cursor / menu bar | `indicatorRecording·L/D`; `DesignSystem/Tokens.swift:62; app/os/hold_badge.rs:144` |
+| Token·theme; file:line                                                             | HEX       | OKLCH (L C H)       | Light contrast (min–max)          | Dark contrast (min–max)           |
+| ---------------------------------------------------------------------------------- | --------- | ------------------- | --------------------------------- | --------------------------------- |
+| `indicatorRecording·L/D`; `DesignSystem/Tokens.swift:62; app/os/hold_badge.rs:144` | `#FF3B30` | 0.6542 0.2321 28.7° | not applicable: cursor / menu bar | not applicable: cursor / menu bar |
 
 #### Warm neutrals — sheet
 
-| ID            | HEX       | OKLCH (L C H)       | Light contrast (min–max)         | Dark contrast (min–max)          | Token·theme; file:line                               |
-| ------------- | --------- | ------------------- | -------------------------------- | -------------------------------- | ---------------------------------------------------- |
-| `n-cieply-24` | `#201F1E` | 0.2400 0.0024 67.7° | — not used in this theme         | not applicable: sheet background | `warmCarbon·D`; `Core/AppearancePreference.swift:72` |
-| `n-cieply-97` | `#F6F3EE` | 0.9651 0.0074 80.7° | not applicable: sheet background | — not used in this theme         | `todayLight·L`; `Core/AppearancePreference.swift:74` |
-| `n-cieply-89` | `#DED9D3` | 0.8876 0.0098 72.7° | not applicable: sheet background | — not used in this theme         | `limestone·L`; `Core/AppearancePreference.swift:75`  |
-| `n-cieply-87` | `#D9D3CD` | 0.8699 0.0106 67.7° | not applicable: sheet background | — not used in this theme         | `travertine·L`; `Core/AppearancePreference.swift:76` |
+| Token·theme; file:line                               | HEX       | OKLCH (L C H)       | Light contrast (min–max)         | Dark contrast (min–max)          |
+| ---------------------------------------------------- | --------- | ------------------- | -------------------------------- | -------------------------------- |
+| `warmCarbon·D`; `Core/AppearancePreference.swift:72` | `#201F1E` | 0.2400 0.0024 67.7° | — not used in this theme         | not applicable: sheet background |
+| `todayLight·L`; `Core/AppearancePreference.swift:74` | `#F6F3EE` | 0.9651 0.0074 80.7° | not applicable: sheet background | — not used in this theme         |
+| `limestone·L`; `Core/AppearancePreference.swift:75`  | `#DED9D3` | 0.8876 0.0098 72.7° | not applicable: sheet background | — not used in this theme         |
+| `travertine·L`; `Core/AppearancePreference.swift:76` | `#D9D3CD` | 0.8699 0.0106 67.7° | not applicable: sheet background | — not used in this theme         |
 
 #### Cool neutrals — sheet
 
-| ID             | HEX       | OKLCH (L C H)        | Light contrast (min–max) | Dark contrast (min–max)          | Token·theme; file:line                                 |
-| -------------- | --------- | -------------------- | ------------------------ | -------------------------------- | ------------------------------------------------------ |
-| `n-chlodny-20` | `#16161C` | 0.2029 0.0119 285.3° | — not used in this theme | not applicable: sheet background | `todayDark·D`; `Core/AppearancePreference.swift:70`    |
-| `n-chlodny-22` | `#1B1B1D` | 0.2230 0.0038 286.1° | — not used in this theme | not applicable: sheet background | `softGraphite·D`; `Core/AppearancePreference.swift:71` |
+| Token·theme; file:line                                 | HEX       | OKLCH (L C H)        | Light contrast (min–max) | Dark contrast (min–max)          |
+| ------------------------------------------------------ | --------- | -------------------- | ------------------------ | -------------------------------- |
+| `todayDark·D`; `Core/AppearancePreference.swift:70`    | `#16161C` | 0.2029 0.0119 285.3° | — not used in this theme | not applicable: sheet background |
+| `softGraphite·D`; `Core/AppearancePreference.swift:71` | `#1B1B1D` | 0.2230 0.0038 286.1° | — not used in this theme | not applicable: sheet background |
 
 #### Achromatic neutrals — sheet
 
-| ID            | HEX       | OKLCH (L C H)   | Light contrast (min–max)         | Dark contrast (min–max)          | Token·theme; file:line                                 |
-| ------------- | --------- | --------------- | -------------------------------- | -------------------------------- | ------------------------------------------------------ |
-| `n-czysty-13` | `#070707` | 0.1286 0.0000 — | — not used in this theme         | not applicable: sheet background | `nightlyDark·D`; `Core/AppearancePreference.swift:73`  |
-| `n-czysty-96` | `#F0F0F0` | 0.9551 0.0000 — | not applicable: sheet background | — not used in this theme         | `nightlyLight·L`; `Core/AppearancePreference.swift:77` |
+| Token·theme; file:line                                 | HEX       | OKLCH (L C H)   | Light contrast (min–max)         | Dark contrast (min–max)          |
+| ------------------------------------------------------ | --------- | --------------- | -------------------------------- | -------------------------------- |
+| `nightlyDark·D`; `Core/AppearancePreference.swift:73`  | `#070707` | 0.1286 0.0000 — | — not used in this theme         | not applicable: sheet background |
+| `nightlyLight·L`; `Core/AppearancePreference.swift:77` | `#F0F0F0` | 0.9551 0.0000 — | not applicable: sheet background | — not used in this theme         |
 
 `indicatorRecording` is a custom, opaque projection of the #FF3B30 base; for the cursor Rust uses α 0,8. We do not determine contrast against the sheet for the indicator. Rust creates DeviceRGB (`app/os/hold_badge.rs:1156–1160`), so its components / approximate HEX are not a measurement of sRGB pixels. The rounded `#F7F7F7` for `indicatorAgentQuiet` comes from 0,97 in each channel, not from the constant 247/255.
 
 ### 5.3. System colours — measurement of four variants
 
-Reading on 2026-11-14 on **macOS 27.2.1 (26B131)**. L/D: `.aqua` / `.darkAqua` with Increase Contrast OFF. HC L/HC D: `.accessibilityHighContrastAqua` / `.accessibilityHighContrastDarkAqua` with **Increase Contrast enabled system-wide**. `NSWorkspace` confirmed OFF/ON and Reduce Transparency OFF. After the measurements, the Increase Contrast setting was restored to OFF. `NSApplication.shared` was initialised in both processes; the colour was materialised through `cgColor` inside `performAsCurrentDrawingAppearance`, then converted to sRGB. The table gives the RGB base approximated to 8 bits and a separate alpha; this is not the colour of the resulting pixel. Without an appended alpha, α = 1. System readings **are not assigned sample IDs**.
+Reading on 2026-11-14 on **macOS 27.2.1 (26B131)**. L/D: `.aqua` / `.darkAqua` with Increase Contrast OFF. HC L/HC D: `.accessibilityHighContrastAqua` / `.accessibilityHighContrastDarkAqua` with **Increase Contrast enabled system-wide**. `NSWorkspace` confirmed OFF/ON and Reduce Transparency OFF. After the measurements, the Increase Contrast setting was restored to OFF. `NSApplication.shared` was initialised in both processes; the colour was materialised through `cgColor` inside `performAsCurrentDrawingAppearance`, then converted to sRGB. The table gives the RGB base approximated to 8 bits and a separate alpha; this is not the colour of the resulting pixel. Without an appended alpha, α = 1.
 
 | AppKit source                    | L                  | D                  | HC L               | HC D               |
 | -------------------------------- | ------------------ | ------------------ | ------------------ | ------------------ |
@@ -352,7 +352,7 @@ The current effective accent was read as the `controlAccentColor` above; we do n
 
 The OKLCH below describes the **RGB base before alpha**. Contrast accounts for alpha on each sheet background, by compositing sRGB channels in accordance with `OverlayColorToken.composited`. All numbers come from the float measurement, not the rounded HEX.
 
-#### Indigo — system readings (without IDs)
+#### Indigo — system readings
 
 | Source·variant      | HEX + alpha | Base OKLCH (L C H)   | Contrast on 4 backgrounds of the relevant theme (min–max) |
 | ------------------- | ----------- | -------------------- | --------------------------------------------------------- |
@@ -361,7 +361,7 @@ The OKLCH below describes the **RGB base before alpha**. Contrast accounts for a
 | `systemIndigo`·HC L | `#564ADE`   | 0.5152 0.2158 279.3° | 4.13–5.53:1                                               |
 | `systemIndigo`·HC D | `#A7AAFF`   | 0.7686 0.1210 281.6° | 7.71–9.44:1                                               |
 
-#### Green — system readings (without IDs)
+#### Green — system readings
 
 | Source·variant     | HEX + alpha | Base OKLCH (L C H)   | Contrast on 4 backgrounds of the relevant theme (min–max) |
 | ------------------ | ----------- | -------------------- | --------------------------------------------------------- |
@@ -370,7 +370,7 @@ The OKLCH below describes the **RGB base before alpha**. Contrast accounts for a
 | `systemGreen`·HC L | `#008932`   | 0.5492 0.1614 147.4° | 3.06–4.10:1                                               |
 | `systemGreen`·HC D | `#4AD968`   | 0.7839 0.1969 147.2° | 8.95–10.95:1                                              |
 
-#### Yellow — system readings (without IDs)
+#### Yellow — system readings
 
 | Source·variant      | HEX + alpha | Base OKLCH (L C H)  | Contrast on 4 backgrounds of the relevant theme (min–max) |
 | ------------------- | ----------- | ------------------- | --------------------------------------------------------- |
@@ -379,7 +379,7 @@ The OKLCH below describes the **RGB base before alpha**. Contrast accounts for a
 | `systemYellow`·HC L | `#A16A00`   | 0.5689 0.1209 73.5° | 3.09–4.15:1                                               |
 | `systemYellow`·HC D | `#FEDF43`   | 0.9039 0.1673 97.5° | 12.42–15.20:1                                             |
 
-#### Orange — system readings (without IDs)
+#### Orange — system readings
 
 | Source·variant      | HEX + alpha | Base OKLCH (L C H)  | Contrast on 4 backgrounds of the relevant theme (min–max) |
 | ------------------- | ----------- | ------------------- | --------------------------------------------------------- |
@@ -388,7 +388,7 @@ The OKLCH below describes the **RGB base before alpha**. Contrast accounts for a
 | `systemOrange`·HC L | `#C55300`   | 0.5812 0.1634 46.0° | 3.07–4.11:1                                               |
 | `systemOrange`·HC D | `#FFA056`   | 0.7887 0.1439 56.5° | 8.16–9.99:1                                               |
 
-#### Red — system readings (without IDs)
+#### Red — system readings
 
 | Source·variant   | HEX + alpha | Base OKLCH (L C H)  | Contrast on 4 backgrounds of the relevant theme (min–max) |
 | ---------------- | ----------- | ------------------- | --------------------------------------------------------- |
@@ -397,7 +397,7 @@ The OKLCH below describes the **RGB base before alpha**. Contrast accounts for a
 | `systemRed`·HC L | `#E9152D`   | 0.5938 0.2332 24.7° | 3.07–4.12:1                                               |
 | `systemRed`·HC D | `#FF6165`   | 0.6982 0.1926 22.1° | 5.60–6.86:1                                               |
 
-#### User accent — system readings (without IDs)
+#### User accent — system readings
 
 | Source·variant            | HEX + alpha | Base OKLCH (L C H)  | Contrast on 4 backgrounds of the relevant theme (min–max) |
 | ------------------------- | ----------- | ------------------- | --------------------------------------------------------- |
@@ -406,7 +406,7 @@ The OKLCH below describes the **RGB base before alpha**. Contrast accounts for a
 | `controlAccentColor`·HC L | `#BD5600`   | 0.5732 0.1533 49.2° | 3.15–4.22:1                                               |
 | `controlAccentColor`·HC D | `#B75E10`   | 0.5775 0.1397 53.7° | 3.62–4.43:1                                               |
 
-#### System neutrals — system readings (without IDs)
+#### System neutrals — system readings
 
 | Source·variant                | HEX + alpha        | Base OKLCH (L C H) | Contrast on 4 backgrounds of the relevant theme (min–max) |
 | ----------------------------- | ------------------ | ------------------ | --------------------------------------------------------- |
@@ -439,7 +439,7 @@ The OKLCH below describes the **RGB base before alpha**. Contrast accounts for a
 | `controlBackgroundColor`·HC L | `#FFFFFF`          | 1.0000 0.0000 —    | 1.11–1.48:1                                               |
 | `controlBackgroundColor`·HC D | `#202020`          | 0.2435 0.0000 —    | 1.01–1.24:1                                               |
 
-#### Calculated recipes — without IDs
+#### Calculated recipes
 
 | Source·variant              | HEX + alpha | Base OKLCH (L C H)  | Contrast on 4 backgrounds of the relevant theme (min–max) |
 | --------------------------- | ----------- | ------------------- | --------------------------------------------------------- |
@@ -458,7 +458,7 @@ Sources for token assignments: `Tokens.swift:58–71, 96–100, 114–125, 131, 
 
 #### macOS accents — all settings
 
-`chromeAccent` still means **the accent selected by the user**. `#F7821B` in §3 and earlier tables is a reading of the Orange setting during measurement, not the application’s target accent. Below are `NSColor.controlAccentColor` readings for the eight settings available in macOS: blue, purple, pink, red, orange, yellow, green and graphite. We do not assign them IDs of our own colour samples.
+`chromeAccent` still means **the accent selected by the user**. `#F7821B` in §3 and earlier tables is a reading of the Orange setting during measurement, not the application’s target accent. Below are `NSColor.controlAccentColor` readings for the eight settings available in macOS: blue, purple, pink, red, orange, yellow, green and graphite.
 
 Measured on macOS **27.2.1 (26B131)** by actually switching each accent in System Settings. Each measurement ran in a separate process after `NSApplication.shared`. L/D = `.aqua` / `.darkAqua` with Increase Contrast OFF; HC L/HC D = `.accessibilityHighContrastAqua` / `.accessibilityHighContrastDarkAqua` with the setting ON, confirmed by `NSWorkspace`. The value was accepted after confirmation of the setting and two consecutive identical AppKit readings; the UI label could change before the colour propagated. HEX is the rounded sRGB float; all measured accents have α = 1. Contrast is min–max against all four backgrounds of the relevant theme from §4, accounting for alpha; it is not a measurement of rendering over glass. After measurement, the initial Orange accent and Increase Contrast OFF were restored; the text selection colour and Dark mode match the initial record.
 
@@ -550,35 +550,35 @@ Sources: [accent readings and measurement method](color-dictionary/README.md#acc
 
 The names below are existing symbols. L/D readings are from the normal contrast measurement; HC for system sources is in §5.3. `CSPalette` / `CSColor` pairs have the same values unless a row specifies one type. “Declaration” in an example means that no consumer was found outside the definition — we do not add a fictitious use. The target names from §4 remain dictionary contracts.
 
-| Token                                                             | Light                                           | Dark                                             | Declaration and examples of use (file:line)                                                               |
-| ----------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `terracotta` (CSPalette / CSColor)                                | `terakota-67` `#D97757`                         | `terakota-67` `#D97757`                          | `Tokens.swift:55, 181`; `OverlayRecordingLight.swift:111`; `OverlayState.swift:436` through modeDictation |
-| `terracottaLight` (CSPalette / CSColor)                           | `terakota-42` `#862C08`                         | `terakota-82` `#E9B79F`                          | `Tokens.swift:112, 183`; `OverlayAppearancePalette.swift:52`                                              |
-| `assistive / assistiveLight` (CSPalette / CSColor)                | `#6155F5`                                       | `#6D7CFF`                                        | `Tokens.swift:58, 114, 186–187`; `OverlayRecordingLight.swift:114`; `WaveformView.swift:313`              |
-| `indicatorRecording` (CSPalette / CSColor)                        | `#FF3B30` (α 1)                                 | `#FF3B30` (α 1)                                  | `Tokens.swift:62, 194`; `TrayStatusStore.swift:361`; Rust source `app/os/hold_badge.rs:144`               |
-| `indicatorAgentQuiet` (CSPalette / CSColor)                       | ≈ `#F7F7F7` (RGB 0,97; α 1)                     | ≈ `#F7F7F7` (RGB 0,97; α 1)                      | `Tokens.swift:67, 195`; `TrayStatusStore.swift:363`; no approved role (§4)                                |
-| `indicatorSilence` (CSPalette)                                    | `#FFCC00`                                       | `#FFD600`                                        | `Tokens.swift:65`; `OverlayRecordingLight.swift:112`                                                      |
-| `danger / dangerLight` (CSPalette / CSColor)                      | `#FF383C`                                       | `#FF4245`                                        | `Tokens.swift:68, 119, 208–209`; `UserPanel.swift:495`; `Components.swift:510`                            |
-| `success` (CSPalette / CSColor)                                   | `#34C759`                                       | `#30D158`                                        | `Tokens.swift:71, 212`; `ShortcutsPanel.swift:818`; `OverlayAppearancePalette.swift:58`                   |
-| `sheet / sheetLightHex / sheetDarkHex` (CSPalette; CSColor.sheet) | selected L colour sample; default `n-cieply-97` | selected D colour sample; default `n-chlodny-20` | `Tokens.swift:84–93, 150`; `SettingsView.swift:47`; `AgentChatView.swift:459`                             |
-| `textHigh / textBody` (CSPalette / CSColor)                       | `#000000` α 0.8471                              | `#FFFFFF` α 0.8471                               | `Tokens.swift:96–97, 215–216`; `OverlayAppearancePalette.swift:49–50`; `Components.swift:559`             |
-| `textMuted / secondaryInk` (CSPalette / CSColor)                  | `#000000` α 0.4980                              | `#FFFFFF` α 0.5490                               | `Tokens.swift:98, 121, 175, 217`; `Typography.swift:40`; `TrayMenuView.swift:148`                         |
-| `textFaint` (CSPalette / CSColor)                                 | `#000000` α 0.2588                              | `#FFFFFF` α 0.2471                               | `Tokens.swift:100, 218`; `TrayRow.swift:110`; decoration                                                  |
-| `amber / amberLight` (CSPalette / CSColor)                        | `#FF8D28`                                       | `#FF9230`                                        | `Tokens.swift:117, 122, 204–205`; `VoiceLabPanel.swift:763`; `AgentPanel.swift:110`                       |
-| `modeProcessing` (CSPalette / CSColor)                            | `#FF8D28`                                       | `#FF9230`                                        | `Tokens.swift:118, 192`; `WaveformView.swift:238`; `TrayStatusStore.swift:367`                            |
-| `modeProcessingLight` (CSPalette)                                 | `#FF8D28`                                       | `#FF9230`                                        | `Tokens.swift:123`; `TrayMenuView.swift:127`                                                              |
-| `panelEdge` (CSPalette)                                           | `#000000` α 0.1000                              | `#FFFFFF` α 0.1200                               | `Tokens.swift:125`; `OverlayAppearancePalette.swift:48`                                                   |
-| `chromeAccent` (CSPalette / CSColor)                              | `#F7821B`                                       | `#F7821B`                                        | `Tokens.swift:131, 198`; `Components.swift:329, 337` — selection                                          |
-| `accentWash` (CSPalette / CSColor)                                | `#F7821B`                                       | `#FBC39C`                                        | `Tokens.swift:137–145, 200`; no consumer in the reading; declaration `Tokens.swift:137, 200`              |
-| `surfaceRaised(_:)` (CSColor)                                     | `#FFFFFF`                                       | `#1E1E1E`                                        | `Tokens.swift:156–158`; declaration `Tokens.swift:156`; alpha argument ignored                            |
-| `hairline(_:)` (CSColor)                                          | `#000000` α 0.1000                              | `#FFFFFF` α 0.1200                               | `Tokens.swift:162–166`; `MessageList.swift:788`; argument ignored                                         |
-| `windowCanvas` (CSColor)                                          | `#FFFFFF`                                       | `#1E1E1E`                                        | `Tokens.swift:169`; `DesignGallery.swift:70`                                                              |
-| `codeWell` (CSColor)                                              | `#FFFFFF`                                       | `#1E1E1E`                                        | `Tokens.swift:170`; `ChatComponents.swift:673`                                                            |
-| `controlFill` (CSColor)                                           | `#FFFFFF`                                       | `#1E1E1E`                                        | `Tokens.swift:171`; `Composer.swift:495`                                                                  |
-| `textTertiary` (CSColor)                                          | `#000000` α 0.2588                              | `#FFFFFF` α 0.2471                               | `Tokens.swift:173`; `MessageTimestamp.swift:252`                                                          |
-| `modeDictation / modeRecording` (CSColor)                         | `#D97757`                                       | `#D97757`                                        | `Tokens.swift:189, 191`; `OverlayState.swift:436`; `WaveformView.swift:315`                               |
-| `modeAgent` (CSColor)                                             | `#6155F5`                                       | `#6D7CFF`                                        | `Tokens.swift:190`; `TrayStatusStore.swift:364, 373`                                                      |
-| `modeReady` (CSColor)                                             | `#000000` α 0.4980                              | `#FFFFFF` α 0.5490                               | `Tokens.swift:193`; no consumer in the reading; declaration `Tokens.swift:193`                            |
+| Token                                                             | Light                                                      | Dark                                                      | Declaration and examples of use (file:line)                                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `terracotta` (CSPalette / CSColor)                                | `#D97757`                                                  | `#D97757`                                                 | `Tokens.swift:55, 181`; `OverlayRecordingLight.swift:111`; `OverlayState.swift:436` through modeDictation |
+| `terracottaLight` (CSPalette / CSColor)                           | `#862C08`                                                  | `#E9B79F`                                                 | `Tokens.swift:112, 183`; `OverlayAppearancePalette.swift:52`                                              |
+| `assistive / assistiveLight` (CSPalette / CSColor)                | `#6155F5`                                                  | `#6D7CFF`                                                 | `Tokens.swift:58, 114, 186–187`; `OverlayRecordingLight.swift:114`; `WaveformView.swift:313`              |
+| `indicatorRecording` (CSPalette / CSColor)                        | `#FF3B30` (α 1)                                            | `#FF3B30` (α 1)                                           | `Tokens.swift:62, 194`; `TrayStatusStore.swift:361`; Rust source `app/os/hold_badge.rs:144`               |
+| `indicatorAgentQuiet` (CSPalette / CSColor)                       | ≈ `#F7F7F7` (RGB 0,97; α 1)                                | ≈ `#F7F7F7` (RGB 0,97; α 1)                               | `Tokens.swift:67, 195`; `TrayStatusStore.swift:363`; no approved role (§4)                                |
+| `indicatorSilence` (CSPalette)                                    | `#FFCC00`                                                  | `#FFD600`                                                 | `Tokens.swift:65`; `OverlayRecordingLight.swift:112`                                                      |
+| `danger / dangerLight` (CSPalette / CSColor)                      | `#FF383C`                                                  | `#FF4245`                                                 | `Tokens.swift:68, 119, 208–209`; `UserPanel.swift:495`; `Components.swift:510`                            |
+| `success` (CSPalette / CSColor)                                   | `#34C759`                                                  | `#30D158`                                                 | `Tokens.swift:71, 212`; `ShortcutsPanel.swift:818`; `OverlayAppearancePalette.swift:58`                   |
+| `sheet / sheetLightHex / sheetDarkHex` (CSPalette; CSColor.sheet) | selected L colour sample; default `#F6F3EE` (`todayLight`) | selected D colour sample; default `#16161C` (`todayDark`) | `Tokens.swift:84–93, 150`; `SettingsView.swift:47`; `AgentChatView.swift:459`                             |
+| `textHigh / textBody` (CSPalette / CSColor)                       | `#000000` α 0.8471                                         | `#FFFFFF` α 0.8471                                        | `Tokens.swift:96–97, 215–216`; `OverlayAppearancePalette.swift:49–50`; `Components.swift:559`             |
+| `textMuted / secondaryInk` (CSPalette / CSColor)                  | `#000000` α 0.4980                                         | `#FFFFFF` α 0.5490                                        | `Tokens.swift:98, 121, 175, 217`; `Typography.swift:40`; `TrayMenuView.swift:148`                         |
+| `textFaint` (CSPalette / CSColor)                                 | `#000000` α 0.2588                                         | `#FFFFFF` α 0.2471                                        | `Tokens.swift:100, 218`; `TrayRow.swift:110`; decoration                                                  |
+| `amber / amberLight` (CSPalette / CSColor)                        | `#FF8D28`                                                  | `#FF9230`                                                 | `Tokens.swift:117, 122, 204–205`; `VoiceLabPanel.swift:763`; `AgentPanel.swift:110`                       |
+| `modeProcessing` (CSPalette / CSColor)                            | `#FF8D28`                                                  | `#FF9230`                                                 | `Tokens.swift:118, 192`; `WaveformView.swift:238`; `TrayStatusStore.swift:367`                            |
+| `modeProcessingLight` (CSPalette)                                 | `#FF8D28`                                                  | `#FF9230`                                                 | `Tokens.swift:123`; `TrayMenuView.swift:127`                                                              |
+| `panelEdge` (CSPalette)                                           | `#000000` α 0.1000                                         | `#FFFFFF` α 0.1200                                        | `Tokens.swift:125`; `OverlayAppearancePalette.swift:48`                                                   |
+| `chromeAccent` (CSPalette / CSColor)                              | `#F7821B`                                                  | `#F7821B`                                                 | `Tokens.swift:131, 198`; `Components.swift:329, 337` — selection                                          |
+| `accentWash` (CSPalette / CSColor)                                | `#F7821B`                                                  | `#FBC39C`                                                 | `Tokens.swift:137–145, 200`; no consumer in the reading; declaration `Tokens.swift:137, 200`              |
+| `surfaceRaised(_:)` (CSColor)                                     | `#FFFFFF`                                                  | `#1E1E1E`                                                 | `Tokens.swift:156–158`; declaration `Tokens.swift:156`; alpha argument ignored                            |
+| `hairline(_:)` (CSColor)                                          | `#000000` α 0.1000                                         | `#FFFFFF` α 0.1200                                        | `Tokens.swift:162–166`; `MessageList.swift:788`; argument ignored                                         |
+| `windowCanvas` (CSColor)                                          | `#FFFFFF`                                                  | `#1E1E1E`                                                 | `Tokens.swift:169`; `DesignGallery.swift:70`                                                              |
+| `codeWell` (CSColor)                                              | `#FFFFFF`                                                  | `#1E1E1E`                                                 | `Tokens.swift:170`; `ChatComponents.swift:673`                                                            |
+| `controlFill` (CSColor)                                           | `#FFFFFF`                                                  | `#1E1E1E`                                                 | `Tokens.swift:171`; `Composer.swift:495`                                                                  |
+| `textTertiary` (CSColor)                                          | `#000000` α 0.2588                                         | `#FFFFFF` α 0.2471                                        | `Tokens.swift:173`; `MessageTimestamp.swift:252`                                                          |
+| `modeDictation / modeRecording` (CSColor)                         | `#D97757`                                                  | `#D97757`                                                 | `Tokens.swift:189, 191`; `OverlayState.swift:436`; `WaveformView.swift:315`                               |
+| `modeAgent` (CSColor)                                             | `#6155F5`                                                  | `#6D7CFF`                                                 | `Tokens.swift:190`; `TrayStatusStore.swift:364, 373`                                                      |
+| `modeReady` (CSColor)                                             | `#000000` α 0.4980                                         | `#FFFFFF` α 0.5490                                        | `Tokens.swift:193`; no consumer in the reading; declaration `Tokens.swift:193`                            |
 
 `adaptive(light:dark:)` and `sheetColor(preference:)` are map constructors, not additional colour samples (`Tokens.swift:42–47, 88–93`). `accentWash`: L = accent, D = system blending 50% with white; the D measurement `#FBC39C` is an AppKit result, not a manual average of channels. With HC the result is `#BD5600` / `#DCB499`. `CSAlpha` remains a recipe with alpha (§4), not a catalogue of new HEX values.
 

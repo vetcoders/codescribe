@@ -2,7 +2,6 @@
   "source_revision": "76ae4127a5d1b03e888104ebd3732fe093c5174e",
   "samples": [
     {
-      "id": "terakota-67",
       "symbol": "terracotta",
       "rgb_srgb": [0.8509803921568627, 0.4666666666666667, 0.3411764705882353],
       "hex": "#D97757",
@@ -38,7 +37,6 @@
       }
     },
     {
-      "id": "terakota-42",
       "symbol": "terracottaLight",
       "rgb_srgb": [
         0.5254901960784314, 0.17254901960784313, 0.03137254901960784
@@ -66,7 +64,6 @@
       }
     },
     {
-      "id": "terakota-82",
       "symbol": "terracottaLight",
       "rgb_srgb": [0.9137254901960784, 0.7176470588235294, 0.6235294117647059],
       "hex": "#E9B79F",
@@ -92,7 +89,6 @@
       }
     },
     {
-      "id": "czerwony-65",
       "symbol": "indicatorRecording",
       "rgb_srgb": [1, 0.23137254901960785, 0.18823529411764706],
       "hex": "#FF3B30",
@@ -128,7 +124,6 @@
       }
     },
     {
-      "id": "n-neutralny-98",
       "symbol": "indicatorAgentQuiet",
       "rgb_srgb": [0.97, 0.97, 0.97],
       "hex": "#F7F7F7",
@@ -166,7 +161,6 @@
   ],
   "surfaces": [
     {
-      "id": "n-chlodny-20",
       "symbol": "todayDark",
       "rgb_srgb": [
         0.08627450980392157, 0.08627450980392157, 0.10980392156862745
@@ -198,7 +192,6 @@
       }
     },
     {
-      "id": "n-chlodny-22",
       "symbol": "softGraphite",
       "rgb_srgb": [
         0.10588235294117647, 0.10588235294117647, 0.11372549019607843
@@ -230,7 +223,6 @@
       }
     },
     {
-      "id": "n-cieply-24",
       "symbol": "warmCarbon",
       "rgb_srgb": [
         0.12549019607843137, 0.12156862745098039, 0.11764705882352941
@@ -262,7 +254,6 @@
       }
     },
     {
-      "id": "n-neutralny-13",
       "symbol": "nightlyDark",
       "rgb_srgb": [
         0.027450980392156862, 0.027450980392156862, 0.027450980392156862
@@ -294,7 +285,6 @@
       }
     },
     {
-      "id": "n-cieply-97",
       "symbol": "todayLight",
       "rgb_srgb": [0.9647058823529412, 0.9529411764705882, 0.9333333333333333],
       "hex": "#F6F3EE",
@@ -324,7 +314,6 @@
       }
     },
     {
-      "id": "n-cieply-89",
       "symbol": "limestone",
       "rgb_srgb": [0.8705882352941177, 0.8509803921568627, 0.8274509803921568],
       "hex": "#DED9D3",
@@ -354,7 +343,6 @@
       }
     },
     {
-      "id": "n-cieply-87",
       "symbol": "travertine",
       "rgb_srgb": [0.8509803921568627, 0.8274509803921568, 0.803921568627451],
       "hex": "#D9D3CD",
@@ -384,7 +372,6 @@
       }
     },
     {
-      "id": "n-neutralny-96",
       "symbol": "nightlyLight",
       "rgb_srgb": [0.9411764705882353, 0.9411764705882353, 0.9411764705882353],
       "hex": "#F0F0F0",
@@ -416,7 +403,6 @@
   ],
   "rust_divergences": [
     {
-      "id": "pomarancz-78",
       "symbol": "WordsOwed",
       "rgb_srgb": [1, 0.62, 0],
       "hex": "#FF9E00",
@@ -430,7 +416,6 @@
       "source": "app/os/hold_badge.rs:145"
     },
     {
-      "id": "pomarancz-73",
       "symbol": "Processing",
       "rgb_srgb": [1, 0.5, 0],
       "hex": "#FF8000",
@@ -444,7 +429,6 @@
       "source": "app/os/hold_badge.rs:146"
     },
     {
-      "id": "fiolet-56",
       "symbol": "Agent",
       "rgb_srgb": [0.6, 0.2, 0.9],
       "hex": "#9933E6",
@@ -458,7 +442,6 @@
       "source": "app/os/hold_badge.rs:147"
     },
     {
-      "id": "n-chlodny-56",
       "symbol": "Refused",
       "rgb_srgb": [0.45, 0.45, 0.5],
       "hex": "#737380",
