@@ -45,6 +45,9 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
   Work within it freely; changing a rule or departing from
   one needs the consent of Monika or Maciej, and the document is updated when
   a rule changes.
+- `docs/INTERFACE.md` — non-binding consolidation proposal for native layout,
+  controls, surfaces and interaction. Active contracts remain authoritative
+  until coordinated admission.
 - `docs/COLOR_DICTIONARY.md` — colour roles, token mappings, measured samples
   and their measurement limits.
 - `docs/TYPOGRAPHY.md` — typefaces, type roles and tokens, the 10 pt floor,

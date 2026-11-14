@@ -912,6 +912,14 @@ current code, an agent's preference or an experiment is not approval. When it is
 unclear whether a change executes a rule or sets one, present the decision
 before changing the rule.
 
+### Resolved selection rule
+
+The approved colour role for selection and focus is `chromeAccent`, including
+the selected Bus conversation, as specified in [the colour dictionary][colour].
+The older neutral-selection wording in the design system is a documentation
+reconciliation item, not a pending product choice. It does not reopen the
+Founder's decision or authorize a new colour or token.
+
 ### Unresolved source differences
 
 The following differences are intentionally unresolved by this consolidation.
@@ -919,12 +927,11 @@ Preserve the applicable active contract while a product decision and the
 corresponding documentation reconciliation are pending; do not choose whichever
 source is convenient for an implementation.
 
-| Topic                     | Difference requiring reconciliation                                                                                                                                                                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Selected Bus conversation | The active DS specifies neutral selection; the PR #20 colour dictionary includes conversation selection in the user's accent. This master establishes neither a new tint nor a changed selection treatment.                                                                         |
-| Stalled mark              | The active DS specifies an exclamation mark in the connected dot; the current status view uses a muted `minus.circle` and attributes it to a later decision. The source comment is not independently verified decision evidence.                                                    |
-| Agent-chip hover card     | DS lists policy, unread and shortcut facts and excludes a message's fate. Overlay presentation and the current card include recent outgoing/incoming information. The card's final content needs one agreed specification.                                                          |
-| Compact adaptation        | DS and proposed Typography describe hover-card scaling differently; Overlay presentation contains both shared fold-position and Mini-inset wording. Exact compact adaptation must be reconciled without losing readable text, available actions or the documented placement anchor. |
+| Topic                 | Difference requiring reconciliation                                                                                                                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stalled mark          | The active DS specifies an exclamation mark in the connected dot; the current status view uses a muted `minus.circle` and attributes it to a later decision. The source comment is not independently verified decision evidence.                                                    |
+| Agent-chip hover card | DS lists policy, unread and shortcut facts and excludes a message's fate. Overlay presentation and the current card include recent outgoing/incoming information. The card's final content needs one agreed specification.                                                          |
+| Compact adaptation    | DS and proposed Typography describe hover-card scaling differently; Overlay presentation contains both shared fold-position and Mini-inset wording. Exact compact adaptation must be reconciled without losing readable text, available actions or the documented placement anchor. |
 
 Other differences have explicit scopes: the roster's compact receipt treatment
 is distinct from a message footer; Agent/Settings header elements may leave
@@ -962,14 +969,7 @@ source differences above, and preserve the G1–G7/STOP map and every open
 acceptance item. This draft neither retires sources nor authorizes those edits.
 Do not leave two active interface or glass standards after that migration.
 
-<!-- PR #20 references are pinned because these domain documents are absent from
-     this branch's base. Replace with local links in the admitted migration. -->
-
-[typography]:
-  https://github.com/vetcoders/x9bus/blob/c3db6455a53f9b271d53452436828da3fe1eb86e/docs/TYPOGRAPHY.md
-[colour]:
-  https://github.com/vetcoders/x9bus/blob/c3db6455a53f9b271d53452436828da3fe1eb86e/docs/COLOR_DICTIONARY.md
-[dictation]:
-  https://github.com/vetcoders/x9bus/blob/c3db6455a53f9b271d53452436828da3fe1eb86e/docs/DICTATION_COLOR.md
-[glass-review]:
-  https://github.com/vetcoders/x9bus/blob/c3db6455a53f9b271d53452436828da3fe1eb86e/docs/GLASS_REVIEW_AND_MIGRATION.md
+[typography]: TYPOGRAPHY.md
+[colour]: COLOR_DICTIONARY.md
+[dictation]: DICTATION_COLOR.md
+[glass-review]: GLASS_REVIEW_AND_MIGRATION.md
