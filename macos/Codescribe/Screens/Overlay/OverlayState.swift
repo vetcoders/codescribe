@@ -1147,7 +1147,7 @@ final class OverlayState {
     // Focus entering another app window is an automatic fold, not the human
     // choosing Compact. Never must also exclude this non-timer path.
     guard autoFoldSeconds > 0, presentationMode == .expanded else { return }
-    applyPresentationMode(.midi, cause: .automatic)
+    applyPresentationMode(isVerticalIntercom ? .mini : .midi, cause: .automatic)
   }
 
   /// The one presentation write. Any expansion to `.expanded` remembers the
@@ -1331,7 +1331,7 @@ final class OverlayState {
     guard let engine else { return }
     expandedByDefault = engine.overlayExpandedByDefault()
     applyPresentationMode(
-      expandedByDefault ? .expanded : (forTake ? .midi : .mini),
+      expandedByDefault ? .expanded : (forTake && !isVerticalIntercom ? .midi : .mini),
       cause: forTake ? .automatic : .user)
   }
 
@@ -2580,7 +2580,7 @@ final class OverlayState {
 
   private func foldAfterAgentPanelFocus() {
     guard presentationMode == .expanded else { return }
-    let target = autoCollapse.restoreMode ?? .midi
+    let target = autoCollapse.restoreMode ?? (isVerticalIntercom ? .mini : .midi)
     applyPresentationMode(target, cause: .user)
   }
 

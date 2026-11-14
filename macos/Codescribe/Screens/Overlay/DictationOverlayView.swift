@@ -60,6 +60,7 @@ struct OverlayRecordingControls: View {
   let onPreviewToggle: () -> Void
   var showsRecordingButton = true
   var showsPreviewButton = true
+  var showsMidiBar = true
   /// An agent channel records and no dictation does: the control is the
   /// take's Stop in the agent violet (decision D6, 2026-11-06), and a press
   /// closes the open channels through `onStopChannelCapture`.
@@ -307,8 +308,10 @@ struct OverlayRecordingControls: View {
         ) {
           Text("Mini", comment: "Widget size picker: the small tool capsule")
             .tag(OverlayPresentationMode.mini)
-          Text("Bar", comment: "Widget size picker: the bar with the channel map")
-            .tag(OverlayPresentationMode.midi)
+          if showsMidiBar || presentationMode == .midi {
+            Text("Bar", comment: "Widget size picker: the bar with the channel map")
+              .tag(OverlayPresentationMode.midi)
+          }
           Text("Window", comment: "Widget size picker: the transcription and agents window")
             .tag(OverlayPresentationMode.expanded)
         }
@@ -1059,14 +1062,14 @@ struct DictationOverlayView: View {
             .transition(.move(edge: .trailing).combined(with: .opacity))
           }
         }
-        // Actions float over the reserved text margin. The native viewport
-        // spans the panel, so its scrollbar stays beside the window edge.
-        .overlay(alignment: .trailing) {
+        // Actions float over the reserved leading text margin. The native viewport
+        // spans the panel, so its scrollbar stays beside the trailing window edge.
+        .overlay(alignment: .leading) {
           if transcriptActionsShown {
             transcriptActionsColumn(
               maximumHeight: geometry.size.height, width: transcriptActionsWidth, rail: intentRail
             )
-            .transition(.move(edge: .trailing).combined(with: .opacity))
+            .transition(.move(edge: .leading).combined(with: .opacity))
           }
         }
         // Animate the column's arrival, never the bare docked flag: that flag
@@ -1185,8 +1188,9 @@ struct DictationOverlayView: View {
       .background { OverlayMenuCursorRegion() }
       .padding(.top, headerHeight + OverlayTranscriptActionsLayout.columnTopGap)
       .padding(.bottom, OverlayTranscriptActionsLayout.columnBottomPadding)
-      // Keep the buttons clear of both native scrolling and edge resize.
-      .padding(.trailing, OverlayTranscriptActionsLayout.columnTrailingInset)
+      // Keep the buttons clear of the leading window resize band.
+      .padding(.leading, OverlayResizeHit.band)
+      .padding(.trailing, OverlayResizeHit.band)
       .frame(width: width, height: max(0, maximumHeight), alignment: .top)
       .frame(maxHeight: .infinity, alignment: .top)
       .focusable(false)
@@ -1456,6 +1460,7 @@ struct DictationOverlayView: View {
       recordingLight: state.recordingLight, animates: overlayVisible)
     controls.showsRecordingButton = showsMicrophone
     controls.showsPreviewButton = showsPreview
+    controls.showsMidiBar = state.channelMapInHeader
     controls.channelCaptureOpen = state.channelAudioCaptureActive
     controls.onStopChannelCapture = state.stopOpenChannels
     controls.onShowDictation = state.showTranscription
@@ -1586,16 +1591,16 @@ struct DictationOverlayView: View {
       HStack(spacing: mini ? DictationOverlayWindow.miniControlSpacing : 8) {
         transcriptionPreviewButton
         if mini {
-          // Mini at rest, from the brand (Founder, 2026-11-04, bus brief §3):
-          // transcription, microphone, Agents, chevron. The Agents button
-          // stays whether or not an agent records (Maciej, 2026-10-20): while
-          // any channel records, a press is that capture's stop, never
-          // channel 0 or the monitor.
-          recordingControls(compact: false, showsPreview: false)
+          // Mini at rest, from the brand: transcription, Agents, microphone,
+          // chevron — matching the expanded header's canonical order. The
+          // Agents button stays whether or not an agent records (Maciej,
+          // 2026-10-20): while any channel records, a press is that capture's
+          // stop, never channel 0 or the monitor.
           OverlayAgentRouterControl(
             routesToIntercom: state.isVerticalIntercom && state.isCollapsed,
             mini: true, roster: roster, palette: palette,
             onRevealIntercom: state.toggleAgentSidebar)
+          recordingControls(compact: false, showsPreview: false)
           recordingControls(compact: false, showsMicrophone: false)
         } else {
           if let error = state.expansionPreferenceError {
@@ -2000,8 +2005,9 @@ struct DictationOverlayView: View {
         showsDiagnostics: showsDiagnostics,
         showsActivityUnderline: overlayVisible && state.animatesTranscriptCaret,
         contentInsets: NSEdgeInsets(
-          top: headerHeight + 4, left: 20, bottom: footerHeight + 10,
-          right: 20 + OverlayTranscriptActionsLayout.columnWidth(textScale: textScale)),
+          top: headerHeight + 4,
+          left: 20 + OverlayTranscriptActionsLayout.columnWidth(textScale: textScale),
+          bottom: footerHeight + 10, right: 20 + OverlayResizeHit.scrollbarInset),
         onEditingChanged: { editing in
           if editing { state.beginTranscriptEdit() } else { state.endTranscriptEdit() }
         },

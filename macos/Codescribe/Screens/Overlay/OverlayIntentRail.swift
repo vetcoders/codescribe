@@ -336,7 +336,7 @@ struct OverlayIntentRail: View {
       presented: $presented,
       emphasis: .transcriptRail,
       keepsHintInsideWindow: true,
-      popoverArrow: .leading
+      popoverArrow: .trailing
     ) {
       Image(systemName: OverlayControlSymbols.history).frame(width: 24, height: 24)
     } detail: { close in
@@ -359,7 +359,7 @@ struct OverlayIntentRail: View {
       presented: $presented,
       emphasis: .transcriptRail,
       keepsHintInsideWindow: true,
-      popoverArrow: .leading
+      popoverArrow: .trailing
     ) {
       Image(systemName: OverlayControlSymbols.versions).frame(width: 24, height: 24)
     } detail: { close in
@@ -381,7 +381,7 @@ struct OverlayIntentRail: View {
       presented: $presented,
       emphasis: .transcriptRail,
       keepsHintInsideWindow: true,
-      popoverArrow: .leading
+      popoverArrow: .trailing
     ) {
       Image(systemName: OverlayControlSymbols.previousTake).frame(width: 24, height: 24)
     } detail: { close in
@@ -411,7 +411,7 @@ struct OverlayIntentRail: View {
       action: intent == .format || intent == .retranscribe ? nil : { dispatch(intent) },
       emphasis: .transcriptRail,
       keepsHintInsideWindow: true,
-      popoverArrow: .leading,
+      popoverArrow: .trailing,
       detailWidth: 240
     ) {
       Image(systemName: intent.systemImage).frame(width: 24, height: 24)
@@ -606,7 +606,7 @@ struct OverlayIntentRail: View {
       presented: $presented, action: { dispatch(intent) },
       emphasis: .transcriptRail,
       keepsHintInsideWindow: true,
-      popoverArrow: .leading
+      popoverArrow: .trailing
     ) {
       Image(systemName: intent.systemImage).frame(width: 24, height: 24)
     } detail: { _ in

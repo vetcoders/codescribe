@@ -163,11 +163,17 @@ final class OverlayTranscriptSurfaceTests: XCTestCase {
         XCTAssertEqual(controls.count, 1, "one mounted action rail")
         let controlsRect = try XCTUnwrap(controls.first)
         XCTAssertLessThanOrEqual(
-          controlsRect.maxX, scrollerRect.minX + 1, "the native scroller must not cover action hits"
+          controlsRect.maxX, textRect.minX + 1,
+          "action hits stay in the leading margin outside the text"
         )
-        XCTAssertEqual(textRect.minX, host.bounds.minX + 20, accuracy: 1)
         XCTAssertEqual(
-          textRect.width, width - 40 - OverlayTranscriptActionsLayout.columnWidth(textScale: scale),
+          textRect.minX,
+          host.bounds.minX + 20 + OverlayTranscriptActionsLayout.columnWidth(textScale: scale),
+          accuracy: 1)
+        XCTAssertEqual(
+          textRect.width,
+          width - 40 - OverlayResizeHit.scrollbarInset
+            - OverlayTranscriptActionsLayout.columnWidth(textScale: scale),
           accuracy: 1, "actions reserve text width without moving the scroller")
         XCTAssertFalse(window.isVisible)
         XCTAssertFalse(window.isKeyWindow)
@@ -221,8 +227,8 @@ final class OverlayTranscriptSurfaceTests: XCTestCase {
         NSRect(
           x: button.x, y: screenTop - button.y - button.height,
           width: button.width, height: button.height))
-      XCTAssertLessThan(rect.maxX, panel.frame.width - OverlayResizeHit.band)
-      let point = NSPoint(x: rect.maxX - 1, y: rect.midY)
+      XCTAssertGreaterThan(rect.minX, OverlayResizeHit.band)
+      let point = NSPoint(x: rect.minX + 1, y: rect.midY)
       XCTAssertNil(OverlayResizeHit.edge(at: point, in: host.bounds))
       XCTAssertTrue(panel.cursor(at: point) === NSCursor.arrow)
       XCTAssertFalse(panel.isKeyWindow)

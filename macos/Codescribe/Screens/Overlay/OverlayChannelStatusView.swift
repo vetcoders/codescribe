@@ -585,7 +585,7 @@ struct OverlayAgentAudioControls: View {
   /// A 22pt hit width centers the 12pt glyph with ~5pt on each side so adjacent
   /// controls share a uniform gap without projecting invisible hit targets into
   /// neighboring drag surfaces.
-  static let flatControlWidth: CGFloat = 22
+  nonisolated static let flatControlWidth: CGFloat = 22
   private var controlScale: CGFloat { broadcast && broadcastEmphasis ? Self.broadcastScale : 1 }
   private var glyphSize: CGFloat {
     (diameter.map { min(24, max(12, $0 * 0.42)) } ?? 12) * controlScale
@@ -2452,14 +2452,12 @@ struct OverlayChannelStatusView: View {
           .fixedSize()
         }
         .modifier(OverlayDisconnectedRowDim(disconnected: hasDeadFollower(channel)))
-        // Identity owns the full first line. The audio pair stands beside the
-        // preview, which wraps in the width that is left: a narrow list used
-        // to float the pair over the text and cut it (Founder, 2026-11-05).
-        // Under the preview, the delivery state of the last sent message in
-        // the bubble's own words, then the reader's state: the mini status
-        // Maciej asked back for in place of the name row's checkmarks
-        // (2026-10-30: "mini statusy pod podglądem wiadomości").
-        HStack(alignment: .top, spacing: 6) {
+        // Identity owns the full first line. Under it, the preview spans the
+        // full row width while the floating glass audio pills stand in the
+        // top-trailing corner over the preview; below the preview sits the
+        // delivery state of the last sent message in the bubble's own words
+        // (Maciej, 2026-10-30: "mini statusy pod podglądem wiadomości").
+        ZStack(alignment: .topTrailing) {
           VStack(alignment: .leading, spacing: 2) {
             Group {
               if let conversation, onSelectConversation != nil {
@@ -2528,23 +2526,28 @@ struct OverlayChannelStatusView: View {
     includePreview: Bool = true, titleAccessory: AnyView? = nil,
     headerOnly: Bool = false, contentOnly: Bool = false
   ) -> some View {
-    let label = { (marks: AnyView?) in
+    let label = { (marks: AnyView?, showsAccessories: Bool) in
       rosterRowLabelBody(
         title: title, statusChannel: statusChannel, conversation: conversation, dot: dot,
         symbol: symbol, includePreview: includePreview, titleAccessory: titleAccessory,
-        headerOnly: headerOnly, contentOnly: contentOnly, trailingMarks: marks)
+        headerOnly: headerOnly, contentOnly: contentOnly, trailingMarks: marks,
+        showsAccessories: showsAccessories)
     }
     // Name wins (2026-11-01): the chain and panel jump show beside the
     // receipt only when the header fits with the whole name; otherwise they
-    // live in the row's "…" alone. ViewThatFits compares ideal widths, where
-    // a one-line name is never truncated.
-    if headerOnly, let marks = rowMarks(for: statusChannel, conversation: conversation) {
+    // live in the row's "…" alone. When the column is narrower still,
+    // passive reception marks and the inline receipt yield before the name.
+    if headerOnly {
+      let marks = rowMarks(for: statusChannel, conversation: conversation)
       ViewThatFits(in: .horizontal) {
-        label(marks)
-        label(nil)
+        if let marks {
+          label(marks, true)
+        }
+        label(nil, true)
+        label(nil, false)
       }
     } else {
-      label(nil)
+      label(nil, true)
     }
   }
 
@@ -2552,7 +2555,8 @@ struct OverlayChannelStatusView: View {
     title: String, statusChannel: OverlayChannelDelivery?,
     conversation: OverlayConversation?, dot: OverlayAgentDotKind?, symbol: String?,
     includePreview: Bool, titleAccessory: AnyView?,
-    headerOnly: Bool, contentOnly: Bool, trailingMarks: AnyView?
+    headerOnly: Bool, contentOnly: Bool, trailingMarks: AnyView?,
+    showsAccessories: Bool = true
   ) -> some View {
     let last = conversation.flatMap { OverlayConversationView.lastVisibleMessage(in: $0) }
     return OverlayAgentRosterLabel(
@@ -2570,14 +2574,16 @@ struct OverlayChannelStatusView: View {
         ).joined(separator: ". ")
       } ?? "",
       statusDetail: statusChannel.map { detail(for: $0) } ?? "",
-      titleAccessory: titleAccessory
-        ?? statusChannel.map {
-          AnyView(compactReceptionIndicators(for: $0))
-        }, palette: palette,
+      titleAccessory: showsAccessories
+        ? (titleAccessory
+          ?? statusChannel.map {
+            AnyView(compactReceptionIndicators(for: $0))
+          }) : nil, palette: palette,
       textScale: textScale, headerOnly: headerOnly, contentOnly: contentOnly,
-      receipt: statusChannel.flatMap {
-        deliveryReceiptDisplay(for: $0, conversation: conversation)
-      },
+      receipt: showsAccessories
+        ? statusChannel.flatMap {
+          deliveryReceiptDisplay(for: $0, conversation: conversation)
+        } : nil,
       trailingMarks: trailingMarks
     )
   }

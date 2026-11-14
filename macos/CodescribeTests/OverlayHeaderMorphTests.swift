@@ -346,8 +346,8 @@ final class OverlayHeaderMorphTests: XCTestCase {
     XCTAssertEqual(chevron.width, DictationOverlayWindow.miniControl, accuracy: 0.5)
     XCTAssertEqual(
       chevron.minX - microphone.maxX,
-      2 * DictationOverlayWindow.miniControlSpacing + DictationOverlayWindow.miniControl,
-      accuracy: 1, "the Agents button sits between the microphone and the chevron")
+      DictationOverlayWindow.miniControlSpacing,
+      accuracy: 1, "the microphone stands beside the chevron after the Agents button")
     let sample = observe(rig, label: "mini at rest")
     XCTAssertTrue(settledViolations(sample).isEmpty, "\(settledViolations(sample))")
     let last = try XCTUnwrap(sample.regions.max { $0.maxX < $1.maxX })
