@@ -1,0 +1,463 @@
+{
+  "source_revision": "76ae4127a5d1b03e888104ebd3732fe093c5174e",
+  "samples": [
+    {
+      "symbol": "terracotta",
+      "rgb_srgb": [0.8509803921568627, 0.4666666666666667, 0.3411764705882353],
+      "hex": "#D97757",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.6724196259045114,
+        "C": 0.13084017913697904,
+        "H_degrees": 38.75590724575618
+      },
+      "themes": ["jasny", "ciemny"],
+      "source": "macos/Codescribe/DesignSystem/Tokens.swift:55",
+      "contrast_vs_sheet": {
+        "jasny": {
+          "min": 2.1034996080927217,
+          "max": 2.8206134628880526,
+          "individual": {
+            "todayLight": 2.8206134628880526,
+            "limestone": 2.225712026159874,
+            "travertine": 2.1034996080927217,
+            "nightlyLight": 2.7394339741878717
+          }
+        },
+        "ciemny": {
+          "min": 5.271056271426661,
+          "max": 6.452505689793306,
+          "individual": {
+            "todayDark": 5.770786696044543,
+            "softGraphite": 5.508641650100178,
+            "warmCarbon": 5.271056271426661,
+            "nightlyDark": 6.452505689793306
+          }
+        }
+      }
+    },
+    {
+      "symbol": "terracottaLight",
+      "rgb_srgb": [
+        0.5254901960784314, 0.17254901960784313, 0.03137254901960784
+      ],
+      "hex": "#862C08",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.42396054521172716,
+        "C": 0.13039989946400282,
+        "H_degrees": 38.67922976057797
+      },
+      "themes": ["jasny"],
+      "source": "macos/Codescribe/DesignSystem/Tokens.swift:112",
+      "contrast_vs_sheet": {
+        "jasny": {
+          "min": 5.951599552119136,
+          "max": 7.980587092976424,
+          "individual": {
+            "todayLight": 7.980587092976424,
+            "limestone": 6.297384913729624,
+            "travertine": 5.951599552119136,
+            "nightlyLight": 7.750899477761066
+          }
+        }
+      }
+    },
+    {
+      "symbol": "terracottaLight",
+      "rgb_srgb": [0.9137254901960784, 0.7176470588235294, 0.6235294117647059],
+      "hex": "#E9B79F",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.8183528702868192,
+        "C": 0.06694181154231388,
+        "H_degrees": 46.91238926162842
+      },
+      "themes": ["ciemny"],
+      "source": "macos/Codescribe/DesignSystem/Tokens.swift:112",
+      "contrast_vs_sheet": {
+        "ciemny": {
+          "min": 9.198523286761247,
+          "max": 11.260271336367005,
+          "individual": {
+            "todayDark": 10.070603133995833,
+            "softGraphite": 9.613133665741477,
+            "warmCarbon": 9.198523286761247,
+            "nightlyDark": 11.260271336367005
+          }
+        }
+      }
+    },
+    {
+      "symbol": "indicatorRecording",
+      "rgb_srgb": [1, 0.23137254901960785, 0.18823529411764706],
+      "hex": "#FF3B30",
+      "hex_approximate": true,
+      "oklch": {
+        "L": 0.6542146459074564,
+        "C": 0.23213529948637324,
+        "H_degrees": 28.6591560970673
+      },
+      "themes": ["jasny", "ciemny"],
+      "source": "macos/Codescribe/DesignSystem/Tokens.swift:62; app/os/hold_badge.rs:144",
+      "contrast_vs_sheet": {
+        "jasny": {
+          "min": 2.390028546754769,
+          "max": 3.204824317403016,
+          "individual": {
+            "todayLight": 3.204824317403016,
+            "limestone": 2.5288881723162238,
+            "travertine": 2.390028546754769,
+            "nightlyLight": 3.1125869361085594
+          }
+        },
+        "ciemny": {
+          "min": 4.639134882399513,
+          "max": 5.678946056157266,
+          "individual": {
+            "todayDark": 5.07895504846533,
+            "softGraphite": 4.848237301534586,
+            "warmCarbon": 4.639134882399513,
+            "nightlyDark": 5.678946056157266
+          }
+        }
+      }
+    },
+    {
+      "symbol": "indicatorAgentQuiet",
+      "rgb_srgb": [0.97, 0.97, 0.97],
+      "hex": "#F7F7F7",
+      "hex_approximate": true,
+      "oklch": {
+        "L": 0.9771857423670586,
+        "C": 3.642361720465192e-8,
+        "H_degrees": null
+      },
+      "themes": ["jasny", "ciemny"],
+      "source": "macos/Codescribe/DesignSystem/Tokens.swift:67; app/os/hold_badge.rs:148",
+      "contrast_vs_sheet": {
+        "jasny": {
+          "min": 1.03629946048596,
+          "max": 1.3895891392538253,
+          "individual": {
+            "todayLight": 1.03629946048596,
+            "limestone": 1.3132876919722245,
+            "travertine": 1.3895891392538253,
+            "nightlyLight": 1.0670088191108429
+          }
+        },
+        "ciemny": {
+          "min": 15.407298587407576,
+          "max": 18.860675485197195,
+          "individual": {
+            "todayDark": 16.86801072342424,
+            "softGraphite": 16.10176069912288,
+            "warmCarbon": 15.407298587407576,
+            "nightlyDark": 18.860675485197195
+          }
+        }
+      }
+    }
+  ],
+  "surfaces": [
+    {
+      "symbol": "todayDark",
+      "rgb_srgb": [
+        0.08627450980392157, 0.08627450980392157, 0.10980392156862745
+      ],
+      "hex": "#16161C",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.20294808610593398,
+        "C": 0.011878609393530944,
+        "H_degrees": 285.29323599032347
+      },
+      "themes": ["ciemny"],
+      "source": "macos/Codescribe/Core/AppearancePreference.swift:70",
+      "contrast_vs_sheet": {
+        "ciemny": {
+          "min": 1.0,
+          "max": 1.1181327658871938,
+          "individual": {
+            "todayDark": 1.0,
+            "softGraphite": 1.0475879649821835,
+            "warmCarbon": 1.0948065053539309,
+            "nightlyDark": 1.1181327658871938
+          }
+        }
+      },
+      "contrast_black_white": {
+        "black": 1.1656464510763542,
+        "white": 18.015754245730914
+      }
+    },
+    {
+      "symbol": "softGraphite",
+      "rgb_srgb": [
+        0.10588235294117647, 0.10588235294117647, 0.11372549019607843
+      ],
+      "hex": "#1B1B1D",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.22296358709559266,
+        "C": 0.003842085326146397,
+        "H_degrees": 286.084012557304
+      },
+      "themes": ["ciemny"],
+      "source": "macos/Codescribe/Core/AppearancePreference.swift:71",
+      "contrast_vs_sheet": {
+        "ciemny": {
+          "min": 1.0,
+          "max": 1.1713424287956657,
+          "individual": {
+            "todayDark": 1.0475879649821835,
+            "softGraphite": 1.0,
+            "warmCarbon": 1.0450735804057754,
+            "nightlyDark": 1.1713424287956657
+          }
+        }
+      },
+      "contrast_black_white": {
+        "black": 1.2211171935717824,
+        "white": 17.197366567720458
+      }
+    },
+    {
+      "symbol": "warmCarbon",
+      "rgb_srgb": [
+        0.12549019607843137, 0.12156862745098039, 0.11764705882352941
+      ],
+      "hex": "#201F1E",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.2399974847760961,
+        "C": 0.0024268476026494566,
+        "H_degrees": 67.7102562761805
+      },
+      "themes": ["ciemny"],
+      "source": "macos/Codescribe/Core/AppearancePreference.swift:72",
+      "contrast_vs_sheet": {
+        "ciemny": {
+          "min": 1.0,
+          "max": 1.2241390259426836,
+          "individual": {
+            "todayDark": 1.0948065053539309,
+            "softGraphite": 1.0450735804057754,
+            "warmCarbon": 1.0,
+            "nightlyDark": 1.2241390259426836
+          }
+        }
+      },
+      "contrast_black_white": {
+        "black": 1.276157317581115,
+        "white": 16.45565143943564
+      }
+    },
+    {
+      "symbol": "nightlyDark",
+      "rgb_srgb": [
+        0.027450980392156862, 0.027450980392156862, 0.027450980392156862
+      ],
+      "hex": "#070707",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.12855780415488877,
+        "C": 4.7918630361825775e-9,
+        "H_degrees": null
+      },
+      "themes": ["ciemny"],
+      "source": "macos/Codescribe/Core/AppearancePreference.swift:73",
+      "contrast_vs_sheet": {
+        "ciemny": {
+          "min": 1.0,
+          "max": 1.2241390259426836,
+          "individual": {
+            "todayDark": 1.1181327658871938,
+            "softGraphite": 1.1713424287956657,
+            "warmCarbon": 1.2241390259426836,
+            "nightlyDark": 1.0
+          }
+        }
+      },
+      "contrast_black_white": {
+        "black": 1.0424937776968373,
+        "white": 20.144005124323062
+      }
+    },
+    {
+      "symbol": "todayLight",
+      "rgb_srgb": [0.9647058823529412, 0.9529411764705882, 0.9333333333333333],
+      "hex": "#F6F3EE",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.965078551570019,
+        "C": 0.007388914785525587,
+        "H_degrees": 80.72104450547283
+      },
+      "themes": ["jasny"],
+      "source": "macos/Codescribe/Core/AppearancePreference.swift:74",
+      "contrast_vs_sheet": {
+        "jasny": {
+          "min": 1.0,
+          "max": 1.3409146605192621,
+          "individual": {
+            "todayLight": 1.0,
+            "limestone": 1.267285897607603,
+            "travertine": 1.3409146605192621,
+            "nightlyLight": 1.0296336723078887
+          }
+        }
+      },
+      "contrast_black_white": {
+        "black": 18.973412209687954,
+        "white": 1.1068119834173662
+      }
+    },
+    {
+      "symbol": "limestone",
+      "rgb_srgb": [0.8705882352941177, 0.8509803921568627, 0.8274509803921568],
+      "hex": "#DED9D3",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.8875698102077234,
+        "C": 0.009832703085677276,
+        "H_degrees": 72.65292091298434
+      },
+      "themes": ["jasny"],
+      "source": "macos/Codescribe/Core/AppearancePreference.swift:75",
+      "contrast_vs_sheet": {
+        "jasny": {
+          "min": 1.0,
+          "max": 1.267285897607603,
+          "individual": {
+            "todayLight": 1.267285897607603,
+            "limestone": 1.0,
+            "travertine": 1.0580995677854983,
+            "nightlyLight": 1.2308124060929602
+          }
+        }
+      },
+      "contrast_black_white": {
+        "black": 14.971690480819035,
+        "white": 1.4026472178879283
+      }
+    },
+    {
+      "symbol": "travertine",
+      "rgb_srgb": [0.8509803921568627, 0.8274509803921568, 0.803921568627451],
+      "hex": "#D9D3CD",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.8699472202146883,
+        "C": 0.010551530718328652,
+        "H_degrees": 67.68751266771847
+      },
+      "themes": ["jasny"],
+      "source": "macos/Codescribe/Core/AppearancePreference.swift:76",
+      "contrast_vs_sheet": {
+        "jasny": {
+          "min": 1.0,
+          "max": 1.3409146605192621,
+          "individual": {
+            "todayLight": 1.3409146605192621,
+            "limestone": 1.0580995677854983,
+            "travertine": 1.0,
+            "nightlyLight": 1.3023220749119904
+          }
+        }
+      },
+      "contrast_black_white": {
+        "black": 14.149604570913263,
+        "white": 1.4841404150027486
+      }
+    },
+    {
+      "symbol": "nightlyLight",
+      "rgb_srgb": [0.9411764705882353, 0.9411764705882353, 0.9411764705882353],
+      "hex": "#F0F0F0",
+      "hex_approximate": false,
+      "oklch": {
+        "L": 0.9551400440214245,
+        "C": 3.560188591477716e-8,
+        "H_degrees": null
+      },
+      "themes": ["jasny"],
+      "source": "macos/Codescribe/Core/AppearancePreference.swift:77",
+      "contrast_vs_sheet": {
+        "jasny": {
+          "min": 1.0,
+          "max": 1.3023220749119904,
+          "individual": {
+            "todayLight": 1.0296336723078887,
+            "limestone": 1.2308124060929602,
+            "travertine": 1.3023220749119904,
+            "nightlyLight": 1.0
+          }
+        }
+      },
+      "contrast_black_white": {
+        "black": 18.427342383975944,
+        "white": 1.139610887040401
+      }
+    }
+  ],
+  "rust_divergences": [
+    {
+      "symbol": "WordsOwed",
+      "rgb_srgb": [1, 0.62, 0],
+      "hex": "#FF9E00",
+      "hex_approximate": true,
+      "oklch": {
+        "L": 0.7806573082092982,
+        "C": 0.17237042374176176,
+        "H_degrees": 67.12421359680363
+      },
+      "themes": [],
+      "source": "app/os/hold_badge.rs:145"
+    },
+    {
+      "symbol": "Processing",
+      "rgb_srgb": [1, 0.5, 0],
+      "hex": "#FF8000",
+      "hex_approximate": true,
+      "oklch": {
+        "L": 0.7311429416772771,
+        "C": 0.18611371406385435,
+        "H_degrees": 52.77573832512639
+      },
+      "themes": [],
+      "source": "app/os/hold_badge.rs:146"
+    },
+    {
+      "symbol": "Agent",
+      "rgb_srgb": [0.6, 0.2, 0.9],
+      "hex": "#9933E6",
+      "hex_approximate": true,
+      "oklch": {
+        "L": 0.5611636480499621,
+        "C": 0.24948889996228418,
+        "H_degrees": 305.35125658919145
+      },
+      "themes": [],
+      "source": "app/os/hold_badge.rs:147"
+    },
+    {
+      "symbol": "Refused",
+      "rgb_srgb": [0.45, 0.45, 0.5],
+      "hex": "#737380",
+      "hex_approximate": true,
+      "oklch": {
+        "L": 0.559029186253356,
+        "C": 0.019530966580410092,
+        "H_degrees": 285.75103665077233
+      },
+      "themes": [],
+      "source": "app/os/hold_badge.rs:150"
+    }
+  ],
+  "reference_checks": {
+    "black_white_contrast": 21.0,
+    "black_oklch": [0.0, 0.0, null],
+    "white_oklch": [0.9999999934735462, 3.727399553519285e-8, null]
+  }
+}

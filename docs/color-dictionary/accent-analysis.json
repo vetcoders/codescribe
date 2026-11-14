@@ -1,0 +1,1333 @@
+{
+  "rows": [
+    {
+      "accent": "blue",
+      "variant": "L",
+      "source": "accent-measurements.json#/blue-off",
+      "appearance": "aqua",
+      "rgba": [0, 0.47843137254901963, 1, 1],
+      "approx_hex": "#007AFF",
+      "oklch": {
+        "L": 0.6027647365485356,
+        "C": 0.21771221956118053,
+        "H_degrees": 257.42386795264406
+      },
+      "sheet_contrast": {
+        "min": 2.7066008983196324,
+        "max": 3.6293208247313995,
+        "individual": {
+          "todayLight": 3.6293208247313995,
+          "limestone": 2.8638532406798443,
+          "travertine": 2.7066008983196324,
+          "nightlyLight": 3.5248660978582804
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5529411764705883, 0.1568627450980392, 1],
+        "systemIndigo": [
+          0.3803921568627451, 0.3333333333333333, 0.9607843137254902, 1
+        ],
+        "systemGreen": [
+          0.20392156862745098, 0.7803921568627451, 0.34901960784313724, 1
+        ],
+        "systemRed": [1, 0.2196078431372549, 0.23529411764705882, 1],
+        "systemYellow": [1, 0.8, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.41133933705660963,
+        "systemIndigo": 0.09600317043678838,
+        "systemGreen": 0.3610734616082104,
+        "systemRed": 0.4086562523828337,
+        "systemYellow": 0.4717823083618028
+      },
+      "nearest": "systemIndigo"
+    },
+    {
+      "accent": "blue",
+      "variant": "D",
+      "source": "accent-measurements.json#/blue-off",
+      "appearance": "darkAqua",
+      "rgba": [0, 0.47843137254901963, 1, 1],
+      "approx_hex": "#007AFF",
+      "oklch": {
+        "L": 0.6027647365485356,
+        "C": 0.21771221956118053,
+        "H_degrees": 257.42386795264406
+      },
+      "sheet_contrast": {
+        "min": 4.09652742229722,
+        "max": 5.014719088478412,
+        "individual": {
+          "todayDark": 4.484904871291766,
+          "softGraphite": 4.2811725804505985,
+          "warmCarbon": 4.09652742229722,
+          "nightlyDark": 5.014719088478412
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5725490196078431, 0.18823529411764706, 1],
+        "systemIndigo": [0.42745098039215684, 0.48627450980392156, 1, 1],
+        "systemGreen": [
+          0.18823529411764706, 0.8196078431372549, 0.34509803921568627, 1
+        ],
+        "systemRed": [1, 0.25882352941176473, 0.27058823529411763, 1],
+        "systemYellow": [1, 0.8392156862745098, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.41081646659461724,
+        "systemIndigo": 0.07670780947224207,
+        "systemGreen": 0.3818049051464803,
+        "systemRed": 0.4014414242504693,
+        "systemYellow": 0.4851549494241845
+      },
+      "nearest": "systemIndigo"
+    },
+    {
+      "accent": "blue",
+      "variant": "HC L",
+      "source": "accent-measurements.json#/blue-on",
+      "appearance": "accessibilityHighContrastAqua",
+      "rgba": [0, 0.25098039215686274, 0.8666666666666667, 1],
+      "approx_hex": "#0040DD",
+      "oklch": {
+        "L": 0.4644947043805966,
+        "C": 0.24203323419693587,
+        "H_degrees": 263.31055432767266
+      },
+      "sheet_contrast": {
+        "min": 5.094458904020267,
+        "max": 6.831234631813667,
+        "individual": {
+          "todayLight": 6.831234631813667,
+          "limestone": 5.390444764444828,
+          "travertine": 5.094458904020267,
+          "nightlyLight": 6.634626290437538
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [0.7725490196078432, 0.3254901960784314, 0, 1],
+        "systemIndigo": [
+          0.33725490196078434, 0.2901960784313726, 0.8705882352941177, 1
+        ],
+        "systemGreen": [0, 0.5372549019607843, 0.19607843137254902, 1],
+        "systemRed": [
+          0.9137254901960784, 0.08235294117647059, 0.17647058823529413, 1
+        ],
+        "systemYellow": [0.6313725490196078, 0.41568627450980394, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.4022426425842484,
+        "systemIndigo": 0.08534061848677227,
+        "systemGreen": 0.3548422429822364,
+        "systemRed": 0.43410010803673316,
+        "systemYellow": 0.37648655388099544
+      },
+      "nearest": "systemIndigo"
+    },
+    {
+      "accent": "blue",
+      "variant": "HC D",
+      "source": "accent-measurements.json#/blue-on",
+      "appearance": "accessibilityHighContrastDarkAqua",
+      "rgba": [0.09019607843137255, 0.4549019607843137, 0.8549019607843137, 1],
+      "approx_hex": "#1774DA",
+      "oklch": {
+        "L": 0.5652755235220907,
+        "C": 0.17609991147926946,
+        "H_degrees": 255.28672368758134
+      },
+      "sheet_contrast": {
+        "min": 3.56302408905767,
+        "max": 4.361636837789374,
+        "individual": {
+          "todayDark": 3.9008219514331004,
+          "softGraphite": 3.723622341823526,
+          "warmCarbon": 3.56302408905767,
+          "nightlyDark": 4.361636837789374
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.6274509803921569, 0.33725490196078434, 1],
+        "systemIndigo": [0.6549019607843137, 0.6666666666666666, 1, 1],
+        "systemGreen": [
+          0.2901960784313726, 0.8509803921568627, 0.40784313725490196, 1
+        ],
+        "systemRed": [1, 0.3803921568627451, 0.396078431372549, 1],
+        "systemYellow": [
+          0.996078431372549, 0.8745098039215686, 0.2627450980392157, 1
+        ]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.38678643933745954,
+        "systemIndigo": 0.22086170956039883,
+        "systemGreen": 0.37301760675974177,
+        "systemRed": 0.3555996076405241,
+        "systemYellow": 0.47774959010620843
+      },
+      "nearest": "systemIndigo"
+    },
+    {
+      "accent": "purple",
+      "variant": "L",
+      "source": "accent-measurements.json#/purple-off",
+      "appearance": "aqua",
+      "rgba": [0.5843137254901961, 0.23921568627450981, 0.5882352941176471, 1],
+      "approx_hex": "#953D96",
+      "oklch": {
+        "L": 0.5130099917068244,
+        "C": 0.1621276807251965,
+        "H_degrees": 327.18006571503145
+      },
+      "sheet_contrast": {
+        "min": 4.179088365409476,
+        "max": 5.603800856783045,
+        "individual": {
+          "todayLight": 5.603800856783045,
+          "limestone": 4.421891593177172,
+          "travertine": 4.179088365409476,
+          "nightlyLight": 5.442519031280628
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5529411764705883, 0.1568627450980392, 1],
+        "systemIndigo": [
+          0.3803921568627451, 0.3333333333333333, 0.9607843137254902, 1
+        ],
+        "systemGreen": [
+          0.20392156862745098, 0.7803921568627451, 0.34901960784313724, 1
+        ],
+        "systemRed": [1, 0.2196078431372549, 0.23529411764705882, 1],
+        "systemYellow": [1, 0.8, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.3349370554374055,
+        "systemIndigo": 0.17666303718459692,
+        "systemGreen": 0.4175202346349877,
+        "systemRed": 0.2465054557118946,
+        "systemYellow": 0.4615137100665697
+      },
+      "nearest": "systemIndigo"
+    },
+    {
+      "accent": "purple",
+      "variant": "D",
+      "source": "accent-measurements.json#/purple-off",
+      "appearance": "darkAqua",
+      "rgba": [0.6470588235294118, 0.3137254901960784, 0.6549019607843137, 1],
+      "approx_hex": "#A550A7",
+      "oklch": {
+        "L": 0.5685522297171248,
+        "C": 0.15736989123781425,
+        "H_degrees": 326.5318569832465
+      },
+      "sheet_contrast": {
+        "min": 3.3736710198743443,
+        "max": 4.129842356120039,
+        "individual": {
+          "todayDark": 3.693516979482462,
+          "softGraphite": 3.5257344518512848,
+          "warmCarbon": 3.3736710198743443,
+          "nightlyDark": 4.129842356120039
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5725490196078431, 0.18823529411764706, 1],
+        "systemIndigo": [0.42745098039215684, 0.48627450980392156, 1, 1],
+        "systemGreen": [
+          0.18823529411764706, 0.8196078431372549, 0.34509803921568627, 1
+        ],
+        "systemRed": [1, 0.25882352941176473, 0.27058823529411763, 1],
+        "systemYellow": [1, 0.8392156862745098, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.30084105744069645,
+        "systemIndigo": 0.17243987827591453,
+        "systemGreen": 0.4106593293000608,
+        "systemRed": 0.21703123055377394,
+        "systemYellow": 0.439604747252725
+      },
+      "nearest": "systemIndigo"
+    },
+    {
+      "accent": "purple",
+      "variant": "HC L",
+      "source": "accent-measurements.json#/purple-on",
+      "appearance": "accessibilityHighContrastAqua",
+      "rgba": [0.5843137254901961, 0.23921568627450981, 0.5882352941176471, 1],
+      "approx_hex": "#953D96",
+      "oklch": {
+        "L": 0.5130099917068244,
+        "C": 0.1621276807251965,
+        "H_degrees": 327.18006571503145
+      },
+      "sheet_contrast": {
+        "min": 4.179088365409476,
+        "max": 5.603800856783045,
+        "individual": {
+          "todayLight": 5.603800856783045,
+          "limestone": 4.421891593177172,
+          "travertine": 4.179088365409476,
+          "nightlyLight": 5.442519031280628
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [0.7725490196078432, 0.3254901960784314, 0, 1],
+        "systemIndigo": [
+          0.33725490196078434, 0.2901960784313726, 0.8705882352941177, 1
+        ],
+        "systemGreen": [0, 0.5372549019607843, 0.19607843137254902, 1],
+        "systemRed": [
+          0.9137254901960784, 0.08235294117647059, 0.17647058823529413, 1
+        ],
+        "systemYellow": [0.6313725490196078, 0.41568627450980394, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.2176072104539739,
+        "systemIndigo": 0.16110910889217173,
+        "systemGreen": 0.3255346890938969,
+        "systemRed": 0.2157887618338858,
+        "systemYellow": 0.2345961158057869
+      },
+      "nearest": "systemIndigo"
+    },
+    {
+      "accent": "purple",
+      "variant": "HC D",
+      "source": "accent-measurements.json#/purple-on",
+      "appearance": "accessibilityHighContrastDarkAqua",
+      "rgba": [0.7568627450980392, 0.19215686274509805, 0.7647058823529411, 1],
+      "approx_hex": "#C131C3",
+      "oklch": {
+        "L": 0.5903228035974009,
+        "C": 0.23611822573682803,
+        "H_degrees": 327.4630750227856
+      },
+      "sheet_contrast": {
+        "min": 3.522169586229135,
+        "max": 4.311625246491478,
+        "individual": {
+          "todayDark": 3.8560941759634195,
+          "softGraphite": 3.6809263802768104,
+          "warmCarbon": 3.522169586229135,
+          "nightlyDark": 4.311625246491478
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.6274509803921569, 0.33725490196078434, 1],
+        "systemIndigo": [0.6549019607843137, 0.6666666666666666, 1, 1],
+        "systemGreen": [
+          0.2901960784313726, 0.8509803921568627, 0.40784313725490196, 1
+        ],
+        "systemRed": [1, 0.3803921568627451, 0.396078431372549, 1],
+        "systemYellow": [
+          0.996078431372549, 0.8745098039215686, 0.2627450980392157, 1
+        ]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.33862233147075055,
+        "systemIndigo": 0.24974282622419064,
+        "systemGreen": 0.4743358964313867,
+        "systemRed": 0.22775824616771068,
+        "systemYellow": 0.482548542534151
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "pink",
+      "variant": "L",
+      "source": "accent-measurements.json#/pink-off",
+      "appearance": "aqua",
+      "rgba": [0.9686274509803922, 0.30980392156862746, 0.6196078431372549, 1],
+      "approx_hex": "#F74F9E",
+      "oklch": {
+        "L": 0.681149334790613,
+        "C": 0.21448567115386402,
+        "H_degrees": 355.5153965171164
+      },
+      "sheet_contrast": {
+        "min": 2.154669582253122,
+        "max": 2.889228031418125,
+        "individual": {
+          "todayLight": 2.889228031418125,
+          "limestone": 2.2798549537025883,
+          "travertine": 2.154669582253122,
+          "nightlyLight": 2.806073761109637
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5529411764705883, 0.1568627450980392, 1],
+        "systemIndigo": [
+          0.3803921568627451, 0.3333333333333333, 0.9607843137254902, 1
+        ],
+        "systemGreen": [
+          0.20392156862745098, 0.7803921568627451, 0.34901960784313724, 1
+        ],
+        "systemRed": [1, 0.2196078431372549, 0.23529411764705882, 1],
+        "systemYellow": [1, 0.8, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.21006441853579624,
+        "systemIndigo": 0.30003255984108007,
+        "systemGreen": 0.3997259767669755,
+        "systemRed": 0.12121827643610703,
+        "systemYellow": 0.3429065250792627
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "pink",
+      "variant": "D",
+      "source": "accent-measurements.json#/pink-off",
+      "appearance": "darkAqua",
+      "rgba": [0.9686274509803922, 0.30980392156862746, 0.6196078431372549, 1],
+      "approx_hex": "#F74F9E",
+      "oklch": {
+        "L": 0.681149334790613,
+        "C": 0.21448567115386402,
+        "H_degrees": 355.5153965171164
+      },
+      "sheet_contrast": {
+        "min": 5.1458770720596405,
+        "max": 6.299268946611877,
+        "individual": {
+          "todayDark": 5.633739694242533,
+          "softGraphite": 5.377820176025358,
+          "warmCarbon": 5.1458770720596405,
+          "nightlyDark": 6.299268946611877
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5725490196078431, 0.18823529411764706, 1],
+        "systemIndigo": [0.42745098039215684, 0.48627450980392156, 1, 1],
+        "systemGreen": [
+          0.18823529411764706, 0.8196078431372549, 0.34509803921568627, 1
+        ],
+        "systemRed": [1, 0.25882352941176473, 0.27058823529411763, 1],
+        "systemYellow": [1, 0.8392156862745098, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.21509850128544117,
+        "systemIndigo": 0.267553677734037,
+        "systemGreen": 0.41639904234192743,
+        "systemRed": 0.11422952469299921,
+        "systemYellow": 0.36492627374579356
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "pink",
+      "variant": "HC L",
+      "source": "accent-measurements.json#/pink-on",
+      "appearance": "accessibilityHighContrastAqua",
+      "rgba": [0.8117647058823529, 0.18823529411764706, 0.47843137254901963, 1],
+      "approx_hex": "#CF307A",
+      "oklch": {
+        "L": 0.5782721319072,
+        "C": 0.20229450706069843,
+        "H_degrees": 357.65906691115305
+      },
+      "sheet_contrast": {
+        "min": 3.247639673634578,
+        "max": 4.354807650460597,
+        "individual": {
+          "todayLight": 4.354807650460597,
+          "limestone": 3.4363261349957837,
+          "travertine": 3.247639673634578,
+          "nightlyLight": 4.229472838334282
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [0.7725490196078432, 0.3254901960784314, 0, 1],
+        "systemIndigo": [
+          0.33725490196078434, 0.2901960784313726, 0.8705882352941177, 1
+        ],
+        "systemGreen": [0, 0.5372549019607843, 0.19607843137254902, 1],
+        "systemRed": [
+          0.9137254901960784, 0.08235294117647059, 0.17647058823529413, 1
+        ],
+        "systemYellow": [0.6313725490196078, 0.41568627450980394, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.1538961059018782,
+        "systemIndigo": 0.27185031306409946,
+        "systemGreen": 0.3524638950836062,
+        "systemRed": 0.10720474159098818,
+        "systemYellow": 0.20895769985657137
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "pink",
+      "variant": "HC D",
+      "source": "accent-measurements.json#/pink-on",
+      "appearance": "accessibilityHighContrastDarkAqua",
+      "rgba": [0.8313725490196079, 0.19215686274509805, 0.49019607843137253, 1],
+      "approx_hex": "#D4317D",
+      "oklch": {
+        "L": 0.5883840229748153,
+        "C": 0.20630188557183265,
+        "H_degrees": 357.65021822818125
+      },
+      "sheet_contrast": {
+        "min": 3.5535340785195384,
+        "max": 4.350019745533039,
+        "individual": {
+          "todayDark": 3.8904322261600766,
+          "softGraphite": 3.713704582532352,
+          "warmCarbon": 3.5535340785195384,
+          "nightlyDark": 4.350019745533039
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.6274509803921569, 0.33725490196078434, 1],
+        "systemIndigo": [0.6549019607843137, 0.6666666666666666, 1, 1],
+        "systemGreen": [
+          0.2901960784313726, 0.8509803921568627, 0.40784313725490196, 1
+        ],
+        "systemRed": [1, 0.3803921568627451, 0.396078431372549, 1],
+        "systemYellow": [
+          0.996078431372549, 0.8745098039215686, 0.2627450980392157, 1
+        ]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.26957646742900293,
+        "systemIndigo": 0.2786239444550254,
+        "systemGreen": 0.43543249183024374,
+        "systemRed": 0.13925613810354578,
+        "systemYellow": 0.426446496600185
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "red",
+      "variant": "L",
+      "source": "accent-measurements.json#/red-off",
+      "appearance": "aqua",
+      "rgba": [0.8784313725490196, 0.2196078431372549, 0.24313725490196078, 1],
+      "approx_hex": "#E0383E",
+      "oklch": {
+        "L": 0.5999184197880149,
+        "C": 0.2039936115921495,
+        "H_degrees": 24.21710212862423
+      },
+      "sheet_contrast": {
+        "min": 2.944957943620272,
+        "max": 3.948937281213081,
+        "individual": {
+          "todayLight": 3.948937281213081,
+          "limestone": 3.11605872729108,
+          "travertine": 2.944957943620272,
+          "nightlyLight": 3.8352837396641015
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5529411764705883, 0.1568627450980392, 1],
+        "systemIndigo": [
+          0.3803921568627451, 0.3333333333333333, 0.9607843137254902, 1
+        ],
+        "systemGreen": [
+          0.20392156862745098, 0.7803921568627451, 0.34901960784313724, 1
+        ],
+        "systemRed": [1, 0.2196078431372549, 0.23529411764705882, 1],
+        "systemYellow": [1, 0.8, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.18681252468558146,
+        "systemIndigo": 0.3464619484734479,
+        "systemGreen": 0.3739766284719075,
+        "systemRed": 0.06085388750115268,
+        "systemYellow": 0.3377965757338188
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "red",
+      "variant": "D",
+      "source": "accent-measurements.json#/red-off",
+      "appearance": "darkAqua",
+      "rgba": [1, 0.3215686274509804, 0.3411764705882353, 1],
+      "approx_hex": "#FF5257",
+      "oklch": {
+        "L": 0.6794052642643315,
+        "C": 0.2089453653884999,
+        "H_degrees": 23.119463842156527
+      },
+      "sheet_contrast": {
+        "min": 5.169065930089241,
+        "max": 6.327655332692956,
+        "individual": {
+          "todayDark": 5.659127006865068,
+          "softGraphite": 5.402054238911873,
+          "warmCarbon": 5.169065930089241,
+          "nightlyDark": 6.327655332692956
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5725490196078431, 0.18823529411764706, 1],
+        "systemIndigo": [0.42745098039215684, 0.48627450980392156, 1, 1],
+        "systemGreen": [
+          0.18823529411764706, 0.8196078431372549, 0.34509803921568627, 1
+        ],
+        "systemRed": [1, 0.25882352941176473, 0.27058823529411763, 1],
+        "systemYellow": [1, 0.8392156862745098, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.14299101001089323,
+        "systemIndigo": 0.32826796177671425,
+        "systemGreen": 0.3759181213718871,
+        "systemRed": 0.024601929611329086,
+        "systemYellow": 0.3083836839948399
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "red",
+      "variant": "HC L",
+      "source": "accent-measurements.json#/red-on",
+      "appearance": "accessibilityHighContrastAqua",
+      "rgba": [0.7686274509803922, 0.14901960784313725, 0.16862745098039217, 1],
+      "approx_hex": "#C4262B",
+      "oklch": {
+        "L": 0.5338221100057199,
+        "C": 0.1928917819976242,
+        "H_degrees": 25.500505443912758
+      },
+      "sheet_contrast": {
+        "min": 3.866771383951268,
+        "max": 5.1850104376166115,
+        "individual": {
+          "todayLight": 5.1850104376166115,
+          "limestone": 4.09142913008417,
+          "travertine": 3.866771383951268,
+          "nightlyLight": 5.035781731957724
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [0.7725490196078432, 0.3254901960784314, 0, 1],
+        "systemIndigo": [
+          0.33725490196078434, 0.2901960784313726, 0.8705882352941177, 1
+        ],
+        "systemGreen": [0, 0.5372549019607843, 0.19607843137254902, 1],
+        "systemRed": [
+          0.9137254901960784, 0.08235294117647059, 0.17647058823529413, 1
+        ],
+        "systemYellow": [0.6313725490196078, 0.41568627450980394, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.08426537842085842,
+        "systemIndigo": 0.3277140662563719,
+        "systemGreen": 0.3104975132381315,
+        "systemRed": 0.0723487296854792,
+        "systemYellow": 0.14781858640904505
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "red",
+      "variant": "HC D",
+      "source": "accent-measurements.json#/red-on",
+      "appearance": "accessibilityHighContrastDarkAqua",
+      "rgba": [0.8666666666666667, 0.21176470588235294, 0.23529411764705882, 1],
+      "approx_hex": "#DD363C",
+      "oklch": {
+        "L": 0.5927852676476802,
+        "C": 0.20292617884463324,
+        "H_degrees": 24.31940761557255
+      },
+      "sheet_contrast": {
+        "min": 3.657343747158977,
+        "max": 4.477097212184755,
+        "individual": {
+          "todayDark": 4.004083726705169,
+          "softGraphite": 3.8221933246181075,
+          "warmCarbon": 3.657343747158977,
+          "nightlyDark": 4.477097212184755
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.6274509803921569, 0.33725490196078434, 1],
+        "systemIndigo": [0.6549019607843137, 0.6666666666666666, 1, 1],
+        "systemGreen": [
+          0.2901960784313726, 0.8509803921568627, 0.40784313725490196, 1
+        ],
+        "systemRed": [1, 0.3803921568627451, 0.396078431372549, 1],
+        "systemYellow": [
+          0.996078431372549, 0.8745098039215686, 0.2627450980392157, 1
+        ]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.22544473624018513,
+        "systemIndigo": 0.3123006296707722,
+        "systemGreen": 0.39982386225558775,
+        "systemRed": 0.10623963901041432,
+        "systemYellow": 0.38244053911445786
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "orange",
+      "variant": "L",
+      "source": "accent-measurements.json#/orange-off",
+      "appearance": "aqua",
+      "rgba": [0.9686274509803922, 0.5098039215686274, 0.10588235294117647, 1],
+      "approx_hex": "#F7821B",
+      "oklch": {
+        "L": 0.7246802367538471,
+        "C": 0.17413673053340092,
+        "H_degrees": 53.99364202622909
+      },
+      "sheet_contrast": {
+        "min": 1.7332320472099763,
+        "max": 2.3241162621856706,
+        "individual": {
+          "todayLight": 2.3241162621856706,
+          "limestone": 1.8339320800248502,
+          "travertine": 1.7332320472099763,
+          "nightlyLight": 2.257226356026453
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5529411764705883, 0.1568627450980392, 1],
+        "systemIndigo": [
+          0.3803921568627451, 0.3333333333333333, 0.9607843137254902, 1
+        ],
+        "systemGreen": [
+          0.20392156862745098, 0.7803921568627451, 0.34901960784313724, 1
+        ],
+        "systemRed": [1, 0.2196078431372549, 0.23529411764705882, 1],
+        "systemYellow": [1, 0.8, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.029195118680983154,
+        "systemIndigo": 0.4080735388729782,
+        "systemGreen": 0.26872589338327535,
+        "systemRed": 0.1349612788627319,
+        "systemYellow": 0.17822289930543433
+      },
+      "nearest": "systemOrange"
+    },
+    {
+      "accent": "orange",
+      "variant": "D",
+      "source": "accent-measurements.json#/orange-off",
+      "appearance": "darkAqua",
+      "rgba": [0.9686274509803922, 0.5098039215686274, 0.10588235294117647, 1],
+      "approx_hex": "#F7821B",
+      "oklch": {
+        "L": 0.7246802367538471,
+        "C": 0.17413673053340092,
+        "H_degrees": 53.99364202622909
+      },
+      "sheet_contrast": {
+        "min": 6.397103503266476,
+        "max": 7.8309440513431525,
+        "individual": {
+          "todayDark": 7.003590530798558,
+          "softGraphite": 6.685443862385025,
+          "warmCarbon": 6.397103503266476,
+          "nightlyDark": 7.8309440513431525
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5725490196078431, 0.18823529411764706, 1],
+        "systemIndigo": [0.42745098039215684, 0.48627450980392156, 1, 1],
+        "systemGreen": [
+          0.18823529411764706, 0.8196078431372549, 0.34509803921568627, 1
+        ],
+        "systemRed": [1, 0.25882352941176473, 0.27058823529411763, 1],
+        "systemYellow": [1, 0.8392156862745098, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.03895484917137417,
+        "systemIndigo": 0.3540686435747759,
+        "systemGreen": 0.28004613245062115,
+        "systemRed": 0.12726940087433536,
+        "systemYellow": 0.2028311609520721
+      },
+      "nearest": "systemOrange"
+    },
+    {
+      "accent": "orange",
+      "variant": "HC L",
+      "source": "accent-measurements.json#/orange-on",
+      "appearance": "accessibilityHighContrastAqua",
+      "rgba": [0.7411764705882353, 0.33725490196078434, 0, 1],
+      "approx_hex": "#BD5600",
+      "oklch": {
+        "L": 0.5732314983140339,
+        "C": 0.15332858806981392,
+        "H_degrees": 49.19419139903413
+      },
+      "sheet_contrast": {
+        "min": 3.147939079301993,
+        "max": 4.22111766185755,
+        "individual": {
+          "todayLight": 4.22111766185755,
+          "limestone": 3.330832979224518,
+          "travertine": 3.147939079301993,
+          "nightlyLight": 4.099630553453112
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [0.7725490196078432, 0.3254901960784314, 0, 1],
+        "systemIndigo": [
+          0.33725490196078434, 0.2901960784313726, 0.8705882352941177, 1
+        ],
+        "systemGreen": [0, 0.5372549019607843, 0.19607843137254902, 1],
+        "systemRed": [
+          0.9137254901960784, 0.08235294117647059, 0.17647058823529413, 1
+        ],
+        "systemYellow": [0.6313725490196078, 0.41568627450980394, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.015571102634243663,
+        "systemIndigo": 0.3404793380236984,
+        "systemGreen": 0.2391995507611814,
+        "systemRed": 0.11511657029657345,
+        "systemYellow": 0.06602904474133856
+      },
+      "nearest": "systemOrange"
+    },
+    {
+      "accent": "orange",
+      "variant": "HC D",
+      "source": "accent-measurements.json#/orange-on",
+      "appearance": "accessibilityHighContrastDarkAqua",
+      "rgba": [0.7176470588235294, 0.3686274509803922, 0.06274509803921569, 1],
+      "approx_hex": "#B75E10",
+      "oklch": {
+        "L": 0.5774809229520028,
+        "C": 0.13966920410557965,
+        "H_degrees": 53.69533926137765
+      },
+      "sheet_contrast": {
+        "min": 3.6218257857733334,
+        "max": 4.433618289530663,
+        "individual": {
+          "todayDark": 3.965198431523257,
+          "softGraphite": 3.7850744415440984,
+          "warmCarbon": 3.6218257857733334,
+          "nightlyDark": 4.433618289530663
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.6274509803921569, 0.33725490196078434, 1],
+        "systemIndigo": [0.6549019607843137, 0.6666666666666666, 1, 1],
+        "systemGreen": [
+          0.2901960784313726, 0.8509803921568627, 0.40784313725490196, 1
+        ],
+        "systemRed": [1, 0.3803921568627451, 0.396078431372549, 1],
+        "systemYellow": [
+          0.996078431372549, 0.8745098039215686, 0.2627450980392157, 1
+        ]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.21132903556174437,
+        "systemIndigo": 0.3054858900580625,
+        "systemGreen": 0.3228834451101159,
+        "systemRed": 0.15923357541392977,
+        "systemYellow": 0.34682995897116636
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "yellow",
+      "variant": "L",
+      "source": "accent-measurements.json#/yellow-off",
+      "appearance": "aqua",
+      "rgba": [1, 0.7803921568627451, 0.14901960784313725, 1],
+      "approx_hex": "#FFC726",
+      "oklch": {
+        "L": 0.8563656035446727,
+        "C": 0.16761244918338272,
+        "H_degrees": 86.89119170559984
+      },
+      "sheet_contrast": {
+        "min": 1.052065451538435,
+        "max": 1.4107299877937043,
+        "individual": {
+          "todayLight": 1.4107299877937043,
+          "limestone": 1.113189999554873,
+          "travertine": 1.052065451538435,
+          "nightlyLight": 1.3701280617907545
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5529411764705883, 0.1568627450980392, 1],
+        "systemIndigo": [
+          0.3803921568627451, 0.3333333333333333, 0.9607843137254902, 1
+        ],
+        "systemGreen": [
+          0.20392156862745098, 0.7803921568627451, 0.34901960784313724, 1
+        ],
+        "systemRed": [1, 0.2196078431372549, 0.23529411764705882, 1],
+        "systemYellow": [1, 0.8, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.13769299043342173,
+        "systemIndigo": 0.49403834884210507,
+        "systemGreen": 0.22300123038349137,
+        "systemRed": 0.29312079852434747,
+        "systemYellow": 0.016525512882843173
+      },
+      "nearest": "systemYellow"
+    },
+    {
+      "accent": "yellow",
+      "variant": "D",
+      "source": "accent-measurements.json#/yellow-off",
+      "appearance": "darkAqua",
+      "rgba": [1, 0.7764705882352941, 0, 1],
+      "approx_hex": "#FFC600",
+      "oklch": {
+        "L": 0.8536258083054191,
+        "C": 0.17452706879621713,
+        "H_degrees": 87.5254193301337
+      },
+      "sheet_contrast": {
+        "min": 10.445133365586058,
+        "max": 12.786295383989941,
+        "individual": {
+          "todayDark": 11.435399957933013,
+          "softGraphite": 10.91593292418885,
+          "warmCarbon": 10.445133365586058,
+          "nightlyDark": 12.786295383989941
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5725490196078431, 0.18823529411764706, 1],
+        "systemIndigo": [0.42745098039215684, 0.48627450980392156, 1, 1],
+        "systemGreen": [
+          0.18823529411764706, 0.8196078431372549, 0.34509803921568627, 1
+        ],
+        "systemRed": [1, 0.25882352941176473, 0.27058823529411763, 1],
+        "systemYellow": [1, 0.8392156862745098, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.12855499935920112,
+        "systemIndigo": 0.4236748912136245,
+        "systemGreen": 0.21565356820389017,
+        "systemRed": 0.2851434163888474,
+        "systemYellow": 0.039321394814169346
+      },
+      "nearest": "systemYellow"
+    },
+    {
+      "accent": "yellow",
+      "variant": "HC L",
+      "source": "accent-measurements.json#/yellow-on",
+      "appearance": "accessibilityHighContrastAqua",
+      "rgba": [0.611764705882353, 0.4196078431372549, 0, 1],
+      "approx_hex": "#9C6B00",
+      "oklch": {
+        "L": 0.564661218070826,
+        "C": 0.11806685319680406,
+        "H_degrees": 77.15400021970228
+      },
+      "sheet_contrast": {
+        "min": 3.132757049263188,
+        "max": 4.200759855202073,
+        "individual": {
+          "todayLight": 4.200759855202073,
+          "limestone": 3.3147688798023527,
+          "travertine": 3.132757049263188,
+          "nightlyLight": 4.0798586605916
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [0.7725490196078432, 0.3254901960784314, 0, 1],
+        "systemIndigo": [
+          0.33725490196078434, 0.2901960784313726, 0.8705882352941177, 1
+        ],
+        "systemGreen": [0, 0.5372549019607843, 0.19607843137254902, 1],
+        "systemRed": [
+          0.9137254901960784, 0.08235294117647059, 0.17647058823529413, 1
+        ],
+        "systemYellow": [0.6313725490196078, 0.41568627450980394, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.08884822448308484,
+        "systemIndigo": 0.33192501108850525,
+        "systemGreen": 0.16540420796257022,
+        "systemRed": 0.1887681249252461,
+        "systemYellow": 0.009144503634671446
+      },
+      "nearest": "systemYellow"
+    },
+    {
+      "accent": "yellow",
+      "variant": "HC D",
+      "source": "accent-measurements.json#/yellow-on",
+      "appearance": "accessibilityHighContrastDarkAqua",
+      "rgba": [0.6078431372549019, 0.42745098039215684, 0.0196078431372549, 1],
+      "approx_hex": "#9B6D05",
+      "oklch": {
+        "L": 0.5676253749923195,
+        "C": 0.11653294471897072,
+        "H_degrees": 79.00269709838065
+      },
+      "sheet_contrast": {
+        "min": 3.5915318219528563,
+        "max": 4.396534266167521,
+        "individual": {
+          "todayDark": 3.9320324028596425,
+          "softGraphite": 3.7534150203095495,
+          "warmCarbon": 3.5915318219528563,
+          "nightlyDark": 4.396534266167521
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.6274509803921569, 0.33725490196078434, 1],
+        "systemIndigo": [0.6549019607843137, 0.6666666666666666, 1, 1],
+        "systemGreen": [
+          0.2901960784313726, 0.8509803921568627, 0.40784313725490196, 1
+        ],
+        "systemRed": [1, 0.3803921568627451, 0.396078431372549, 1],
+        "systemYellow": [
+          0.996078431372549, 0.8745098039215686, 0.2627450980392157, 1
+        ]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.22837201876019245,
+        "systemIndigo": 0.30762932898784684,
+        "systemGreen": 0.28651152446931044,
+        "systemRed": 0.2078881980273636,
+        "systemYellow": 0.3430173039953524
+      },
+      "nearest": "systemRed"
+    },
+    {
+      "accent": "green",
+      "variant": "L",
+      "source": "accent-measurements.json#/green-off",
+      "appearance": "aqua",
+      "rgba": [0.3843137254901961, 0.7294117647058823, 0.27450980392156865, 1],
+      "approx_hex": "#62BA46",
+      "oklch": {
+        "L": 0.7091852917549407,
+        "C": 0.17488807129254025,
+        "H_degrees": 138.91878000402795
+      },
+      "sheet_contrast": {
+        "min": 1.6393296738575582,
+        "max": 2.19820119309986,
+        "individual": {
+          "todayLight": 2.19820119309986,
+          "limestone": 1.7345740193666244,
+          "travertine": 1.6393296738575582,
+          "nightlyLight": 2.1349352223229716
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5529411764705883, 0.1568627450980392, 1],
+        "systemIndigo": [
+          0.3803921568627451, 0.3333333333333333, 0.9607843137254902, 1
+        ],
+        "systemGreen": [
+          0.20392156862745098, 0.7803921568627451, 0.34901960784313724, 1
+        ],
+        "systemRed": [1, 0.2196078431372549, 0.23529411764705882, 1],
+        "systemYellow": [1, 0.8, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.23447999010803916,
+        "systemIndigo": 0.4093254606896778,
+        "systemGreen": 0.03972470732502215,
+        "systemRed": 0.3463813304710914,
+        "systemYellow": 0.2127071089764887
+      },
+      "nearest": "systemGreen"
+    },
+    {
+      "accent": "green",
+      "variant": "D",
+      "source": "accent-measurements.json#/green-off",
+      "appearance": "darkAqua",
+      "rgba": [0.3843137254901961, 0.7294117647058823, 0.27450980392156865, 1],
+      "approx_hex": "#62BA46",
+      "oklch": {
+        "L": 0.7091852917549407,
+        "C": 0.17488807129254025,
+        "H_degrees": 138.91878000402795
+      },
+      "sheet_contrast": {
+        "min": 6.763535717065336,
+        "max": 8.279508024616911,
+        "individual": {
+          "todayDark": 7.404762902236794,
+          "softGraphite": 7.068392488035815,
+          "warmCarbon": 6.763535717065336,
+          "nightlyDark": 8.279508024616911
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5725490196078431, 0.18823529411764706, 1],
+        "systemIndigo": [0.42745098039215684, 0.48627450980392156, 1, 1],
+        "systemGreen": [
+          0.18823529411764706, 0.8196078431372549, 0.34509803921568627, 1
+        ],
+        "systemRed": [1, 0.25882352941176473, 0.27058823529411763, 1],
+        "systemYellow": [1, 0.8392156862745098, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.23018784583685584,
+        "systemIndigo": 0.34740266155079064,
+        "systemGreen": 0.0631099174540593,
+        "systemRed": 0.33904969140294794,
+        "systemYellow": 0.22075417010130652
+      },
+      "nearest": "systemGreen"
+    },
+    {
+      "accent": "green",
+      "variant": "HC L",
+      "source": "accent-measurements.json#/green-on",
+      "appearance": "accessibilityHighContrastAqua",
+      "rgba": [0.22745098039215686, 0.5215686274509804, 0.1411764705882353, 1],
+      "approx_hex": "#3A8524",
+      "oklch": {
+        "L": 0.5486694164214815,
+        "C": 0.1507804574486937,
+        "H_degrees": 139.5307547602898
+      },
+      "sheet_contrast": {
+        "min": 3.1027149461311314,
+        "max": 4.160475958679466,
+        "individual": {
+          "todayLight": 4.160475958679466,
+          "limestone": 3.282981343462956,
+          "travertine": 3.1027149461311314,
+          "nightlyLight": 4.040734166505939
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [0.7725490196078432, 0.3254901960784314, 0, 1],
+        "systemIndigo": [
+          0.33725490196078434, 0.2901960784313726, 0.8705882352941177, 1
+        ],
+        "systemGreen": [0, 0.5372549019607843, 0.19607843137254902, 1],
+        "systemRed": [
+          0.9137254901960784, 0.08235294117647059, 0.17647058823529413, 1
+        ],
+        "systemYellow": [0.6313725490196078, 0.41568627450980394, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.23136489812396896,
+        "systemIndigo": 0.3465507700223897,
+        "systemGreen": 0.023943019918508134,
+        "systemRed": 0.3297185113485849,
+        "systemYellow": 0.15146426073209573
+      },
+      "nearest": "systemGreen"
+    },
+    {
+      "accent": "green",
+      "variant": "HC D",
+      "source": "accent-measurements.json#/green-on",
+      "appearance": "accessibilityHighContrastDarkAqua",
+      "rgba": [0.22745098039215686, 0.5215686274509804, 0.1411764705882353, 1],
+      "approx_hex": "#3A8524",
+      "oklch": {
+        "L": 0.5486694164214815,
+        "C": 0.1507804574486937,
+        "H_degrees": 139.5307547602898
+      },
+      "sheet_contrast": {
+        "min": 3.5735364007596657,
+        "max": 4.374505368796661,
+        "individual": {
+          "todayDark": 3.9123308986707537,
+          "softGraphite": 3.734608481052272,
+          "warmCarbon": 3.5735364007596657,
+          "nightlyDark": 4.374505368796661
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.6274509803921569, 0.33725490196078434, 1],
+        "systemIndigo": [0.6549019607843137, 0.6666666666666666, 1, 1],
+        "systemGreen": [
+          0.2901960784313726, 0.8509803921568627, 0.40784313725490196, 1
+        ],
+        "systemRed": [1, 0.3803921568627451, 0.396078431372549, 1],
+        "systemYellow": [
+          0.996078431372549, 0.8745098039215686, 0.2627450980392157, 1
+        ]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.30945530720123193,
+        "systemIndigo": 0.3383989900457617,
+        "systemGreen": 0.24085172452588388,
+        "systemRed": 0.33007621682124366,
+        "systemYellow": 0.37345025265938564
+      },
+      "nearest": "systemGreen"
+    },
+    {
+      "accent": "graphite",
+      "variant": "L",
+      "source": "accent-measurements.json#/graphite-off",
+      "appearance": "aqua",
+      "rgba": [0.596078431372549, 0.596078431372549, 0.596078431372549, 1],
+      "approx_hex": "#989898",
+      "oklch": {
+        "L": 0.679680290328416,
+        "C": 2.533440026393446e-8,
+        "H_degrees": null
+      },
+      "sheet_contrast": {
+        "min": 1.943687269817583,
+        "max": 2.6063187555630556,
+        "individual": {
+          "todayLight": 2.6063187555630556,
+          "limestone": 2.05661466010416,
+          "travertine": 1.943687269817583,
+          "nightlyLight": 2.5313068382088564
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5529411764705883, 0.1568627450980392, 1],
+        "systemIndigo": [
+          0.3803921568627451, 0.3333333333333333, 0.9607843137254902, 1
+        ],
+        "systemGreen": [
+          0.20392156862745098, 0.7803921568627451, 0.34901960784313724, 1
+        ],
+        "systemRed": [1, 0.2196078431372549, 0.23529411764705882, 1],
+        "systemYellow": [1, 0.8, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.18706108765511312,
+        "systemIndigo": 0.2591139822176306,
+        "systemGreen": 0.20086991139001878,
+        "systemRed": 0.23432242007308962,
+        "systemYellow": 0.2562988818682009
+      },
+      "nearest": "systemOrange"
+    },
+    {
+      "accent": "graphite",
+      "variant": "D",
+      "source": "accent-measurements.json#/graphite-off",
+      "appearance": "darkAqua",
+      "rgba": [0.5490196078431373, 0.5490196078431373, 0.5490196078431373, 1],
+      "approx_hex": "#8C8C8C",
+      "oklch": {
+        "L": 0.6400867821732932,
+        "C": 2.3858591971640302e-8,
+        "H_degrees": null
+      },
+      "sheet_contrast": {
+        "min": 4.8936076019459716,
+        "max": 5.990456043191854,
+        "individual": {
+          "todayDark": 5.357553437259899,
+          "softGraphite": 5.114180017666598,
+          "warmCarbon": 4.8936076019459716,
+          "nightlyDark": 5.990456043191854
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.5725490196078431, 0.18823529411764706, 1],
+        "systemIndigo": [0.42745098039215684, 0.48627450980392156, 1, 1],
+        "systemGreen": [
+          0.18823529411764706, 0.8196078431372549, 0.34509803921568627, 1
+        ],
+        "systemRed": [1, 0.25882352941176473, 0.27058823529411763, 1],
+        "systemYellow": [1, 0.8392156862745098, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.2066907504999787,
+        "systemIndigo": 0.19280085767568866,
+        "systemGreen": 0.23811372529744948,
+        "systemRed": 0.22566576015936063,
+        "systemYellow": 0.3047553355760373
+      },
+      "nearest": "systemIndigo"
+    },
+    {
+      "accent": "graphite",
+      "variant": "HC L",
+      "source": "accent-measurements.json#/graphite-on",
+      "appearance": "accessibilityHighContrastAqua",
+      "rgba": [0.4196078431372549, 0.4196078431372549, 0.4196078431372549, 1],
+      "approx_hex": "#6B6B6B",
+      "oklch": {
+        "L": 0.5277958342904955,
+        "C": 1.9673059671143382e-8,
+        "H_degrees": null
+      },
+      "sheet_contrast": {
+        "min": 3.590773201709617,
+        "max": 4.814920428772115,
+        "individual": {
+          "todayLight": 4.814920428772115,
+          "limestone": 3.7993955727446957,
+          "travertine": 3.590773201709617,
+          "nightlyLight": 4.6763432065888395
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [0.7725490196078432, 0.3254901960784314, 0, 1],
+        "systemIndigo": [
+          0.33725490196078434, 0.2901960784313726, 0.8705882352941177, 1
+        ],
+        "systemGreen": [0, 0.5372549019607843, 0.19607843137254902, 1],
+        "systemRed": [
+          0.9137254901960784, 0.08235294117647059, 0.17647058823529413, 1
+        ],
+        "systemYellow": [0.6313725490196078, 0.41568627450980394, 0, 1]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.17189646441095202,
+        "systemIndigo": 0.2161808667387241,
+        "systemGreen": 0.16280212020812215,
+        "systemRed": 0.2423665808268542,
+        "systemYellow": 0.1276645203606937
+      },
+      "nearest": "systemYellow"
+    },
+    {
+      "accent": "graphite",
+      "variant": "HC D",
+      "source": "accent-measurements.json#/graphite-on",
+      "appearance": "accessibilityHighContrastDarkAqua",
+      "rgba": [0.4588235294117647, 0.4588235294117647, 0.4588235294117647, 1],
+      "approx_hex": "#757575",
+      "oklch": {
+        "L": 0.5624050605208274,
+        "C": 2.0963083859190087e-8,
+        "H_degrees": null
+      },
+      "sheet_contrast": {
+        "min": 3.5714784195349663,
+        "max": 4.371986113664849,
+        "individual": {
+          "todayDark": 3.910077807438056,
+          "softGraphite": 3.7324577392453673,
+          "warmCarbon": 3.5714784195349663,
+          "nightlyDark": 4.371986113664849
+        }
+      },
+      "state_rgba": {
+        "systemOrange": [1, 0.6274509803921569, 0.33725490196078434, 1],
+        "systemIndigo": [0.6549019607843137, 0.6666666666666666, 1, 1],
+        "systemGreen": [
+          0.2901960784313726, 0.8509803921568627, 0.40784313725490196, 1
+        ],
+        "systemRed": [1, 0.3803921568627451, 0.396078431372549, 1],
+        "systemYellow": [
+          0.996078431372549, 0.8745098039215686, 0.2627450980392157, 1
+        ]
+      },
+      "delta_e_ok": {
+        "systemOrange": 0.26813601182766106,
+        "systemIndigo": 0.23904991271747264,
+        "systemGreen": 0.2963936795443619,
+        "systemRed": 0.23569145186700582,
+        "systemYellow": 0.380277629694686
+      },
+      "nearest": "systemRed"
+    }
+  ],
+  "sheet_source": "custom-samples.json"
+}

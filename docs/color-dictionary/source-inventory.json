@@ -1,0 +1,1056 @@
+{
+  "source_commit": "76ae4127a5d1b03e888104ebd3732fe093c5174e",
+  "scope": "macos/Codescribe, app/os/hold_badge.rs; site excluded",
+  "palette": [
+    {
+      "namespace": "CSPalette",
+      "name": "terracotta",
+      "line": 55,
+      "declaration": "static let terracotta = NSColor(hex: 0xD97757)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayRecordingLight.swift",
+          "line": 111,
+          "text": "case .holdToTalk, .handsFree: CSPalette.terracotta"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "assistive",
+      "line": 58,
+      "declaration": "static let assistive = NSColor.systemIndigo",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayRecordingLight.swift",
+          "line": 114,
+          "text": "case .agent: CSPalette.assistive"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "indicatorRecording",
+      "line": 62,
+      "declaration": "static let indicatorRecording = IndicatorPalette.opaqueColor(.recording)",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "indicatorSilence",
+      "line": 65,
+      "declaration": "static let indicatorSilence = NSColor.systemYellow",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayRecordingLight.swift",
+          "line": 112,
+          "text": "case .silence: CSPalette.indicatorSilence"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "indicatorAgentQuiet",
+      "line": 67,
+      "declaration": "static let indicatorAgentQuiet = IndicatorPalette.opaqueColor(.agentQuiet)",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "danger",
+      "line": 68,
+      "declaration": "static let danger = NSColor.systemRed",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "success",
+      "line": 71,
+      "declaration": "static let success = NSColor.systemGreen",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 23,
+          "text": "/// `CSPalette.success`: the presence dot of a connected agent and a"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 58,
+          "text": "successStatus = OverlayColorToken(CSPalette.success, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "sheetLightHex",
+      "line": 84,
+      "declaration": "static var sheetLightHex: UInt32 { SheetShadePreference.shared.current(dark: false).hex }",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "sheetDarkHex",
+      "line": 85,
+      "declaration": "static var sheetDarkHex: UInt32 { SheetShadePreference.shared.current(dark: true).hex }",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "sheet",
+      "line": 86,
+      "declaration": "static var sheet: NSColor { sheetColor(preference: .shared) }",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Core/AppearancePreference.swift",
+          "line": 65,
+          "text": "/// Candidates for the content sheet (`CSPalette.sheet`), one set per"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 47,
+          "text": "desktopBackground = OverlayColorToken(CSPalette.sheet, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "textHigh",
+      "line": 96,
+      "declaration": "static let textHigh = NSColor.labelColor",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 49,
+          "text": "primaryText = OverlayColorToken(CSPalette.textHigh, in: appearance)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 63,
+          "text": "lexiconMarker = OverlayColorToken(CSPalette.textHigh, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "textBody",
+      "line": 97,
+      "declaration": "static let textBody = NSColor.labelColor",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 50,
+          "text": "bodyText = OverlayColorToken(CSPalette.textBody, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "textMuted",
+      "line": 98,
+      "declaration": "static let textMuted = NSColor.secondaryLabelColor",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 51,
+          "text": "mutedText = OverlayColorToken(CSPalette.textMuted, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "textFaint",
+      "line": 100,
+      "declaration": "static let textFaint = NSColor.tertiaryLabelColor",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "terracottaLight",
+      "line": 112,
+      "declaration": "static let terracottaLight = adaptive(light: NSColor(hex: 0x862C08), dark: NSColor(hex: 0xE9B79F))",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 52,
+          "text": "listeningStatus = OverlayColorToken(CSPalette.terracottaLight, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "assistiveLight",
+      "line": 114,
+      "declaration": "static let assistiveLight = NSColor.systemIndigo",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 60,
+          "text": "agentAccent = OverlayColorToken(CSPalette.assistiveLight, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "amber",
+      "line": 117,
+      "declaration": "static let amber = NSColor.systemOrange",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "modeProcessing",
+      "line": 118,
+      "declaration": "static let modeProcessing = NSColor.systemOrange",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayRecordingLight.swift",
+          "line": 113,
+          "text": "case .processing: CSPalette.modeProcessing"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "dangerLight",
+      "line": 119,
+      "declaration": "static let dangerLight = NSColor.systemRed",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 59,
+          "text": "errorStatus = OverlayColorToken(CSPalette.dangerLight, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "secondaryInk",
+      "line": 121,
+      "declaration": "static let secondaryInk = NSColor.secondaryLabelColor",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "amberLight",
+      "line": 122,
+      "declaration": "static let amberLight = NSColor.systemOrange",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 53,
+          "text": "processingStatus = OverlayColorToken(CSPalette.amberLight, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "modeProcessingLight",
+      "line": 123,
+      "declaration": "static let modeProcessingLight = NSColor.systemOrange",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayMenuView.swift",
+          "line": 127,
+          "text": "let tint = Color(nsColor: CSPalette.modeProcessingLight)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayStatusStore.swift",
+          "line": 299,
+          "text": "? Color(nsColor: CSPalette.modeProcessingLight)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayStatusStore.swift",
+          "line": 304,
+          "text": "return Color(nsColor: CSPalette.modeProcessingLight)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "panelEdge",
+      "line": 125,
+      "declaration": "static let panelEdge = NSColor.separatorColor",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayAppearancePalette.swift",
+          "line": 48,
+          "text": "border = OverlayColorToken(CSPalette.panelEdge, in: appearance)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "chromeAccent",
+      "line": 131,
+      "declaration": "static let chromeAccent = NSColor.controlAccentColor",
+      "examples": []
+    },
+    {
+      "namespace": "CSPalette",
+      "name": "accentWash",
+      "line": 137,
+      "declaration": "static let accentWash = NSColor(name: nil) { appearance in",
+      "examples": []
+    },
+    {
+      "namespace": "CSColor",
+      "name": "sheet",
+      "line": 150,
+      "declaration": "static var sheet: Color { Color(nsColor: CSPalette.sheet) }",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Settings/SettingsView.swift",
+          "line": 47,
+          "text": ".background(CSColor.sheet, ignoresSafeAreaEdges: [.bottom, .trailing])"
+        },
+        {
+          "file": "macos/Codescribe/Screens/AgentChat/AgentChatView.swift",
+          "line": 459,
+          "text": ".background(CSColor.sheet, ignoresSafeAreaEdges: [.bottom])"
+        },
+        {
+          "file": "macos/Codescribe/Screens/AgentChat/AgentContextPanel.swift",
+          "line": 499,
+          "text": ".background(CSColor.sheet)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "surfaceRaised",
+      "line": 156,
+      "declaration": "static func surfaceRaised(_ a: Double = 0.03) -> Color {",
+      "examples": []
+    },
+    {
+      "namespace": "CSColor",
+      "name": "hairline",
+      "line": 162,
+      "declaration": "static func hairline(_ a: Double = 0.07) -> Color {",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 44,
+          "text": "CSColor.hairline(), lineWidth: 1))"
+        },
+        {
+          "file": "macos/Codescribe/Screens/AgentChat/MessageList.swift",
+          "line": 788,
+          "text": ".strokeBorder(CSColor.hairline(CSAlpha.line), lineWidth: 1)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/AgentChat/MessageList.swift",
+          "line": 2217,
+          "text": ".strokeBorder(CSColor.hairline(CSAlpha.line), lineWidth: 1)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "windowCanvas",
+      "line": 169,
+      "declaration": "static let windowCanvas = Color(nsColor: .windowBackgroundColor)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 70,
+          "text": ".background(CSColor.windowCanvas)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "codeWell",
+      "line": 170,
+      "declaration": "static let codeWell = Color(nsColor: .textBackgroundColor)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/AgentChat/ChatComponents.swift",
+          "line": 673,
+          "text": ".background(CSColor.codeWell)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "controlFill",
+      "line": 171,
+      "declaration": "static let controlFill = Color(nsColor: .controlBackgroundColor)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/AgentChat/MessageList.swift",
+          "line": 578,
+          "text": ".background(CSColor.controlFill)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/AgentChat/Composer.swift",
+          "line": 495,
+          "text": ".fill(CSColor.controlFill)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "textTertiary",
+      "line": 173,
+      "declaration": "static let textTertiary = Color(nsColor: .tertiaryLabelColor)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Core/MessageTimestamp.swift",
+          "line": 252,
+          "text": ".foregroundStyle(CSColor.textTertiary)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Settings/DictationCloudPrivacyTab.swift",
+          "line": 86,
+          "text": "CSIconView(icon: icon, size: 13, color: CSColor.textTertiary)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/AgentChat/MessageList.swift",
+          "line": 501,
+          "text": ".foregroundStyle(CSColor.textTertiary)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "secondaryInk",
+      "line": 175,
+      "declaration": "static let secondaryInk = Color(nsColor: CSPalette.secondaryInk)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/Typography.swift",
+          "line": 40,
+          "text": "var color: Color = CSColor.secondaryInk"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 15,
+          "text": "(\"secondaryInk\", CSColor.secondaryInk),"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/DeveloperPowerMark.swift",
+          "line": 17,
+          "text": ".foregroundStyle(CSColor.secondaryInk)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "terracotta",
+      "line": 181,
+      "declaration": "static let terracotta = Color(nsColor: CSPalette.terracotta)  // dictation / listening",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 8,
+          "text": "(\"terracotta\", CSColor.terracotta),"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 52,
+          "text": "StatusPill(text: \"recording\", color: CSColor.terracotta, rippling: true)"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/Components.swift",
+          "line": 355,
+          "text": "var color: Color = CSColor.terracotta"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "terracottaLight",
+      "line": 183,
+      "declaration": "static let terracottaLight = Color(nsColor: CSPalette.terracottaLight)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 9,
+          "text": "(\"terracottaLight\", CSColor.terracottaLight),"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "assistive",
+      "line": 186,
+      "declaration": "static let assistive = Color(nsColor: CSPalette.assistive)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 10,
+          "text": "(\"assistive\", CSColor.assistive),"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayMenuView.swift",
+          "line": 264,
+          "text": "onColor: CSColor.assistive"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayMenuView.swift",
+          "line": 365,
+          "text": "return viewModel.startInAssistive ? CSColor.assistive : CSColor.terracotta"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "assistiveLight",
+      "line": 187,
+      "declaration": "static let assistiveLight = Color(nsColor: CSPalette.assistiveLight)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 11,
+          "text": "(\"assistiveLight\", CSColor.assistiveLight),"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayStatusStore.swift",
+          "line": 292,
+          "text": "return CSColor.assistiveLight"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Overlay/WaveformView.swift",
+          "line": 313,
+          "text": "return i % 5 == 0 ? CSColor.assistiveLight : CSColor.modeAgent"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "modeDictation",
+      "line": 189,
+      "declaration": "static let modeDictation = terracotta",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/OverlayState.swift",
+          "line": 436,
+          "text": "case .dictation: CSColor.modeDictation"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "modeAgent",
+      "line": 190,
+      "declaration": "static let modeAgent = assistive",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayStatusStore.swift",
+          "line": 364,
+          "text": "case .speaking, .unobserved, .lagging: return CSColor.modeAgent"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayStatusStore.swift",
+          "line": 373,
+          "text": "isAgentListening && status.voice == .quiet ? CSColor.modeAgent : nil"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Overlay/WaveformView.swift",
+          "line": 313,
+          "text": "return i % 5 == 0 ? CSColor.assistiveLight : CSColor.modeAgent"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "modeRecording",
+      "line": 191,
+      "declaration": "static let modeRecording = modeDictation",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Overlay/WaveformView.swift",
+          "line": 315,
+          "text": "return CSColor.modeRecording"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "modeProcessing",
+      "line": 192,
+      "declaration": "static let modeProcessing = Color(nsColor: CSPalette.modeProcessing)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayStatusStore.swift",
+          "line": 367,
+          "text": "return CSColor.modeProcessing"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Overlay/WaveformView.swift",
+          "line": 238,
+          "text": "color: transcribing ? CSColor.modeProcessing.opacity(0.55) : liveColor(for: index))"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Overlay/WaveformView.swift",
+          "line": 305,
+          "text": "if transcribing { return CSColor.modeProcessing.opacity(0.55) }"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "modeReady",
+      "line": 193,
+      "declaration": "static let modeReady = secondaryInk",
+      "examples": []
+    },
+    {
+      "namespace": "CSColor",
+      "name": "indicatorRecording",
+      "line": 194,
+      "declaration": "static let indicatorRecording = Color(nsColor: CSPalette.indicatorRecording)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayStatusStore.swift",
+          "line": 361,
+          "text": "guard status.indicatorMode == .assistive else { return CSColor.indicatorRecording }"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "indicatorAgentQuiet",
+      "line": 195,
+      "declaration": "static let indicatorAgentQuiet = Color(nsColor: CSPalette.indicatorAgentQuiet)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayStatusStore.swift",
+          "line": 363,
+          "text": "case .quiet: return CSColor.indicatorAgentQuiet"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "chromeAccent",
+      "line": 198,
+      "declaration": "static let chromeAccent = Color(nsColor: CSPalette.chromeAccent)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 7,
+          "text": "(\"chromeAccent\", CSColor.chromeAccent),"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/Components.swift",
+          "line": 189,
+          "text": "CSColor.chromeAccent.opacity("
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/Components.swift",
+          "line": 263,
+          "text": "? CSColor.chromeAccent.opacity(isEnabled ? 0.12 : 0.015)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "accentWash",
+      "line": 200,
+      "declaration": "static let accentWash = Color(nsColor: CSPalette.accentWash)",
+      "examples": []
+    },
+    {
+      "namespace": "CSColor",
+      "name": "amber",
+      "line": 204,
+      "declaration": "static let amber = Color(nsColor: CSPalette.amber)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 12,
+          "text": "(\"amber\", CSColor.amber),"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 54,
+          "text": "StaticStatusPill(text: \"reasoned · 2.1s\", color: CSColor.amber)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Settings/VoiceLabPanel.swift",
+          "line": 763,
+          "text": ".background(Capsule().fill(CSColor.amber.opacity(0.12)))"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "amberLight",
+      "line": 205,
+      "declaration": "static let amberLight = Color(nsColor: CSPalette.amberLight)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Settings/AgentPanel.swift",
+          "line": 110,
+          "text": "case \"cached\": return CSColor.amberLight"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Settings/WidgetShortcutRecorder.swift",
+          "line": 212,
+          "text": ".foregroundStyle(CSColor.amberLight)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Settings/DictationWhisperModelTab.swift",
+          "line": 189,
+          "text": ".foregroundStyle(CSColor.amberLight)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "danger",
+      "line": 208,
+      "declaration": "static let danger = Color(nsColor: CSPalette.danger)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 13,
+          "text": "(\"danger\", CSColor.danger),"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Settings/UserPanel.swift",
+          "line": 495,
+          "text": ".fill(CSColor.danger.opacity(0.12))"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Settings/UserPanel.swift",
+          "line": 499,
+          "text": ".strokeBorder(CSColor.danger.opacity(0.42), lineWidth: 1)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "dangerLight",
+      "line": 209,
+      "declaration": "static let dangerLight = Color(nsColor: CSPalette.dangerLight)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/Components.swift",
+          "line": 510,
+          "text": "case .blocked: CSColor.dangerLight"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/Components.swift",
+          "line": 524,
+          "text": "CSIconView(icon: .warning, size: 9, weight: .semibold, color: CSColor.dangerLight)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Settings/ProvidersPanel.swift",
+          "line": 362,
+          "text": "CSIconView(icon: .delete, size: 12, weight: .semibold, color: CSColor.dangerLight)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "success",
+      "line": 212,
+      "declaration": "static let success = Color(nsColor: CSPalette.success)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Settings/ShortcutsPanel.swift",
+          "line": 818,
+          "text": ".foregroundStyle(outcome == .recognized ? CSColor.success : CSColor.secondaryInk)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "textHigh",
+      "line": 215,
+      "declaration": "static let textHigh = Color(nsColor: CSPalette.textHigh)  // headlines",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 14,
+          "text": "(\"textHigh\", CSColor.textHigh),"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 27,
+          "text": ".foregroundStyle(CSColor.textHigh)"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/Components.swift",
+          "line": 559,
+          "text": ".foregroundStyle(CSColor.textHigh)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "textBody",
+      "line": 216,
+      "declaration": "static let textBody = Color(nsColor: CSPalette.textBody)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 31,
+          "text": "Text(\"System — body 18\").font(CSFont.bodyLg).foregroundStyle(CSColor.textBody)"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 32,
+          "text": "Text(\"System — body 14\").font(CSFont.body).foregroundStyle(CSColor.textBody)"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 61,
+          "text": ".font(CSFont.body).foregroundStyle(CSColor.textBody)"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "textMuted",
+      "line": 217,
+      "declaration": "static let textMuted = Color(nsColor: CSPalette.textMuted)",
+      "examples": [
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 33,
+          "text": "Text(\"JetBrains Mono — meta 11\").font(CSFont.metaMono).foregroundStyle(CSColor.textMuted)"
+        },
+        {
+          "file": "macos/Codescribe/DesignSystem/DesignGallery.swift",
+          "line": 45,
+          "text": "Text(name).font(CSFont.mono(9)).foregroundStyle(CSColor.textMuted)"
+        },
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayMenuView.swift",
+          "line": 148,
+          "text": "titleColor: viewModel.agentAvailable ? CSColor.textBody : CSColor.textMuted,"
+        }
+      ]
+    },
+    {
+      "namespace": "CSColor",
+      "name": "textFaint",
+      "line": 218,
+      "declaration": "static let textFaint = Color(nsColor: CSPalette.textFaint)  // decoration only, never text",
+      "examples": [
+        {
+          "file": "macos/Codescribe/Screens/Tray/TrayRow.swift",
+          "line": 110,
+          "text": "icon: TrayDisclosureChevron.icon, size: scale.chevronSize, color: CSColor.textFaint"
+        }
+      ]
+    }
+  ],
+  "overlay_fields": [
+    {
+      "name": "appearance",
+      "type": "OverlayAppearance",
+      "declaration_line": 10,
+      "assignment": null
+    },
+    {
+      "name": "desktopBackground",
+      "type": "OverlayColorToken",
+      "declaration_line": 11,
+      "assignment": {
+        "line": 47,
+        "expression": "desktopBackground = OverlayColorToken(CSPalette.sheet, in: appearance)"
+      }
+    },
+    {
+      "name": "border",
+      "type": "OverlayColorToken",
+      "declaration_line": 12,
+      "assignment": {
+        "line": 48,
+        "expression": "border = OverlayColorToken(CSPalette.panelEdge, in: appearance)"
+      }
+    },
+    {
+      "name": "primaryText",
+      "type": "OverlayColorToken",
+      "declaration_line": 13,
+      "assignment": {
+        "line": 49,
+        "expression": "primaryText = OverlayColorToken(CSPalette.textHigh, in: appearance)"
+      }
+    },
+    {
+      "name": "bodyText",
+      "type": "OverlayColorToken",
+      "declaration_line": 14,
+      "assignment": {
+        "line": 50,
+        "expression": "bodyText = OverlayColorToken(CSPalette.textBody, in: appearance)"
+      }
+    },
+    {
+      "name": "mutedText",
+      "type": "OverlayColorToken",
+      "declaration_line": 15,
+      "assignment": {
+        "line": 51,
+        "expression": "mutedText = OverlayColorToken(CSPalette.textMuted, in: appearance)"
+      }
+    },
+    {
+      "name": "listeningStatus",
+      "type": "OverlayColorToken",
+      "declaration_line": 16,
+      "assignment": {
+        "line": 52,
+        "expression": "listeningStatus = OverlayColorToken(CSPalette.terracottaLight, in: appearance)"
+      }
+    },
+    {
+      "name": "processingStatus",
+      "type": "OverlayColorToken",
+      "declaration_line": 17,
+      "assignment": {
+        "line": 53,
+        "expression": "processingStatus = OverlayColorToken(CSPalette.amberLight, in: appearance)"
+      }
+    },
+    {
+      "name": "microphoneWarning",
+      "type": "OverlayColorToken",
+      "declaration_line": 22,
+      "assignment": {
+        "line": 54,
+        "expression": "microphoneWarning = processingStatus.darkened("
+      }
+    },
+    {
+      "name": "successStatus",
+      "type": "OverlayColorToken",
+      "declaration_line": 25,
+      "assignment": {
+        "line": 58,
+        "expression": "successStatus = OverlayColorToken(CSPalette.success, in: appearance)"
+      }
+    },
+    {
+      "name": "errorStatus",
+      "type": "OverlayColorToken",
+      "declaration_line": 26,
+      "assignment": {
+        "line": 59,
+        "expression": "errorStatus = OverlayColorToken(CSPalette.dangerLight, in: appearance)"
+      }
+    },
+    {
+      "name": "agentAccent",
+      "type": "OverlayColorToken",
+      "declaration_line": 28,
+      "assignment": {
+        "line": 60,
+        "expression": "agentAccent = OverlayColorToken(CSPalette.assistiveLight, in: appearance)"
+      }
+    },
+    {
+      "name": "uncertainWord",
+      "type": "OverlayColorToken",
+      "declaration_line": 32,
+      "assignment": {
+        "line": 61,
+        "expression": "uncertainWord = OverlayColorToken(CSPalette.modeProcessingLight, in: appearance)"
+      }
+    },
+    {
+      "name": "lexiconMarker",
+      "type": "OverlayColorToken",
+      "declaration_line": 35,
+      "assignment": {
+        "line": 63,
+        "expression": "lexiconMarker = OverlayColorToken(CSPalette.textHigh, in: appearance)"
+      }
+    },
+    {
+      "name": "shadowOpacity",
+      "type": "Double",
+      "declaration_line": 36,
+      "assignment": {
+        "line": 64,
+        "expression": "shadowOpacity = appearance == .dark ? 0.20 : 0.16"
+      }
+    }
+  ],
+  "sheet_shades": [
+    {
+      "name": "todayDark",
+      "hex": "#16161C",
+      "line": 70
+    },
+    {
+      "name": "softGraphite",
+      "hex": "#1B1B1D",
+      "line": 71
+    },
+    {
+      "name": "warmCarbon",
+      "hex": "#201F1E",
+      "line": 72
+    },
+    {
+      "name": "nightlyDark",
+      "hex": "#070707",
+      "line": 73
+    },
+    {
+      "name": "todayLight",
+      "hex": "#F6F3EE",
+      "line": 74
+    },
+    {
+      "name": "limestone",
+      "hex": "#DED9D3",
+      "line": 75
+    },
+    {
+      "name": "travertine",
+      "hex": "#D9D3CD",
+      "line": 76
+    },
+    {
+      "name": "nightlyLight",
+      "hex": "#F0F0F0",
+      "line": 77
+    }
+  ],
+  "rust_indicator": [
+    {
+      "state": "Recording",
+      "rgba": [1, 0.23137254901960785, 0.18823529411764706, 0.8],
+      "line": 144
+    },
+    {
+      "state": "WordsOwed",
+      "rgba": [1, 0.62, 0, 1],
+      "line": 145
+    },
+    {
+      "state": "Processing",
+      "rgba": [1, 0.5, 0, 0.85],
+      "line": 146
+    },
+    {
+      "state": "Agent",
+      "rgba": [0.6, 0.2, 0.9, 0.85],
+      "line": 147
+    },
+    {
+      "state": "AgentQuiet",
+      "rgba": [0.97, 0.97, 0.97, 0.95],
+      "line": 148
+    },
+    {
+      "state": "Refused",
+      "rgba": [0.45, 0.45, 0.5, 0.92],
+      "line": 150
+    }
+  ],
+  "limitations": [
+    "System NSColor and derived microphoneWarning need measurement.",
+    "Examples are bounded to first three source matches; missing examples do not establish unused.",
+    "Overlay is cached once per process; actual display and preference propagation require runtime verification."
+  ]
+}

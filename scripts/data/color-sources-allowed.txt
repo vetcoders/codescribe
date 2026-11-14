@@ -1,0 +1,14 @@
+# Colour sources: every custom colour value and every directly named system hue in the app's
+# Swift and Rust sources (docs/DESIGN_SYSTEM.md, Colour). scripts/verify-color-sources.py enforces
+# the counts; tokens of the retired palette are refused without a row.
+# Format: <check><TAB><count><TAB><path><TAB><consent><TAB><what the values are>
+# A file carries exactly <count> hits of <check>; a file without a row for a check carries none.
+# A new row or a higher count needs the consent of Monika or Maciej: write who and when in <consent>.
+literal	3	macos/Codescribe/DesignSystem/Tokens.swift	in place before the rule, 2026-11-14	The dictation colour: terracotta and its label-strength pair (docs/DICTATION_COLOR.md).
+literal	8	macos/Codescribe/Core/AppearancePreference.swift	in place before the rule, 2026-11-14	The sheet shades the user picks per appearance, four light and four dark.
+literal	4	macos/Codescribe/Screens/Overlay/OverlayCanvasSurface.swift	in place before the rule, 2026-11-14	The overlay reading veil and header chrome tint, light and dark.
+literal	1	macos/Codescribe/Screens/Overlay/DictationOverlayWindow.swift	in place before the rule, 2026-11-14	The resize grab pad fill: neutral grey at the pad's own alpha.
+literal	1	macos/Codescribe/Screens/AgentChat/AttachmentPreviewWindow.swift	in place before the rule, 2026-11-14	Fallback stroke for image markup when the drawing tool has no colour; marks content, not interface state.
+literal	6	app/os/hold_badge.rs	in place before the rule, 2026-11-14	The pointer dot palette (Recording, WordsOwed, Processing, Agent, AgentQuiet, Refused); the menu bar reads Recording and AgentQuiet through the bridge. Agent and Processing are not the system indigo and orange the design system names: not conforming, left for their owner.
+hue	10	macos/Codescribe/DesignSystem/Tokens.swift	in place before the rule, 2026-11-14	The design-system tokens: the one place that names system hues for the interface.
+hue	5	macos/Codescribe/Screens/AgentChat/CodeHighlighter.swift	in place before the rule, 2026-11-14	Code syntax highlighting: system colours without their state meaning (docs/DESIGN_SYSTEM.md, Text, lines, surfaces).

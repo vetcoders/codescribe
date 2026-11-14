@@ -45,9 +45,22 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
   Work within it freely; changing a rule or departing from
   one needs the consent of Monika or Maciej, and the document is updated when
   a rule changes.
+- `docs/INTERFACE.md` — non-binding consolidation proposal for native layout,
+  controls, surfaces and interaction. Active contracts remain authoritative
+  until coordinated admission.
+- `docs/COLOR_DICTIONARY.md` — colour roles, token mappings, measured samples
+  and their measurement limits.
+- `docs/TYPOGRAPHY.md` — typefaces, type roles and tokens, the 10 pt floor,
+  text scale per surface and long-text behaviour.
+- `docs/GLASS_AND_SURFACES.md` — non-binding proposal for the future
+  `INTERFACE.md`, not a replacement for the active glass ADR. Its rule map and
+  open acceptance record are in `docs/GLASS_REVIEW_AND_MIGRATION.md`.
 - `docs/DICTATION_COLOR.md` — terracotta is the colour of dictation only; the
   list of allowed places and the `make verify-dictation-color` gate. A new use
   needs a founder's consent.
+- `scripts/data/color-sources-allowed.txt` — every custom colour value and every
+  directly named system hue in the app, held by `make verify-color-sources`;
+  tokens of the retired palette are refused. A new row needs a founder's consent.
 - `docs/NAMING.md` — the product is spelled `x9bus`: spelling by context, the
   two technical exceptions, forbidden forms and the `make verify-naming` gate.
 - `docs/PRIMITIVES.md` — workspace roots and runtime building blocks.

@@ -98,8 +98,9 @@ focus outline); the app's own controls take it through
 `csAction(prominent: true)`, `csChoice(selected: true)` and `CSProgressBar`. A
 view has at most one accented action.
 
-Exception: the selected conversation in the bus is neutral (`Color.primary` at
-12 %), because the accent could blend into voice and presence colours.
+The selected conversation in the bus uses the same system accent through
+`chromeAccent`, as specified in [the colour dictionary](COLOR_DICTIONARY.md).
+The role choice does not establish visual acceptance of the rendered build.
 
 ### State colours
 
@@ -217,10 +218,12 @@ dots).
   agent list and the Agent chat. Their columns grow with the text. Enlarged
   text there is not cut off to keep a dimension: it wraps, and the row gets
   taller.
-- **Compact surfaces stay compact:** the bar scales only part of the way; the
-  mini bar and the hover card keep their size. They stay small and light at
-  every scale and may shorten a name with an ellipsis, because the full text
-  is one step away in the panel.
+- **Compact surfaces stay compact:** the bar scales only part of the way and
+  the mini bar keeps its size. The chip hover card scales within a bounded width,
+  then wraps longer text lines with height for the wrapped content. The existing
+  reply-preview budget remains scoped to that preview. Other compact names may
+  use an ellipsis when their full text is available in the panel; see
+  [Typography](TYPOGRAPHY.md#compact-surfaces-stay-compact).
 
 Long text: Polish runs longer than English — let text wrap or truncate (paths
 and repository names in the middle); never fix widths. Capsules never wrap; the
@@ -423,7 +426,7 @@ changes width.
 | Look                         | Means                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------- |
 | filled green                 | connected — expect a reaction                                                               |
-| green with "!" inside        | stalled: connected, but not picking up a message that waits for it                          |
+| neutral `minus.circle`       | stalled: connected, but not picking up a message that waits for it                          |
 | "zzz" (system symbol, muted) | asleep under the moon: messages wait in its inbox                                           |
 | empty ring (muted)           | disconnected: listener gone; new messages are rejected                                      |
 | "?" in a circle (muted)      | no presence data                                                                            |
@@ -442,19 +445,19 @@ the moon on, the dot shows "zzz" even while a message waits.
 
 Resolution order: status unavailable → "?"; disconnected → ring; microphone
 open → indigo (even without presence data); no data → "?"; moon → "zzz";
-stalled → "!"; otherwise filled green. A disconnected row is dimmed — the same
+stalled → neutral `minus.circle`; otherwise filled green. A disconnected row is dimmed — the same
 state as the ring. A stall neither dims nor shows "zzz".
 
 ### New message — always primary text
 
-| Where                           | Sign                                                                   |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| agent chip on the bar, chip (0) | small dot in the corner                                                |
-| list under ✦                    | dot at the row's end                                                   |
-| bus window sidebar              | count badge                                                            |
-| collapsed agent rail            | a count capsule beside the pill at its upper-right shoulder, max "99+" |
-| hover card                      | line "N unread"                                                        |
-| ✦ (bar and mini)                | dot on the button — only channel 0 and inbox 10                        |
+| Where                           | Sign                                                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| agent chip on the bar, chip (0) | small dot in the corner                                                                               |
+| list under ✦                    | dot at the row's end                                                                                  |
+| bus window sidebar              | count badge                                                                                           |
+| collapsed agent rail            | a count capsule beside the pill at its upper-right shoulder, max "99+"                                |
+| chip hover card                 | existing unread badge in the header; count included in its accessible description, not a separate row |
+| ✦ (bar and mini)                | dot on the button — only channel 0 and inbox 10                                                       |
 
 Never orange, never indigo. It clears when the conversation opens in the
 window; previews and the carousel do not count as read.
@@ -495,10 +498,13 @@ stands under or beside 0 on the bar, on row 0 of the ✦ list and in
 conversation headers ("0 · Shared").
 
 Chip (0) is always first. Names keep the spelling from the attachment. The
-hover card names the agent with its provider, its presence ("Online" /
-"Inactive" / "No data", "· Not reading" when stalled), channel 0, "N unread"
-when any, and the shortcut with a keyboard glyph. The card never speaks of a
-message's fate. VoiceOver reads the same facts.
+agent-chip hover card uses the newer four logical rows: identity/activity with
+its existing header marks, runtime descriptor, the last outgoing message's time
+and receipt, and the last reply's time and bounded preview. Message rows are
+omitted when their message is absent. The card is non-interactive. Do not add
+standalone presence, channel-0, audio or unread rows, or a shortcut row from the
+older design. VoiceOver conveys the same facts; see
+[Overlay presentation](OVERLAY_PRESENTATION.md#horizontal-conversation-and-text-destination).
 
 ## Interface language
 
