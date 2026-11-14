@@ -47,6 +47,8 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
   a rule changes.
 - `docs/COLOR_DICTIONARY.md` — colour roles, token mappings, measured samples
   and their measurement limits.
+- `docs/TYPOGRAPHY.md` — typefaces, type roles and tokens, the 10 pt floor,
+  text scale per surface and long-text behaviour.
 - `docs/DICTATION_COLOR.md` — terracotta is the colour of dictation only; the
   list of allowed places and the `make verify-dictation-color` gate. A new use
   needs a founder's consent.
