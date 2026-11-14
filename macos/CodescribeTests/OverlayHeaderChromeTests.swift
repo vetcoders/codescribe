@@ -1094,6 +1094,50 @@ final class OverlayHeaderChromeTests: XCTestCase {
     XCTAssertEqual(ConversationAttachmentLabel.display(fileName: "notes.txt"), "notes.txt")
   }
 
+  func testLeadingHintNeverClampsOverFiszkaAnchorAndClearsNarrowFiszkaLeadingControls() {
+    let screen = NSRect(x: 0, y: 0, width: 1440, height: 900)
+    let fiszka = NSRect(x: 1180, y: 740, width: 215, height: 30)
+    let innerNameButton = NSRect(x: 1225, y: 741, width: 96, height: 28)
+
+    // Even a compact card/chip small enough to fit inside `fiszka`'s width and
+    // height must not clamp onto the hovered control when there is no room
+    // beside or under it inside `fiszka`.
+    let compactPlacement = OverlayHintPanel.frame(
+      size: CGSize(width: 68, height: 18),
+      leading: innerNameButton,
+      parentFrame: fiszka,
+      within: screen)
+    XCTAssertFalse(
+      compactPlacement.intersects(fiszka),
+      "a compact fiszka must place its hint beside the window, never over its own label")
+    XCTAssertEqual(compactPlacement.maxX, fiszka.minX - OverlayHintPanel.gap, accuracy: 0.5)
+
+    // A narrow fiszka (168pt) whose inner name button starts ~45pt from the
+    // leading edge (after detach grip + digit + status dot) still anchors to
+    // `parentFrame.minX` so the 280pt preview popover never overlaps `[grip 2 •]`.
+    let narrowFiszka = NSRect(x: 1240, y: 740, width: 168, height: 28)
+    let narrowNameButton = NSRect(x: 1285, y: 740, width: 64, height: 28)
+    let previewPlacement = OverlayHintPanel.frame(
+      size: CGSize(width: 280, height: 110),
+      leading: narrowNameButton,
+      parentFrame: narrowFiszka,
+      within: screen)
+    XCTAssertEqual(previewPlacement.maxX, narrowFiszka.minX - OverlayHintPanel.gap, accuracy: 0.5)
+    XCTAssertFalse(previewPlacement.intersects(narrowFiszka))
+
+    // A wide split window with a sidebar row still keeps its preview card
+    // inside the window without covering the sidebar row.
+    let splitWindow = NSRect(x: 200, y: 160, width: 760, height: 520)
+    let sidebarRow = NSRect(x: 212, y: 580, width: 190, height: 32)
+    let splitPlacement = OverlayHintPanel.frame(
+      size: CGSize(width: 260, height: 140),
+      leading: sidebarRow,
+      parentFrame: splitWindow,
+      within: screen)
+    XCTAssertTrue(splitWindow.contains(splitPlacement))
+    XCTAssertFalse(splitPlacement.intersects(sidebarRow))
+  }
+
   private func source(_ relative: String) throws -> String {
     let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .deletingLastPathComponent()

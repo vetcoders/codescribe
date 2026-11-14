@@ -97,10 +97,11 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
 
   @MainActor
   func testFourDotHeaderAtCompactAndWideWidthsWithoutPresentingWindows() throws {
-    XCTAssertEqual(OverlayIntercomDotsGlyph.symbolName, "circle.grid.2x2.fill")
-    XCTAssertNotNil(
-      NSImage(systemSymbolName: OverlayIntercomDotsGlyph.symbolName, accessibilityDescription: nil),
-      "the four-dot Intercom menu mark must resolve to a native image")
+    XCTAssertEqual(OverlayIntercomMenuMark.assetName, "MenuBarIcon")
+    let trayMark = try XCTUnwrap(
+      NSImage(named: OverlayIntercomMenuMark.assetName),
+      "the Intercom menu mark must resolve to the shared MenuBarIcon asset")
+    XCTAssertTrue(trayMark.isTemplate)
     let keyBefore = NSApp.keyWindow
     let suite = "CodescribeTests.header.\(UUID().uuidString)"
     let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -1388,12 +1389,11 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
   }
 
   func testIntercomDotsRingPulseAndBroadcastContextMenuContract() throws {
-    let step = OverlayIntercomDotsGlyph.stepInterval
-    XCTAssertEqual(
-      (0..<4).map { OverlayIntercomDotsGlyph.activeDotIndex(at: Double($0) * step + 0.01) },
-      [0, 1, 3, 2],
-      "4-dot header glyph steps clockwise around the 2x2 ring"
-    )
+    let bowl = OverlayIntercomMenuMark.nineHeadRect(in: CGSize(width: 18, height: 18))
+    XCTAssertEqual(bowl.midX, 13.095, accuracy: 0.02, "9 head center X in 18x18 template")
+    XCTAssertEqual(bowl.midY, 7.529, accuracy: 0.02, "9 head center Y in 18x18 template")
+    XCTAssertEqual(bowl.width, 8.410, accuracy: 0.02, "9 head diameter in 18x18 template")
+    XCTAssertGreaterThan(bowl.minX, 8.06, "9 head pulse never overlaps the x strokes")
     let channels = [
       OverlayChannelDelivery(
         channel: "0", agent: "All", deliveryID: nil, stage: nil, isOpen: false),
@@ -1450,5 +1450,111 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
     XCTAssertTrue(
       preview.contains("ConversationAttachmentLabel.display(fileName: $0.name, bytes: $0.bytes)"))
     XCTAssertTrue(preview.contains("!hasProse || lineCount > 1"))
+  }
+
+  @MainActor
+  func testFiszkaHoverUsesOnlyPreviewPopoverAndRisesAboveOpenAndDetachedFiszki() throws {
+    let url = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("Codescribe/Screens/Overlay/OverlayIntercomWidget.swift")
+    let source = try String(contentsOf: url, encoding: .utf8)
+    let instanceHeaderStart = try XCTUnwrap(source.range(of: "private func headerRow("))
+    let instanceHeaderEnd = try XCTUnwrap(
+      source.range(
+        of: "private func instanceLayout(",
+        range: instanceHeaderStart.upperBound..<source.endIndex))
+    let instanceHeader = String(
+      source[instanceHeaderStart.lowerBound..<instanceHeaderEnd.lowerBound])
+    XCTAssertFalse(
+      instanceHeader.contains(".overlayFastHint(instance.name"),
+      "mini fiszka must never show a name-only tooltip chip")
+    XCTAssertTrue(
+      instanceHeader.contains(".modifier(miniPreviewHint)"),
+      "mini fiszka hover must present the shared message preview popover")
+
+    let collapsed = OverlayIntercomPanel()
+    collapsed.setFrame(NSRect(x: 1120, y: 680, width: 215, height: 30), display: false)
+    collapsed.acceptsConversationFocus = false
+    collapsed.yieldToAppWindow(nil)
+
+    let expanded = OverlayIntercomPanel()
+    expanded.setFrame(NSRect(x: 920, y: 420, width: 380, height: 320), display: false)
+    expanded.acceptsConversationFocus = true
+    expanded.yieldToAppWindow(nil)
+    defer {
+      collapsed.close()
+      expanded.close()
+    }
+
+    XCTAssertEqual(collapsed.level, OverlayIntercomPanel.passiveLevel)
+    XCTAssertEqual(expanded.level, OverlayIntercomPanel.detachedLevel)
+    XCTAssertEqual(
+      OverlayHintPanel.windowLevel(for: collapsed),
+      OverlayIntercomPanel.hintLevel)
+    XCTAssertGreaterThan(
+      OverlayHintPanel.windowLevel(for: collapsed).rawValue,
+      expanded.level.rawValue,
+      "hover preview popover from a collapsed fiszka must sit above an open or detached fiszka")
+
+    let plainPanel = NSPanel(
+      contentRect: NSRect(x: 200, y: 200, width: 200, height: 40),
+      styleMask: [.borderless, .nonactivatingPanel],
+      backing: .buffered,
+      defer: false)
+    plainPanel.level = .floating
+    XCTAssertEqual(
+      OverlayHintPanel.windowLevel(for: plainPanel),
+      .floating,
+      "non-Intercom panels keep their own window level")
+
+    try BackgroundTestWindow.requireIsolatedGUI()
+    let anchor = NSView(frame: NSRect(x: 45, y: 1, width: 96, height: 28))
+    let root = NSView(frame: NSRect(x: 0, y: 0, width: 215, height: 30))
+    root.addSubview(anchor)
+    collapsed.contentView = root
+    collapsed.orderFrontRegardless()
+    expanded.orderFrontRegardless()
+    let owner = OverlayHintAnchor()
+    defer {
+      OverlayHintPanel.shared.hide(owner: owner)
+      collapsed.orderOut(nil)
+      expanded.orderOut(nil)
+    }
+
+    let emptyConversation = OverlayConversation(
+      id: "channel:4",
+      channel: "4",
+      name: "Andrzej",
+      owner: OverlayConversationOwner(row: [
+        "provider": "agy",
+        "provider_session_id": "fiszka-hover-test",
+        "lease_id": String(repeating: "4", count: 32),
+        "channel": "4",
+        "name": "Andrzej",
+      ]),
+      messages: [])
+    OverlayHintPanel.shared.show(
+      emptyConversation.displayTitle,
+      palette: .dark,
+      below: anchor,
+      owner: owner,
+      leading: true,
+      content: AnyView(
+        OverlayRosterMessagePreview(
+          session: OverlayRosterPreviewSession(conversation: emptyConversation),
+          palette: .dark,
+          dot: .present)),
+      size: CGSize(width: 280, height: 180),
+      fitsContentHeight: true,
+      interactive: true)
+    expanded.orderFrontRegardless()
+
+    let presented = try XCTUnwrap(OverlayHintPanel.shared.presentedPanel)
+    XCTAssertTrue(presented.hasShadow, "empty fiszka hover must mount the rich preview card")
+    XCTAssertFalse(presented.ignoresMouseEvents)
+    XCTAssertEqual(presented.frame.width, 280, accuracy: 1)
+    XCTAssertFalse(presented.frame.intersects(collapsed.frame))
+    XCTAssertEqual(presented.level, OverlayIntercomPanel.hintLevel)
+    XCTAssertGreaterThan(presented.level.rawValue, expanded.level.rawValue)
   }
 }

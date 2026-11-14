@@ -361,7 +361,8 @@ is the number of channels.
   for.
 - **Menu bar:** a one-ink template image; macOS tints it.
 - The brand yields to content: the mark appears on the app icon, the menu bar,
-  the website and documents, not inside windows.
+  the Intercom bar's menu control, the website and documents, not inside
+  document windows.
 
 ### Mark files
 

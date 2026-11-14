@@ -242,7 +242,7 @@ final class OverlayHintPanel {
   static let screenInset: CGFloat = 4
   /// How far from its window's leading edge an anchor still counts as
   /// hugging it; a quarter of the window's width when that is larger.
-  static let leadingEdgeReach: CGFloat = 36
+  static let leadingEdgeReach: CGFloat = 60
 
   private var panel: NSPanel?
   private var controller: NSHostingController<AnyView>?
@@ -287,13 +287,27 @@ final class OverlayHintPanel {
       || (panel.alphaValue > 0 && panel.frame.contains(pointerLocation()))
   }
 
+  /// A hint sits at its parent's level, except an Intercom card's hint rises
+  /// above open and detached Intercom cards (`OverlayIntercomPanel.hintLevel`)
+  /// while the card is not yielding to an application modal.
+  static func windowLevel(for parent: NSWindow) -> NSWindow.Level {
+    if parent is OverlayIntercomPanel,
+      parent.level.rawValue >= OverlayIntercomPanel.passiveLevel.rawValue
+    {
+      return NSWindow.Level(
+        rawValue: max(parent.level.rawValue, OverlayIntercomPanel.hintLevel.rawValue))
+    }
+    return parent.level
+  }
+
   /// The child takes its parent's level and follows the parent's presence
   /// policy. A hint left at the default normal level sits under a foreground
   /// application while the pinned bar floats above it, so the pointer and the
   /// clicks over a list hanging below the bar reach that application instead.
   func synchronizeLevel(with parent: NSWindow) {
-    guard let panel, panel.parent === parent, panel.level != parent.level else { return }
-    panel.level = parent.level
+    let target = Self.windowLevel(for: parent)
+    guard let panel, panel.parent === parent, panel.level != target else { return }
+    panel.level = target
   }
 
   func show(
@@ -478,7 +492,8 @@ final class OverlayHintPanel {
   /// the anchor hugs the window's leading edge (a fiszka's name), and the
   /// card sits beside the window.
   static func frame(
-    size: CGSize, leading anchor: NSRect, clearance: CGFloat = 0, parentFrame: NSRect? = nil, within visible: NSRect
+    size: CGSize, leading anchor: NSRect, clearance: CGFloat = 0, parentFrame: NSRect? = nil,
+    within visible: NSRect
   ) -> NSRect {
     // A window that can hold the card keeps it: beside the row, or under it
     // when the row spans the window (Maciej, 2026-11-06: hover cards are
@@ -489,7 +504,10 @@ final class OverlayHintPanel {
       if !inside.isNull, inside.width >= size.width + 2 * screenInset,
         inside.height >= size.height + 2 * screenInset
       {
-        return frame(size: size, leading: anchor, clearance: clearance, within: inside)
+        let inWindow = frame(size: size, leading: anchor, clearance: clearance, within: inside)
+        if !inWindow.intersects(anchor) {
+          return inWindow
+        }
       }
     }
     let parent = parentFrame.flatMap { parent in

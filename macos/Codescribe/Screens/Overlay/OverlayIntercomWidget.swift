@@ -1503,10 +1503,12 @@ class OverlayIntercomPanel: NSPanel {
   private var allowsKeyForSelection = false
 
   /// Intercom cards stay above the ordinary main overlay at `.floating`;
-  /// explicitly opened conversations stay above their compact chrome.
+  /// explicitly opened conversations stay above their compact chrome, and a
+  /// hover preview popover from any fiszka stays above open conversations.
   /// Regular app windows retain the separate yield policy below.
   static let passiveLevel = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
   static let detachedLevel = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 2)
+  static let hintLevel = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 3)
 
   var acceptsConversationFocus = false {
     didSet {
@@ -1550,6 +1552,13 @@ class OverlayIntercomPanel: NSPanel {
     } else {
       yieldedWindow = nil
       if level != floatingLevel { level = floatingLevel }
+    }
+    OverlayHintPanel.shared.synchronizeLevel(with: self)
+    if let window, window === NSApp.modalWindow,
+      let hint = OverlayHintPanel.shared.presentedPanel, hint.parent === self,
+      hint.isVisible && window.isVisible
+    {
+      hint.order(.below, relativeTo: window.windowNumber)
     }
   }
 
@@ -1698,70 +1707,63 @@ class OverlayIntercomPanel: NSPanel {
   }
 }
 
-/// The Intercom menu keeps `Image(systemName: symbolName)` inside `Menu`'s
-/// label for `NSPopUpButton` sizing, while the visible 2×2 dot matrix renders
-/// in an overlay above `Menu` so AppKit does not strip its rotation or per-dot
-/// ring pulse.
-struct OverlayIntercomDotsGlyph: View {
-  static let symbolName = "circle.grid.2x2.fill"
-  /// Clockwise ring order around the 2×2 grid: top-left (0), top-right (1),
-  /// bottom-right (3), bottom-left (2).
-  static let ringOrder = [0, 1, 3, 2]
-  static let stepInterval: TimeInterval = 0.18
+/// The Intercom menu wears the same `x9` mark as the menu bar (`MenuBarIcon`),
+/// rendered in an overlay above the invisible `Menu` hit target so AppKit does
+/// not strip its hover lift or live audio pulse on the `9` bubble's head.
+struct OverlayIntercomMenuMark: View {
+  static let assetName = "MenuBarIcon"
+  /// Normalized rect of `<circle cx="50" cy="42" r="30"/>` inside the `18×18`
+  /// `x9bus-menubar-template.svg` viewBox (`cx = 13.0952`, `cy = 7.52852`,
+  /// `r = 4.2048` in top-down coordinates).
+  static func nineHeadRect(in size: CGSize) -> CGRect {
+    CGRect(
+      x: size.width * (8.8904 / 18.0),
+      y: size.height * (3.32372 / 18.0),
+      width: size.width * (8.4096 / 18.0),
+      height: size.height * (8.4096 / 18.0))
+  }
 
   let scale: CGFloat
   var hovered = false
   var active = false
+  var palette: OverlayAppearancePalette = .dark
   var reduceMotion = false
 
-  static func activeDotIndex(at time: TimeInterval) -> Int {
-    let step = Int(floor(time / stepInterval)).quotientAndRemainder(dividingBy: ringOrder.count)
-      .remainder
-    let normalized = (step + ringOrder.count) % ringOrder.count
-    return ringOrder[normalized]
-  }
-
   var body: some View {
-    TimelineView(.animation(minimumInterval: Self.stepInterval, paused: !active || reduceMotion)) {
-      context in
-      let activeDot =
-        active && !reduceMotion
-        ? Self.activeDotIndex(at: context.date.timeIntervalSinceReferenceDate) : nil
-      let dotSize = round(3.8 * scale)
-      let spacing = round(2.2 * scale)
-      VStack(spacing: spacing) {
-        HStack(spacing: spacing) {
-          dot(index: 0, activeDot: activeDot, size: dotSize)
-          dot(index: 1, activeDot: activeDot, size: dotSize)
-        }
-        HStack(spacing: spacing) {
-          dot(index: 2, activeDot: activeDot, size: dotSize)
-          dot(index: 3, activeDot: activeDot, size: dotSize)
+    let side = round(15 * scale)
+    TimelineView(
+      .animation(
+        minimumInterval: OverlayAgentStatusDot.speakingBeat,
+        paused: !active || reduceMotion)
+    ) { context in
+      let pulseOpacity =
+        active
+        ? OverlayAgentStatusDot.speakingOpacity(
+          at: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)
+        : 0
+      ZStack(alignment: .topLeading) {
+        Image(Self.assetName)
+          .renderingMode(.template)
+          .resizable()
+          .interpolation(.high)
+          .frame(width: side, height: side)
+          .foregroundStyle(hovered || active ? palette.primaryText.color : palette.bodyText.color)
+        if active {
+          let bowl = Self.nineHeadRect(in: CGSize(width: side, height: side))
+          Circle()
+            .fill(palette.agentAccent.color.opacity(pulseOpacity))
+            .frame(width: bowl.width, height: bowl.height)
+            .offset(x: bowl.minX, y: bowl.minY)
         }
       }
-      .rotationEffect(.degrees(hovered && !reduceMotion ? 90 : 0))
+      .frame(width: side, height: side)
       .scaleEffect(hovered && !reduceMotion ? 1.08 : 1.0)
       .animation(
-        reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72),
+        reduceMotion ? nil : .easeOut(duration: CSMotion.Tempo.hover),
         value: hovered
       )
     }
     .accessibilityHidden(true)
-  }
-
-  private func dot(index: Int, activeDot: Int?, size: CGFloat) -> some View {
-    let isLit = activeDot == index
-    let isTrailing =
-      activeDot.map { current in
-        guard let pos = Self.ringOrder.firstIndex(of: current) else { return false }
-        let prev = Self.ringOrder[(pos + Self.ringOrder.count - 1) % Self.ringOrder.count]
-        return prev == index
-      } ?? false
-    return Circle()
-      .frame(width: size, height: size)
-      .scaleEffect(isLit ? 1.32 : (isTrailing ? 1.12 : (active && !reduceMotion ? 0.86 : 1.0)))
-      .opacity(isLit ? 1.0 : (isTrailing ? 0.78 : (active && !reduceMotion ? 0.42 : 1.0)))
-      .animation(reduceMotion ? nil : .easeInOut(duration: Self.stepInterval), value: activeDot)
   }
 }
 
@@ -1793,8 +1795,9 @@ private struct OverlayIntercomHeader: View {
       Menu {
         intercomMenuActions(broadcast: broadcast, inbox: inbox)
       } label: {
-        Image(systemName: OverlayIntercomDotsGlyph.symbolName)
-          .csFont(round(10 * scale), .semibold)
+        Image(OverlayIntercomMenuMark.assetName)
+          .resizable()
+          .frame(width: round(15 * scale), height: round(15 * scale))
           .frame(width: metrics.groupWidth, height: metrics.controlHeight)
           .contentShape(Rectangle())
       }
@@ -1804,13 +1807,13 @@ private struct OverlayIntercomHeader: View {
       .opacity(0.01)
       .frame(width: metrics.groupWidth, height: metrics.controlHeight)
       .overlay {
-        OverlayIntercomDotsGlyph(
+        OverlayIntercomMenuMark(
           scale: scale,
           hovered: isMenuHovered,
           active: intercomAudioActive,
+          palette: palette,
           reduceMotion: reduceMotion
         )
-        .foregroundStyle(isMenuHovered ? palette.primaryText.color : palette.bodyText.color)
         .allowsHitTesting(false)
       }
       .overlay(alignment: .topTrailing) {
@@ -2354,12 +2357,17 @@ private struct OverlayIntercomCard: View {
                 if canOpenConversation { controller.expand(identity) }
               }
               .modifier(
-                OverlayRosterMessageHint(
+                OverlayIntercomPreviewHint(
                   conversation: conversation, palette: palette, textScale: scale,
-                  isOpen: expanded || controller.desktop.openInstance(for: identity) != nil,
+                  showsHint:
+                    !(expanded || controller.desktop.openInstance(for: identity) != nil
+                    || preview?.showsComposer == true),
+                  hintDelay: 0.35,
                   onOpen: { if canOpenConversation { controller.expand(identity) } },
                   dot: identity.digit == "0"
-                    ? .broadcast : (channelRow.map { roster.presenceDotKind(for: $0) } ?? .idle))
+                    ? .broadcast
+                    : (identity.isHumanInbox
+                      ? nil : (channelRow.map { roster.presenceDotKind(for: $0) } ?? .idle)))
               )
               .contextMenu {
                 if let message = conversation?.messages.last {
@@ -2397,13 +2405,17 @@ private struct OverlayIntercomCard: View {
                 if canOpenConversation { controller.expand(identity) }
               }
               .modifier(
-                OverlayRosterMessageHint(
+                OverlayIntercomPreviewHint(
                   conversation: conversation, palette: palette, textScale: scale,
-                  isOpen: expanded || controller.desktop.openInstance(for: identity) != nil
-                    || preview?.showsComposer == true,
+                  showsHint:
+                    !(expanded || controller.desktop.openInstance(for: identity) != nil
+                    || preview?.showsComposer == true),
+                  hintDelay: 0.35,
                   onOpen: { if canOpenConversation { controller.expand(identity) } },
                   dot: identity.digit == "0"
-                    ? .broadcast : (channelRow.map { roster.presenceDotKind(for: $0) } ?? .idle))
+                    ? .broadcast
+                    : (identity.isHumanInbox
+                      ? nil : (channelRow.map { roster.presenceDotKind(for: $0) } ?? .idle)))
               )
             }
           }
@@ -2497,7 +2509,6 @@ private struct OverlayIntercomCard: View {
       controller.contentMetrics.compactPreviewLayout(
         width: controller.groupWidth, cardHeight: controller.groupCardHeight)?.showsComposer
       == true
-    let hasMessage = conversation?.messages.isEmpty == false
     // A header-only card has no context strip below it, so the metadata joins
     // the name line instead of vanishing with the card height (Maciej,
     // 2026-10-28: "meta … na niskim … powinien wchodzić w skład linii").
@@ -2513,23 +2524,17 @@ private struct OverlayIntercomCard: View {
     }()
     let detached = controller.desktop.openInstance(for: identity) != nil
     let targetConversation = state.conversations.first(where: { identity.matches($0) })
-    let nameHint = OverlayHeaderControlChrome(
-      title: identity.displayDigit + " · " + name, accent: nil, palette: palette,
-      hintLeading: true,
+    let statusDot: OverlayAgentDotKind? =
+      identity.digit == "0"
+      ? .broadcast
+      : (identity.isHumanInbox
+        ? nil : (channelRow.map { roster.presenceDotKind(for: $0) } ?? .idle))
+    let nameHint = OverlayIntercomPreviewHint(
+      conversation: targetConversation, palette: palette, textScale: scale,
       showsHint: OverlayIntercomWidgetLayout.showsRosterMessageHint(
         expanded: expanded, detached: detached, hasInlinePreview: hasInlinePreview),
-      hintContent: hasMessage && targetConversation != nil
-        ? AnyView(
-          OverlayRosterMessagePreview(
-            session: OverlayRosterPreviewSession(conversation: targetConversation),
-            palette: palette,
-            onOpen: { if canOpenConversation { controller.expand(identity) } }
-          )
-          .environment(\.csTextScale, scale)
-          .environment(\.colorScheme, colorScheme)) : nil,
-      hintSize: hasMessage ? CGSize(width: 280 * scale, height: 180 * scale) : nil,
-      hintFitsContentHeight: true,
-      hintInteractive: true)
+      onOpen: { if canOpenConversation { controller.expand(identity) } },
+      dot: statusDot)
     // The grip stays separate from the open button at every content tier.
     // Its full-height native hit area never overlaps audio or the agent name.
     let detachGrip = OverlayIntercomDetachGrip(palette: palette, highlighted: hovering)
@@ -3548,6 +3553,16 @@ private struct OverlayIntercomInstanceCard: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .contentShape(Rectangle())
     .background(OverlayResizeAnchor())
+    let statusDot: OverlayAgentDotKind? =
+      instance.digit == "0"
+      ? .broadcast
+      : (instance.isHumanInbox
+        ? nil : (channelRow.map { roster.presenceDotKind(for: $0) } ?? .idle))
+    let miniPreviewHint = OverlayIntercomPreviewHint(
+      conversation: conversation, palette: palette, textScale: scale,
+      showsHint: mini,
+      onOpen: { controller.setInstanceMinimized(instanceID, false) },
+      dot: statusDot)
     return HStack(spacing: 3) {
       if !mini && !instance.isHumanInbox {
         Text(verbatim: instance.displayDigit).csMono(10).foregroundStyle(palette.mutedText.color)
@@ -3567,7 +3582,7 @@ private struct OverlayIntercomInstanceCard: View {
           palette: palette)
       } else if layout.tier == .icon {
         Image(systemName: "bubble.left").csFont(11)
-          .overlayFastHint(instance.name, palette: palette)
+          .modifier(miniPreviewHint)
       }
       // Mini keeps its restore button for keyboard and accessibility. Its
       // pointer events reach the existing header drag surface, which restores
@@ -3586,6 +3601,7 @@ private struct OverlayIntercomInstanceCard: View {
           )
           .accessibilityLabel(String(localized: "Restore fiszka") + ": " + instance.name)
           .allowsHitTesting(false)
+          .modifier(miniPreviewHint)
         } else {
           Button {
             controller.setInstanceMinimized(instanceID, true)
@@ -3889,5 +3905,55 @@ func intercomIdentities(state: OverlayState, chips: [OverlayChannelMapChip])
     OverlayIntercomCardIdentity(
       digit: $0.digit, conversation: byChannel[$0.digit],
       name: $0.name)
+  }
+}
+
+/// Fiszka hover action: hovering a compact or mini Intercom fiszka presents
+/// only the message preview popover (`OverlayRosterMessagePreview`) — including
+/// its empty state when no messages have arrived yet — and never a name-only
+/// tooltip chip over the fiszka.
+private struct OverlayIntercomPreviewHint: ViewModifier {
+  let conversation: OverlayConversation?
+  let palette: OverlayAppearancePalette
+  let textScale: CGFloat
+  var showsHint = true
+  var hintDelay: TimeInterval = 0
+  var onOpen: (() -> Void)? = nil
+  var dot: OverlayAgentDotKind? = nil
+  @StateObject private var session = OverlayRosterPreviewSession()
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    let preview: AnyView? = conversation.map { _ in
+      AnyView(
+        OverlayRosterMessagePreview(session: session, palette: palette, dot: dot, onOpen: onOpen)
+          .environment(\.csTextScale, textScale)
+          .environment(\.colorScheme, palette.appearance == .dark ? .dark : .light))
+    }
+    let resolvedTitle =
+      conversation.flatMap { OverlayRosterMessageHint.fullText(in: $0) ?? $0.displayTitle } ?? ""
+    content.modifier(
+      OverlayHeaderControlChrome(
+        title: resolvedTitle,
+        accent: nil, palette: palette, hintLeading: true,
+        showsHint: showsHint && preview != nil,
+        hintContent: preview,
+        hintSize: preview == nil ? nil : CGSize(width: 280 * textScale, height: 180 * textScale),
+        hintFitsContentHeight: preview != nil,
+        hintContentRevision: session.contentRevision,
+        hintDelay: hintDelay,
+        hintInteractive: preview != nil,
+        onHintOpen: { [session = session, ownerID = conversation?.id] in
+          session.openLatest(ownerID: ownerID)
+        },
+        onHintClose: { [session = session] in
+          session.close()
+        })
+    )
+    .onAppear { session.update(conversation) }
+    .onChange(of: conversation) { _, current in
+      session.update(current)
+    }
+    .id(conversation?.id)
   }
 }
