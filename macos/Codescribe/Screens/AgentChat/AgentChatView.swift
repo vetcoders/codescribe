@@ -111,7 +111,7 @@ enum AgentWindowMetrics {
 /// replacement top accessory is the detail header's only owner.
 enum AgentWindowChrome {
   static func title() -> String {
-    String(localized: "x9bus Agent")
+    AppBranding.buddyName
   }
 
   /// The one Agent window, built the same way for the app and its tests.
@@ -284,11 +284,11 @@ private struct AgentIntegratedChrome: ViewModifier {
   }
 
   private var wordmark: some View {
-    Wordmark(size: 16)
+    Wordmark(word: AppBranding.buddyName, size: 16)
       .fixedSize(horizontal: true, vertical: false)
   }
 
-  /// Title and "Agent · model" beside the wordmark; absent without a thread.
+  /// Title and "Buddy · model" beside the wordmark; absent without a thread.
   @ViewBuilder
   private var identity: some View {
     if store.currentThread != nil {
@@ -299,11 +299,6 @@ private struct AgentIntegratedChrome: ViewModifier {
 
   private func trailingCluster(_ density: AgentHeaderDensity) -> some View {
     HStack(spacing: 12) {
-      if density.showsCaption {
-        DeveloperPowerMark()
-          .fixedSize()
-      }
-      AgentWidthModeButton()
       AgentContextToggle(presenter: contextCard, compact: density.compactsContext)
       pinToggle
       threadMenu

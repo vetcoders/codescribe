@@ -2828,7 +2828,7 @@
       }
     },
     "Agent" : {
-      "comment" : "Conversation header subtitle without a model\nPrompt file: Agent and Max base prompt\nSettings section",
+      "comment" : "Prompt file: Agent and Max base prompt\nSettings section",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -3125,17 +3125,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent niedostępny"
-          }
-        }
-      }
-    },
-    "Agent · %@" : {
-      "comment" : "Conversation header subtitle; the placeholder is the conversation's model",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agent · %@"
           }
         }
       }
@@ -4222,6 +4211,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uszkodzony"
+          }
+        }
+      }
+    },
+    "Buddy" : {
+      "comment" : "Conversation header subtitle without a model",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buddy"
+          }
+        }
+      }
+    },
+    "Buddy · %@" : {
+      "comment" : "Conversation header subtitle; the placeholder is the conversation's model",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buddy · %@"
           }
         }
       }
@@ -28246,17 +28257,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "x9bus — %@"
-          }
-        }
-      }
-    },
-    "x9bus Agent" : {
-      "comment" : "Agent window title",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agent x9bus"
           }
         }
       }

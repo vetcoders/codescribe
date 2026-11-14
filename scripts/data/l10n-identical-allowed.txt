@@ -82,5 +82,6 @@ Auto
 # Founder-named appearance theme; retain the name Nightly in Polish.
 Nightly
 
-# Agent window header line: the product word "Agent" plus a model identifier, in Polish the same.
-Agent · %@
+# Built-in chat window header line: the proper name "Buddy" plus an optional model identifier, in Polish the same.
+Buddy
+Buddy · %@

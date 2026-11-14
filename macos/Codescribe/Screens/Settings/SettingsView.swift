@@ -134,9 +134,6 @@ struct SettingsView: View {
     HStack(spacing: 16) {
       Wordmark(size: 16)
         .fixedSize(horizontal: true, vertical: false)
-      Text(verbatim: "v\(model.appVersion)")
-        .font(CSFont.mono(10, .medium))
-        .foregroundStyle(CSColor.secondaryInk)
       Spacer(minLength: 0)
     }
     .padding(.horizontal, 12)

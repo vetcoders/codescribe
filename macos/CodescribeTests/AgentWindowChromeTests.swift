@@ -755,28 +755,31 @@ final class AgentWindowChromeTests: XCTestCase {
     XCTAssertFalse(agent.contains("placement: .principal"))
     XCTAssertFalse(agent.contains("developerPowerCorner"))
     XCTAssertFalse(agent.contains("safeAreaInset(edge: .top"), "no header row under the bar")
+    XCTAssertTrue(agent.contains("Wordmark(word: AppBranding.buddyName, size: 16)"))
     XCTAssertEqual(agent.components(separatedBy: "AgentConversationHeader(store: store)").count, 2)
     let cluster = try XCTUnwrap(
       agent.range(of: "private func trailingCluster").map { String(agent[$0.lowerBound...]) })
-    XCTAssertTrue(cluster.contains("DeveloperPowerMark()"))
-    XCTAssertTrue(cluster.contains("AgentWidthModeButton()"))
+    XCTAssertFalse(cluster.contains("DeveloperPowerMark()"))
+    XCTAssertFalse(cluster.contains("AgentWidthModeButton()"))
     XCTAssertTrue(cluster.contains("AgentContextToggle(presenter: contextCard,"))
+    let settings = try source("Screens/Settings/SettingsView.swift")
+    XCTAssertFalse(settings.contains("model.appVersion"))
     let header = try source("Screens/AgentChat/AgentContextPanel.swift")
     let row = try XCTUnwrap(
       header.range(of: "struct AgentConversationHeader").map { String(header[$0.lowerBound...]) })
     XCTAssertTrue(row.contains("AgentLiveStatusPill(activity: store.selectedHeaderActivity)"))
     XCTAssertEqual(AgentConversationHeader.maxWidth, 360)
-    XCTAssertEqual(AgentConversationHeader.identityLine(model: " grok-4.5 "), "Agent · grok-4.5")
-    XCTAssertEqual(AgentConversationHeader.identityLine(model: nil), "Agent")
-    XCTAssertEqual(AgentConversationHeader.identityLine(model: "  "), "Agent")
+    XCTAssertEqual(AgentConversationHeader.identityLine(model: " grok-4.5 "), "Buddy · grok-4.5")
+    XCTAssertEqual(AgentConversationHeader.identityLine(model: nil), "Buddy")
+    XCTAssertEqual(AgentConversationHeader.identityLine(model: "  "), "Buddy")
   }
 
   /// A narrow header sheds whole elements in a fixed order. The title is never
   /// squeezed below its legible minimum: it stays whole or leaves whole.
   func testHeaderShedsElementsInsteadOfClippingTheTitle() {
-    // Stand-in widths: wordmark 70, caption 100, Context 90 or 24 as an
-    // icon, other actions 80. Row ideals with 12 pt gaps and a 12 pt spacer:
-    // full 532, without the caption 420, compact Context 354, no identity 222.
+    // Stand-in widths: wordmark 70, Context 90 or 24 as an icon, other
+    // actions 80. Row ideals with 12 pt gaps and a 12 pt spacer:
+    // full 420, compact Context 354, no identity 222.
     func settle(width: CGFloat, hasIdentity: Bool = true) -> AgentHeaderLayoutRecorder {
       let recorder = AgentHeaderLayoutRecorder()
       let bar = AgentHeaderBar(
@@ -790,7 +793,6 @@ final class AgentWindowChromeTests: XCTestCase {
             })
       ) { density in
         HStack(spacing: 12) {
-          if density.showsCaption { Color.clear.frame(width: 100, height: 10) }
           Color.clear.frame(width: density.compactsContext ? 24 : 90, height: 10)
           Color.clear.frame(width: 80, height: 10)
         }
@@ -811,8 +813,7 @@ final class AgentWindowChromeTests: XCTestCase {
       RunLoop.main.run(until: Date().addingTimeInterval(0.05))
       return recorder
     }
-    XCTAssertEqual(settle(width: 600).density, .full)
-    XCTAssertEqual(settle(width: 480).density, .withoutCaption)
+    XCTAssertEqual(settle(width: 480).density, .full)
     XCTAssertEqual(settle(width: 380).density, .compactContext)
     XCTAssertEqual(settle(width: 300).density, .withoutIdentity)
     for width in stride(from: CGFloat(230), through: 700, by: 10) {
@@ -825,7 +826,7 @@ final class AgentWindowChromeTests: XCTestCase {
       }
     }
     let untitled = settle(width: 300, hasIdentity: false)
-    XCTAssertEqual(untitled.density, .withoutCaption, "no blank slot is kept for a title")
+    XCTAssertEqual(untitled.density, .full, "no blank slot is kept for a title")
     XCTAssertNil(untitled.identityWidth)
   }
 

@@ -543,6 +543,7 @@ struct CSStatusBadge: View {
 /// answers the pointer; a surface that needs a control there hands in its own
 /// dot, the way the overlay hands in its close button.
 struct Wordmark<Dot: View>: View {
+  var word: String = AppBranding.productName
   var size: CGFloat = 15
   var spacing: CGFloat = 9
   /// False draws the dot alone, where a surface puts its own content in the
@@ -553,7 +554,7 @@ struct Wordmark<Dot: View>: View {
     HStack(spacing: spacing) {
       dot()
       if showsWord {
-        Text(verbatim: AppBranding.productName)
+        Text(verbatim: word)
           .font(CSFont.ui(size, .bold))
           .tracking(-0.3)
           .foregroundStyle(CSColor.textHigh)
@@ -570,7 +571,7 @@ struct Wordmark<Dot: View>: View {
 /// Branding: no brand mark in every window). A surface with a control in the
 /// dot's place, such as the overlay's close dot, hands in its own view.
 extension Wordmark where Dot == EmptyView {
-  init(size: CGFloat = 15) {
-    self.init(size: size) { EmptyView() }
+  init(word: String = AppBranding.productName, size: CGFloat = 15) {
+    self.init(word: word, size: size) { EmptyView() }
   }
 }

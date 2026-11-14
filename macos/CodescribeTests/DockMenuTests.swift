@@ -33,7 +33,8 @@ final class DockMenuTests: XCTestCase {
 
   func testTheAppCarriesTheSingleX9busBrand() {
     XCTAssertEqual(AppBranding.productName, "x9bus")
-    XCTAssertEqual(AgentWindowChrome.title(), String(localized: "x9bus Agent"))
+    XCTAssertEqual(AppBranding.buddyName, "x9buddy")
+    XCTAssertEqual(AgentWindowChrome.title(), "x9buddy")
     XCTAssertEqual(DockMenuEntry.settings.title, String(localized: "x9bus Settings…"))
   }
 

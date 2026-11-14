@@ -98,16 +98,16 @@ struct AgentConversationHeader: View {
     store.currentThread.map { ThreadRowTitle.labelTitle(for: $0) } ?? "—"
   }
 
-  /// "Agent · grok-4.5" when the thread carries a model, "Agent" otherwise.
+  /// "Buddy · grok-4.5" when the thread carries a model, "Buddy" otherwise.
   /// The store supplies the active turn's accepted model, then its historical
   /// value after that execution ends; this line owns no model selection.
   static func identityLine(model: String?) -> String {
     if let model = model?.trimmingCharacters(in: .whitespacesAndNewlines), !model.isEmpty {
       return String(
-        localized: "Agent · \(model)",
+        localized: "Buddy · \(model)",
         comment: "Conversation header subtitle; the placeholder is the conversation's model")
     }
-    return String(localized: "Agent", comment: "Conversation header subtitle without a model")
+    return String(localized: "Buddy", comment: "Conversation header subtitle without a model")
   }
 }
 
@@ -133,41 +133,6 @@ struct AgentLiveStatusPill: View {
     case .failed:
       StaticStatusPill(text: activity.statusLabel ?? "", color: CSColor.dangerLight)
     }
-  }
-}
-
-/// One-click conversation width, beside Context: the founders use the width
-/// often enough that the submenu under "More actions" was too far away
-/// (2026-10-21). Cycles Standard → Wide → Full width over the same persisted
-/// preference the menu writes; the menu stays as the place that names them.
-struct AgentWidthModeButton: View {
-  @AppStorage(ChatLayoutPolicy.defaultsKey) private var widthModeRaw = ChatLayoutPolicy.defaultMode
-    .rawValue
-
-  private var mode: ChatWidthMode { ChatWidthMode.resolve(widthModeRaw) }
-
-  var body: some View {
-    Button {
-      widthModeRaw = mode.next.rawValue
-    } label: {
-      CSIconView(icon: .conversationWidth, size: 12, weight: .medium)
-        .foregroundStyle(CSColor.secondaryInk)
-        .frame(width: 26, height: 22)
-        .overlay(
-          Capsule(style: .continuous)
-            .strokeBorder(Color.primary.opacity(CSAlpha.line), lineWidth: 1)
-        )
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.borderless)
-    .csFocusRing(cornerRadius: CSRadius.window)
-    .fixedSize()
-    .help(mode.label)
-    .accessibilityLabel(
-      String(localized: "Conversation width", comment: "Submenu of the Agent header menu")
-    )
-    .accessibilityValue(mode.label)
-    .accessibilityIdentifier("agent-width-mode")
   }
 }
 

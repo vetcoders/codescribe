@@ -126,7 +126,7 @@ final class ChatLayoutPolicyTests: XCTestCase {
     pumpUntil(ceiling: 1.0) {
       find(host.view) != nil && window.title == AgentWindowChrome.title()
     }
-    XCTAssertEqual(window.title, "x9bus Agent")
+    XCTAssertEqual(window.title, "x9buddy")
     let split = try XCTUnwrap(find(host.view), "Native split must be reachable after attachment")
     let item = try XCTUnwrap(split.splitViewItems.first(where: { $0.behavior == .sidebar }))
     XCTAssertEqual(item.minimumThickness, 196)
@@ -248,8 +248,8 @@ final class ChatLayoutPolicyTests: XCTestCase {
     XCTAssertEqual(att.type, "image/png")
   }
 
-  /// The header's quick width button cycles the three modes over the menu's
-  /// preference and comes back around.
+  /// Conversation width modes cycle cleanly and live in the header's More
+  /// actions menu without cluttering the trailing header bar.
   func testWidthModeQuickToggleCyclesAllModes() {
     XCTAssertEqual(ChatWidthMode.comfortable.next, .wide)
     XCTAssertEqual(ChatWidthMode.wide.next, .full)
@@ -259,16 +259,14 @@ final class ChatLayoutPolicyTests: XCTestCase {
         .deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Codescribe/Screens/AgentChat/AgentChatView.swift"),
       encoding: .utf8)
+    XCTAssertFalse(
+      header?.contains("AgentWidthModeButton()") == true,
+      "the quick width button was dropped from the window bar's trailing cluster")
     XCTAssertTrue(
-      header?.contains("AgentWidthModeButton()\n      AgentContextToggle(") == true,
-      "the width button sits beside Context in the window bar's trailing cluster")
-    let panel = try? String(
-      contentsOf: URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("Codescribe/Screens/AgentChat/AgentContextPanel.swift"),
-      encoding: .utf8)
+      header?.contains("private var widthModeMenu: some View") == true,
+      "the More actions submenu remains the owner of conversation width selection")
     XCTAssertTrue(
-      panel?.contains("@AppStorage(ChatLayoutPolicy.defaultsKey)") == true,
-      "the button writes the same preference the menu does")
+      header?.contains("@AppStorage(ChatLayoutPolicy.defaultsKey)") == true,
+      "the view binds directly to the shared width preference")
   }
 }

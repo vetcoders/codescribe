@@ -4,10 +4,8 @@ import SwiftUI
 /// important element first, so a narrow window never squeezes the title into
 /// slivers of its first letters (Founder, 2026-11-11).
 enum AgentHeaderDensity: Int, CaseIterable, Equatable {
-  /// Title and model, the developer mode caption and the labelled Context.
+  /// Title and model, plus the labelled Context button.
   case full
-  /// The developer mode caption is decoration and goes first.
-  case withoutCaption
   /// Context keeps its action and accessibility name as an icon.
   case compactContext
   /// Last resort: the actions stay, the title leaves whole.
@@ -16,7 +14,6 @@ enum AgentHeaderDensity: Int, CaseIterable, Equatable {
   /// Below this width a one-line title reads as fragments, not as a title.
   static let identityMinWidth: CGFloat = 120
 
-  var showsCaption: Bool { self == .full }
   var compactsContext: Bool { rawValue >= Self.compactContext.rawValue }
   var showsIdentity: Bool { self != .withoutIdentity }
 }
@@ -43,7 +40,6 @@ struct AgentHeaderBar<Wordmark: View, Identity: View, Trailing: View>: View {
     // its legible minimum as that ideal, then grows into the space it gets.
     ViewThatFits(in: .horizontal) {
       row(.full)
-      row(.withoutCaption)
       row(.compactContext)
       row(.withoutIdentity)
     }
