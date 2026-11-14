@@ -1,7 +1,8 @@
-<!-- Integration fragment for the future docs/INTERFACE.md. This proposal does
-not replace the active glass ADR until it is admitted with the documentation
-migration. Verification, migration targets and resolved decisions are in the
-separate Polish review. -->
+> **Proposal — not binding.** This is an integration fragment for the future
+> `docs/INTERFACE.md`. The [active glass ADR](ADR/2026-11-08-WINDOW_GLASS_OWNERSHIP.md)
+> remains authoritative until the documentation migration is admitted.
+> [Review and migration notes](GLASS_REVIEW_AND_MIGRATION.md) preserve the rule map,
+> open acceptance items and migration targets.
 
 ## Glass, chrome, and surfaces
 
@@ -80,7 +81,13 @@ native controls as well as their input reachability. An exclusion needed for
 clicks does not justify a visual hole. Sidebar expansion, minimum and normal
 window widths, window movement and display changes, and supported fullscreen
 entry, toolbar reveal, and exit must preserve the composition and safe areas.
-Native controls, search, titles, and actions must remain visible and reachable.
+Native controls, search, and actions must remain visible and reachable. As the
+window narrows, the header sheds whole secondary elements in a fixed order
+instead of clipping or truncating them: the caption leaves first, then an
+action may compact to its icon while staying operable, and the view title
+leaves last. An element is shown whole or not at all. Shedding never removes
+an action or a native control, and the full composition returns when the width
+does.
 
 Reading canvases must not extend into chrome sampling regions. Preserve their
 bottom coverage and the readable area below native chrome when establishing
@@ -159,7 +166,26 @@ Test preferences set before opening a surface and changed while it is open;
 restoring a preference must leave no stale layers or duplicate animations.
 
 Use the design system's semantic foreground colours on the surfaces they
-actually meet. Require text contrast of at least 4.5:1. The reduced 3:1
+actually meet.
+
+Require text contrast of at least 4.5:1, measured against the rendered
+effective material in the scenes listed under change acceptance. When a scene
+fails, repair the foreground: its semantic colour, weight, size, placement, or
+the system's own vibrancy treatment. Do not reach the ratio by increasing veil
+or tint opacity, adding backing, or flattening the glass; those remain
+forbidden seam and tone covers.
+
+If text over live glass still falls below the applicable threshold in a
+contrasting scene after the foreground has been repaired, record the scene,
+the measured ratio and the element as an open result and bring it to the
+Founder. In normal live-glass presentation, this documented residual result
+does not by itself trigger automatic STOP and does not close acceptance. It
+is neither an automatic pass nor a reason to remove the material. Under
+Increase Contrast and Reduce Transparency the opaque policy applies and the
+applicable thresholds must hold, subject only to the existing system-secondary
+product exception stated below; glass supplies no additional exception.
+
+The reduced 3:1
 threshold applies only to large-scale text: at least 18 pt, or at least 14 pt
 when bold. Bold text below 14 pt still requires 4.5:1; weight alone does not
 qualify for the lower threshold. These size and contrast criteria follow
@@ -206,7 +232,8 @@ Release commits the final geometry and lays out the real content once.
 Cancellation restores the original geometry, visibility, opacity, and input
 state. Consecutive gestures must leave no stale preview or duplicate header.
 Detached groups keep their separate header-only feedback; divider gestures
-keep their existing deferred-layout contract.
+keep their existing deferred-layout contract. Both mechanics are specified in
+[Overlay presentation — resize feedback and performance boundary](OVERLAY_PRESENTATION.md#resize-feedback-and-performance-boundary-2026-11-08).
 
 Preserve scoped observation, coalesced projections, covered-conversation
 rendering gates, and hidden/occluded animation gates. Covered glass controls
@@ -272,7 +299,12 @@ render; none alone proves current optical behaviour or smoothness.
 
 **Stop admission of the affected change** if it violates these rules, relies
 on a cover instead of a causal repair, or claims acceptance without the
-relevant evidence. An unexplained image requires investigation. It does not
+relevant evidence. The documented residual contrast scene in normal live-glass
+presentation, escalated under [Accessibility, foreground, and input](#accessibility-foreground-and-input),
+is an open acceptance result rather than automatic STOP on that fact alone.
+This does not permit masking, missing measurements, an accessibility-policy
+violation or an unsupported acceptance claim. All other STOP conditions remain.
+An unexplained image requires investigation. It does not
 establish a cause or automatically implicate the newest change. Assess
 unrelated parts of a mixed patch separately.
 

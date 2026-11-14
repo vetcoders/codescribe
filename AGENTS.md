@@ -49,8 +49,9 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
   and their measurement limits.
 - `docs/TYPOGRAPHY.md` — typefaces, type roles and tokens, the 10 pt floor,
   text scale per surface and long-text behaviour.
-- `docs/GLASS_AND_SURFACES.md` — reviewed glass, chrome and surface fragment
-  for the future `INTERFACE.md`; the active glass ADR remains until migration.
+- `docs/GLASS_AND_SURFACES.md` — non-binding proposal for the future
+  `INTERFACE.md`, not a replacement for the active glass ADR. Its rule map and
+  open acceptance record are in `docs/GLASS_REVIEW_AND_MIGRATION.md`.
 - `docs/DICTATION_COLOR.md` — terracotta is the colour of dictation only; the
   list of allowed places and the `make verify-dictation-color` gate. A new use
   needs a founder's consent.
