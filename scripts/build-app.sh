@@ -360,8 +360,6 @@ STT_SIDECAR_BIN="$TARGET_DIR/codescribe-stt-sidecar"
 #   - exclude UniFFI-generated Bridge (normalized, installed only on byte changes)
 #   - if remaining porcelain is non-empty → append -dirty
 STAMP_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' "$REPO_ROOT/Cargo.toml" | head -1)"
-APP_MARKETING_VERSION="${CODESCRIBE_APP_MARKETING_VERSION:-$STAMP_VERSION}"
-APP_BUILD_VERSION="${CODESCRIBE_APP_BUILD_VERSION:-$APP_MARKETING_VERSION}"
 if git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   STAMP_COMMIT="$(git -C "$REPO_ROOT" rev-parse --short=9 HEAD)"
   # Tracked-only; drop Bridge paths (UniFFI generation mid-build). Untracked junk
@@ -503,8 +501,8 @@ run_app_xcodebuild() {
     ONLY_ACTIVE_ARCH=YES \
     LIBRARY_SEARCH_PATHS="\"$TARGET_DIR\"" \
     CODE_SIGNING_ALLOWED="${CODE_SIGNING_ALLOWED:-NO}" \
-    MARKETING_VERSION="$APP_MARKETING_VERSION" \
-    CURRENT_PROJECT_VERSION="$APP_BUILD_VERSION" \
+    MARKETING_VERSION="$STAMP_VERSION" \
+    CURRENT_PROJECT_VERSION="$STAMP_VERSION" \
     CS_BUILD_NUMBER="$STAMP_BUILD_NUM" \
     CS_BUILD_COMMIT="$STAMP_COMMIT" \
     CS_BUILT_AT="$STAMP_BUILT_AT" \
