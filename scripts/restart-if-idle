@@ -104,16 +104,19 @@ def read_json(path: Path) -> dict:
 def supported(root: Path, app: Path, running: set[int]) -> list[dict]:
     """Ready handshakes of running processes started from `app` or a retired bundle."""
     bundles = {str(app), *(str(bundle) for bundle in retired_bundles(app))}
+    bundles_lower = {bundle.lower() for bundle in bundles}
     result = []
     for pid in sorted(running):
         path = root / f"{pid}.ready.json"
         if not path.is_file():
             continue
         ready = read_json(path)
+        ready_bundle = ready.get("bundle")
         if (
             ready.get("schema") == "codescribe.restart-if-idle.ready.v1"
             and ready.get("pid") == pid
-            and ready.get("bundle") in bundles
+            and isinstance(ready_bundle, str)
+            and (ready_bundle in bundles or ready_bundle.lower() in bundles_lower)
             and isinstance(ready.get("nonce"), str)
         ):
             result.append(ready)
@@ -134,6 +137,7 @@ def loaded_state(pid: int, app: Path) -> bool | None:
     if result.returncode != 0:
         return None
     loaded = {}
+    loaded_lower = {}
     inode = None
     for line in result.stdout.splitlines():
         if line.startswith("f"):
@@ -142,7 +146,12 @@ def loaded_state(pid: int, app: Path) -> bool | None:
             inode = int(line[1:])
         elif line.startswith("n") and inode is not None:
             loaded[line[1:]] = inode
-    return all(path.is_file() and loaded.get(str(path)) == path.stat().st_ino for path in required)
+            loaded_lower[line[1:].lower()] = inode
+    return all(
+        path.is_file()
+        and (loaded.get(str(path)) or loaded_lower.get(str(path).lower())) == path.stat().st_ino
+        for path in required
+    )
 
 
 def wait_until(probe, deadline: float, reason: str = "timeout_without_forced_termination"):

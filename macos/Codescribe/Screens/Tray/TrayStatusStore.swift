@@ -4,16 +4,19 @@ import SwiftUI
 /// Renders the status dot onto the circular bowl of the `9` in `MenuBarIcon`
 /// (`<circle cx="50" cy="42" r="30"/>` inside the 18×18
 /// `x9bus-menubar-template.svg` viewBox) instead of covering the `9`'s tail at
-/// the bottom-right corner. The `x` and the curved tail of the `9` remain
-/// uncovered and tinted with the menu bar appearance while the `9`'s bowl
-/// carries the status color.
+/// the bottom-right corner. The dot is inset inside the `9`'s head (`6.9 / 18`)
+/// so a crisp monochrome contour ring of the `9` bowl remains visible around the
+/// colored status core, while the `x` and the curved tail of the `9` stay
+/// completely uncovered.
 enum TrayStatusDotIcon {
-  /// Normalized origin of the `9`'s circular bowl in the 18×18 non-flipped
-  /// (`flipped: false`, bottom-left origin) menu bar template.
-  static let dotOriginXFraction: CGFloat = 8.8904 / 18.0
-  static let dotOriginYFraction: CGFloat = 6.26668 / 18.0
-  /// Dot diameter as a fraction of the glyph's smaller dimension (`8.4096 / 18`).
-  static let dotFraction: CGFloat = 8.4096 / 18.0
+  /// Normalized origin of the `9`'s inset circular core in the 18×18 non-flipped
+  /// (`flipped: false`, bottom-left origin) menu bar template, centered at
+  /// `(13.0952, 10.47148)`.
+  static let dotOriginXFraction: CGFloat = (13.0952 - 3.45) / 18.0
+  static let dotOriginYFraction: CGFloat = (10.47148 - 3.45) / 18.0
+  /// Dot diameter as a fraction of the glyph's smaller dimension (`6.9 / 18`),
+  /// leaving an ~0.75 pt monochrome contour rim of the `8.4096 pt` `9` bowl.
+  static let dotFraction: CGFloat = 6.9 / 18.0
   /// Colored rim drawn inside the dot's edge, in points.
   static let rimWidth: CGFloat = 1.25
 

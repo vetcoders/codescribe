@@ -615,8 +615,8 @@ final class TrayViewModelTests: XCTestCase {
     let dotRect = TrayStatusDotIcon.dotRect(in: bounds)
     XCTAssertEqual(dotRect.midX, 13.0952, accuracy: 0.01)
     XCTAssertEqual(dotRect.midY, 10.4715, accuracy: 0.01)
-    XCTAssertEqual(dotRect.width, 8.4096, accuracy: 0.01)
-    XCTAssertEqual(dotRect.height, 8.4096, accuracy: 0.01)
+    XCTAssertEqual(dotRect.width, 6.9, accuracy: 0.01)
+    XCTAssertEqual(dotRect.height, 6.9, accuracy: 0.01)
 
     let base = try XCTUnwrap(NSImage(named: "MenuBarIcon")?.copy() as? NSImage)
     base.isTemplate = true

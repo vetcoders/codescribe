@@ -169,6 +169,23 @@ class RestartIfIdleTests(unittest.TestCase):
         self.assertEqual(opens[0][3], str(old_app))
         self.assertEqual(opens[1][-1], str(self.app))
 
+    def test_case_variant_bundle_path_is_supported_and_restarted(self):
+        case_variant = self.app.with_name(self.app.name.upper())
+        path = self.handshakes / "123.ready.json"
+        ready = json.loads(path.read_text())
+        ready["bundle"] = str(case_variant)
+        path.write_text(json.dumps(ready))
+        with patch.object(restart, "run", self.run_command):
+            current = restart.restart(self.app, self.handshakes, 0.01, False, newer_only=True)
+        self.assertEqual(current, {"status": "current", "pid": 123, "commit": "expected"})
+
+        self.calls.clear()
+        self.stale_pids = {123}
+        with patch.object(restart, "run", self.run_command):
+            result = restart.restart(self.app, self.handshakes, 0.01, False, newer_only=True)
+        self.assertEqual(result["status"], "restarted")
+        self.assertEqual((result["old_pid"], result["new_pid"]), (123, 456))
+
     def test_two_live_bundle_owners_refuse_migration_without_request(self):
         self.running.add(789)
         self.publish_ready(789, "legacy-generation")

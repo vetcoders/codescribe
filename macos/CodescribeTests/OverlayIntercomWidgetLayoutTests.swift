@@ -1392,7 +1392,8 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
     let bowl = OverlayIntercomMenuMark.nineHeadRect(in: CGSize(width: 18, height: 18))
     XCTAssertEqual(bowl.midX, 13.095, accuracy: 0.02, "9 head center X in 18x18 template")
     XCTAssertEqual(bowl.midY, 7.529, accuracy: 0.02, "9 head center Y in 18x18 template")
-    XCTAssertEqual(bowl.width, 8.410, accuracy: 0.02, "9 head diameter in 18x18 template")
+    XCTAssertEqual(bowl.width, 6.9, accuracy: 0.02, "9 head inset diameter in 18x18 template")
+    XCTAssertLessThan(bowl.width, 8.410, "9 head pulse stays inset so a contour rim remains")
     XCTAssertGreaterThan(bowl.minX, 8.06, "9 head pulse never overlaps the x strokes")
     let channels = [
       OverlayChannelDelivery(

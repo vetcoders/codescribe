@@ -1712,15 +1712,25 @@ class OverlayIntercomPanel: NSPanel {
 /// not strip its hover lift or live audio pulse on the `9` bubble's head.
 struct OverlayIntercomMenuMark: View {
   static let assetName = "MenuBarIcon"
-  /// Normalized rect of `<circle cx="50" cy="42" r="30"/>` inside the `18×18`
-  /// `x9bus-menubar-template.svg` viewBox (`cx = 13.0952`, `cy = 7.52852`,
-  /// `r = 4.2048` in top-down coordinates).
+  /// Normalized center of `<circle cx="50" cy="42" r="30"/>` inside the `18×18`
+  /// `x9bus-menubar-template.svg` viewBox (`cx = 13.0952`, `cy = 7.52852` in
+  /// top-down coordinates), inset slightly (`diameter = 6.9 / 18.0`) so the
+  /// pulsing dot leaves a crisp dark/light contour ring of the `9`'s circular
+  /// bowl around it.
+  static let nineHeadCenterXFraction: CGFloat = 13.0952 / 18.0
+  static let nineHeadCenterYFraction: CGFloat = 7.52852 / 18.0
+  static let nineHeadDiameterFraction: CGFloat = 6.9 / 18.0
+  /// Crisp contour rim width drawn around the `9`'s pulsing bowl, as a fraction
+  /// of the mark's side.
+  static let nineHeadRimFraction: CGFloat = 1.15 / 18.0
+
   static func nineHeadRect(in size: CGSize) -> CGRect {
-    CGRect(
-      x: size.width * (8.8904 / 18.0),
-      y: size.height * (3.32372 / 18.0),
-      width: size.width * (8.4096 / 18.0),
-      height: size.height * (8.4096 / 18.0))
+    let diameter = min(size.width, size.height) * nineHeadDiameterFraction
+    return CGRect(
+      x: size.width * nineHeadCenterXFraction - diameter / 2,
+      y: size.height * nineHeadCenterYFraction - diameter / 2,
+      width: diameter,
+      height: diameter)
   }
 
   let scale: CGFloat
@@ -1750,8 +1760,16 @@ struct OverlayIntercomMenuMark: View {
           .foregroundStyle(hovered || active ? palette.primaryText.color : palette.bodyText.color)
         if active {
           let bowl = Self.nineHeadRect(in: CGSize(width: side, height: side))
+          let rimWidth = max(1, side * Self.nineHeadRimFraction)
           Circle()
             .fill(palette.agentAccent.color.opacity(pulseOpacity))
+            .overlay(
+              Circle()
+                .strokeBorder(
+                  palette.primaryText.color.opacity(0.45 + 0.45 * pulseOpacity),
+                  lineWidth: rimWidth
+                )
+            )
             .frame(width: bowl.width, height: bowl.height)
             .offset(x: bowl.minX, y: bowl.minY)
         }
