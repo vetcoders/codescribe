@@ -98,9 +98,17 @@ repos:
         files: '\.(md|mdx|json|ya?ml|html?|css|scss|js|jsx|ts|tsx|mjs|cjs)$'
         stages: [pre-commit]
 
-  # Rust + Security hooks (pre-push stage)
+  # Trunk protection + Rust + Security hooks (pre-push stage)
   - repo: local
     hooks:
+      - id: refuse-trunk-push
+        name: refuse direct push to trunk (main/develop)
+        entry: scripts/git-hooks/refuse-trunk-push.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
       - id: cargo-clippy
         name: cargo clippy
         entry: scripts/git-hooks/embargo-guard.sh cargo-clippy -- cargo clippy -- -D warnings

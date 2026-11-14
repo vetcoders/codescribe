@@ -20,8 +20,12 @@ repo="$test_root/repo"
 mkdir -p "$repo/scripts/git-hooks" "$repo/src" "$repo/.vibecrafted"
 cp "$source_root/.pre-commit-config.yaml" "$repo/.pre-commit-config.yaml"
 cp "$source_root/scripts/git-hooks/embargo-guard.sh" "$repo/scripts/git-hooks/"
+cp "$source_root/scripts/git-hooks/refuse-trunk-push.sh" "$repo/scripts/git-hooks/"
 cp "$source_root/scripts/commit-msg-provenance.sh" "$repo/scripts/"
-chmod +x "$repo/scripts/git-hooks/embargo-guard.sh" "$repo/scripts/commit-msg-provenance.sh"
+chmod +x \
+  "$repo/scripts/git-hooks/embargo-guard.sh" \
+  "$repo/scripts/git-hooks/refuse-trunk-push.sh" \
+  "$repo/scripts/commit-msg-provenance.sh"
 
 git -C "$repo" init -q -b cut/W1-selftest
 git -C "$repo" config user.name selftest
@@ -82,6 +86,33 @@ esac
 echo "SCENARIO A PASS: W1 deferred cargo-check, cargo-fmt, cargo-clippy, and prettier by effect"
 
 # Scenario B: hard guards still reject/execute under the same active marker.
+origin_bare="$test_root/origin.git"
+git init -q --bare "$origin_bare"
+git -C "$repo" remote add origin "$origin_bare"
+git -C "$repo" commit -q --no-verify -m "[gemini/vc-partner] test: seed synthetic commit for pre-push selftest"
+run_pre_commit install --hook-type pre-push >/dev/null 2>&1 ||
+  fail "scenario B pre-push hook installation failed"
+non_trunk_skip="cargo-clippy,semgrep,verify-l10n-catalog,verify-l10n-bridge,verify-naming,verify-dictation-color"
+main_push_err=""
+if main_push_err=$(SKIP="$non_trunk_skip" git -C "$repo" push origin HEAD:refs/heads/main 2>&1); then
+  fail "scenario B pre-push accepted direct push to refs/heads/main"
+fi
+case "$main_push_err" in
+  *"Push blocked: direct push to protected trunk 'refs/heads/main'"*) ;;
+  *) fail "scenario B main push failed without trunk-guard diagnostic: $main_push_err" ;;
+esac
+develop_push_err=""
+if develop_push_err=$(SKIP="$non_trunk_skip" git -C "$repo" push origin HEAD:refs/heads/develop 2>&1); then
+  fail "scenario B pre-push accepted direct push to refs/heads/develop"
+fi
+case "$develop_push_err" in
+  *"Push blocked: direct push to protected trunk 'refs/heads/develop'"*) ;;
+  *) fail "scenario B develop push failed without trunk-guard diagnostic: $develop_push_err" ;;
+esac
+[ -z "$(git -C "$origin_bare" for-each-ref)" ] ||
+  fail "scenario B bare remote received refs despite trunk block"
+SKIP="$non_trunk_skip" git -C "$repo" push origin HEAD:refs/heads/cut/W1-selftest >/dev/null 2>&1 ||
+  fail "scenario B pre-push rejected working branch refs/heads/cut/W1-selftest"
 {
   printf '%s%s\n' '-----BEGIN ' 'PRIVATE KEY-----'
   printf '%s\n' 'c2VsZnRlc3Qtbm90LWEtcmVhbC1rZXk='
