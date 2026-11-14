@@ -91,7 +91,7 @@ surfaces. Token definitions and their intended uses are in
 [Spacing and shape](DESIGN_SYSTEM.md#spacing-and-shape).
 
 Keep the existing [scroller policy](DESIGN_SYSTEM.md#sheet-materials-glass): no
-persistent legacy bar, at most the thin overlay indicator while scrolling.
+always-visible scroll bar, at most the thin overlay indicator while scrolling.
 Vertical lists have no horizontal scroller. A deliberately scroller-free action
 rail retains an overflow hint; hiding its scroller does not remove scrolling.
 The shared [scroller owner](../macos/Codescribe/DesignSystem/CSScroller.swift)
