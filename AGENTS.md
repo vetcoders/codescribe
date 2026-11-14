@@ -45,6 +45,8 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
   Work within it freely; changing a rule or departing from
   one needs the consent of Monika or Maciej, and the document is updated when
   a rule changes.
+- `docs/COLOR_DICTIONARY.md` — colour roles, token mappings, measured samples
+  and their measurement limits.
 - `docs/DICTATION_COLOR.md` — terracotta is the colour of dictation only; the
   list of allowed places and the `make verify-dictation-color` gate. A new use
   needs a founder's consent.

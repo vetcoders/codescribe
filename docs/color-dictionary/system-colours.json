@@ -1,0 +1,1487 @@
+{
+  "method": "NSApplication.shared initialized; separate processes; sample under performAsCurrentDrawingAppearance, cgColor materialized and converted to sRGB. See README.",
+  "off": {
+    "accessibility_increase_contrast": false,
+    "accessibility_reduce_transparency": false,
+    "appearance_matching": {
+      "accessibilityHighContrastAqua": {
+        "appearance_name": "NSAppearanceNameAqua",
+        "best_match": "NSAppearanceNameAqua"
+      },
+      "accessibilityHighContrastDarkAqua": {
+        "appearance_name": "NSAppearanceNameDarkAqua",
+        "best_match": "NSAppearanceNameDarkAqua"
+      },
+      "aqua": {
+        "appearance_name": "NSAppearanceNameAqua",
+        "best_match": "NSAppearanceNameAqua"
+      },
+      "darkAqua": {
+        "appearance_name": "NSAppearanceNameDarkAqua",
+        "best_match": "NSAppearanceNameDarkAqua"
+      }
+    },
+    "appkit": {
+      "accessibilityHighContrastAqua": {
+        "CSPalette.accentWash": {
+          "alpha": 1,
+          "approx_hex": "#F7821B",
+          "blue": 0.10588235294117647,
+          "green": 0.5098039215686274,
+          "red": 0.9686274509803922
+        },
+        "CSPalette.sheet": {
+          "alpha": 1,
+          "approx_hex": "#F6F3EE",
+          "blue": 0.9333333333333333,
+          "green": 0.9529411764705882,
+          "red": 0.9647058823529412
+        },
+        "CSPalette.terracotta": {
+          "alpha": 1,
+          "approx_hex": "#D97757",
+          "blue": 0.3411764705882353,
+          "green": 0.4666666666666667,
+          "red": 0.8509803921568627
+        },
+        "CSPalette.terracottaLight": {
+          "alpha": 1,
+          "approx_hex": "#862C08",
+          "blue": 0.03137254901960784,
+          "green": 0.17254901960784313,
+          "red": 0.5254901960784314
+        },
+        "controlAccentColor": {
+          "alpha": 1,
+          "approx_hex": "#F7821B",
+          "blue": 0.10588235294117647,
+          "green": 0.5098039215686274,
+          "red": 0.9686274509803922
+        },
+        "controlBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "labelColor": {
+          "alpha": 0.8470588235294118,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "secondaryLabelColor": {
+          "alpha": 0.4980392156862745,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "separatorColor": {
+          "alpha": 0.1,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "systemGreen": {
+          "alpha": 1,
+          "approx_hex": "#34C759",
+          "blue": 0.34901960784313724,
+          "green": 0.7803921568627451,
+          "red": 0.20392156862745098
+        },
+        "systemIndigo": {
+          "alpha": 1,
+          "approx_hex": "#6155F5",
+          "blue": 0.9607843137254902,
+          "green": 0.3333333333333333,
+          "red": 0.3803921568627451
+        },
+        "systemOrange": {
+          "alpha": 1,
+          "approx_hex": "#FF8D28",
+          "blue": 0.1568627450980392,
+          "green": 0.5529411764705883,
+          "red": 1
+        },
+        "systemRed": {
+          "alpha": 1,
+          "approx_hex": "#FF383C",
+          "blue": 0.23529411764705882,
+          "green": 0.2196078431372549,
+          "red": 1
+        },
+        "systemYellow": {
+          "alpha": 1,
+          "approx_hex": "#FFCC00",
+          "blue": 0,
+          "green": 0.8,
+          "red": 1
+        },
+        "tertiaryLabelColor": {
+          "alpha": 0.25882352941176473,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "textBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "white": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "windowBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        }
+      },
+      "accessibilityHighContrastDarkAqua": {
+        "CSPalette.accentWash": {
+          "alpha": 1,
+          "approx_hex": "#FBC39C",
+          "blue": 0.6125455498695374,
+          "green": 0.7648263573646545,
+          "red": 0.9849308133125305
+        },
+        "CSPalette.sheet": {
+          "alpha": 1,
+          "approx_hex": "#16161C",
+          "blue": 0.10980392156862745,
+          "green": 0.08627450980392157,
+          "red": 0.08627450980392157
+        },
+        "CSPalette.terracotta": {
+          "alpha": 1,
+          "approx_hex": "#D97757",
+          "blue": 0.3411764705882353,
+          "green": 0.4666666666666667,
+          "red": 0.8509803921568627
+        },
+        "CSPalette.terracottaLight": {
+          "alpha": 1,
+          "approx_hex": "#E9B79F",
+          "blue": 0.6235294117647059,
+          "green": 0.7176470588235294,
+          "red": 0.9137254901960784
+        },
+        "controlAccentColor": {
+          "alpha": 1,
+          "approx_hex": "#F7821B",
+          "blue": 0.10588235294117647,
+          "green": 0.5098039215686274,
+          "red": 0.9686274509803922
+        },
+        "controlBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#1E1E1E",
+          "blue": 0.11764705882352941,
+          "green": 0.11764705882352941,
+          "red": 0.11764705882352941
+        },
+        "labelColor": {
+          "alpha": 0.8470588235294118,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "secondaryLabelColor": {
+          "alpha": 0.5490196078431373,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "separatorColor": {
+          "alpha": 0.12,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "systemGreen": {
+          "alpha": 1,
+          "approx_hex": "#30D158",
+          "blue": 0.34509803921568627,
+          "green": 0.8196078431372549,
+          "red": 0.18823529411764706
+        },
+        "systemIndigo": {
+          "alpha": 1,
+          "approx_hex": "#6D7CFF",
+          "blue": 1,
+          "green": 0.48627450980392156,
+          "red": 0.42745098039215684
+        },
+        "systemOrange": {
+          "alpha": 1,
+          "approx_hex": "#FF9230",
+          "blue": 0.18823529411764706,
+          "green": 0.5725490196078431,
+          "red": 1
+        },
+        "systemRed": {
+          "alpha": 1,
+          "approx_hex": "#FF4245",
+          "blue": 0.27058823529411763,
+          "green": 0.25882352941176473,
+          "red": 1
+        },
+        "systemYellow": {
+          "alpha": 1,
+          "approx_hex": "#FFD600",
+          "blue": 0,
+          "green": 0.8392156862745098,
+          "red": 1
+        },
+        "tertiaryLabelColor": {
+          "alpha": 0.24705882352941178,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "textBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#1E1E1E",
+          "blue": 0.11764705882352941,
+          "green": 0.11764705882352941,
+          "red": 0.11764705882352941
+        },
+        "white": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "windowBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#1E1E1E",
+          "blue": 0.11764705882352941,
+          "green": 0.11764705882352941,
+          "red": 0.11764705882352941
+        }
+      },
+      "aqua": {
+        "CSPalette.accentWash": {
+          "alpha": 1,
+          "approx_hex": "#F7821B",
+          "blue": 0.10588235294117647,
+          "green": 0.5098039215686274,
+          "red": 0.9686274509803922
+        },
+        "CSPalette.sheet": {
+          "alpha": 1,
+          "approx_hex": "#F6F3EE",
+          "blue": 0.9333333333333333,
+          "green": 0.9529411764705882,
+          "red": 0.9647058823529412
+        },
+        "CSPalette.terracotta": {
+          "alpha": 1,
+          "approx_hex": "#D97757",
+          "blue": 0.3411764705882353,
+          "green": 0.4666666666666667,
+          "red": 0.8509803921568627
+        },
+        "CSPalette.terracottaLight": {
+          "alpha": 1,
+          "approx_hex": "#862C08",
+          "blue": 0.03137254901960784,
+          "green": 0.17254901960784313,
+          "red": 0.5254901960784314
+        },
+        "controlAccentColor": {
+          "alpha": 1,
+          "approx_hex": "#F7821B",
+          "blue": 0.10588235294117647,
+          "green": 0.5098039215686274,
+          "red": 0.9686274509803922
+        },
+        "controlBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "labelColor": {
+          "alpha": 0.8470588235294118,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "secondaryLabelColor": {
+          "alpha": 0.4980392156862745,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "separatorColor": {
+          "alpha": 0.1,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "systemGreen": {
+          "alpha": 1,
+          "approx_hex": "#34C759",
+          "blue": 0.34901960784313724,
+          "green": 0.7803921568627451,
+          "red": 0.20392156862745098
+        },
+        "systemIndigo": {
+          "alpha": 1,
+          "approx_hex": "#6155F5",
+          "blue": 0.9607843137254902,
+          "green": 0.3333333333333333,
+          "red": 0.3803921568627451
+        },
+        "systemOrange": {
+          "alpha": 1,
+          "approx_hex": "#FF8D28",
+          "blue": 0.1568627450980392,
+          "green": 0.5529411764705883,
+          "red": 1
+        },
+        "systemRed": {
+          "alpha": 1,
+          "approx_hex": "#FF383C",
+          "blue": 0.23529411764705882,
+          "green": 0.2196078431372549,
+          "red": 1
+        },
+        "systemYellow": {
+          "alpha": 1,
+          "approx_hex": "#FFCC00",
+          "blue": 0,
+          "green": 0.8,
+          "red": 1
+        },
+        "tertiaryLabelColor": {
+          "alpha": 0.25882352941176473,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "textBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "white": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "windowBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        }
+      },
+      "darkAqua": {
+        "CSPalette.accentWash": {
+          "alpha": 1,
+          "approx_hex": "#FBC39C",
+          "blue": 0.6125455498695374,
+          "green": 0.7648263573646545,
+          "red": 0.9849308133125305
+        },
+        "CSPalette.sheet": {
+          "alpha": 1,
+          "approx_hex": "#16161C",
+          "blue": 0.10980392156862745,
+          "green": 0.08627450980392157,
+          "red": 0.08627450980392157
+        },
+        "CSPalette.terracotta": {
+          "alpha": 1,
+          "approx_hex": "#D97757",
+          "blue": 0.3411764705882353,
+          "green": 0.4666666666666667,
+          "red": 0.8509803921568627
+        },
+        "CSPalette.terracottaLight": {
+          "alpha": 1,
+          "approx_hex": "#E9B79F",
+          "blue": 0.6235294117647059,
+          "green": 0.7176470588235294,
+          "red": 0.9137254901960784
+        },
+        "controlAccentColor": {
+          "alpha": 1,
+          "approx_hex": "#F7821B",
+          "blue": 0.10588235294117647,
+          "green": 0.5098039215686274,
+          "red": 0.9686274509803922
+        },
+        "controlBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#1E1E1E",
+          "blue": 0.11764705882352941,
+          "green": 0.11764705882352941,
+          "red": 0.11764705882352941
+        },
+        "labelColor": {
+          "alpha": 0.8470588235294118,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "secondaryLabelColor": {
+          "alpha": 0.5490196078431373,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "separatorColor": {
+          "alpha": 0.12,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "systemGreen": {
+          "alpha": 1,
+          "approx_hex": "#30D158",
+          "blue": 0.34509803921568627,
+          "green": 0.8196078431372549,
+          "red": 0.18823529411764706
+        },
+        "systemIndigo": {
+          "alpha": 1,
+          "approx_hex": "#6D7CFF",
+          "blue": 1,
+          "green": 0.48627450980392156,
+          "red": 0.42745098039215684
+        },
+        "systemOrange": {
+          "alpha": 1,
+          "approx_hex": "#FF9230",
+          "blue": 0.18823529411764706,
+          "green": 0.5725490196078431,
+          "red": 1
+        },
+        "systemRed": {
+          "alpha": 1,
+          "approx_hex": "#FF4245",
+          "blue": 0.27058823529411763,
+          "green": 0.25882352941176473,
+          "red": 1
+        },
+        "systemYellow": {
+          "alpha": 1,
+          "approx_hex": "#FFD600",
+          "blue": 0,
+          "green": 0.8392156862745098,
+          "red": 1
+        },
+        "tertiaryLabelColor": {
+          "alpha": 0.24705882352941178,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "textBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#1E1E1E",
+          "blue": 0.11764705882352941,
+          "green": 0.11764705882352941,
+          "red": 0.11764705882352941
+        },
+        "white": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "windowBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#1E1E1E",
+          "blue": 0.11764705882352941,
+          "green": 0.11764705882352941,
+          "red": 0.11764705882352941
+        }
+      }
+    },
+    "application_effective_appearance": "NSAppearanceNameAqua",
+    "macos_version": "Version 27.2.1 (Build 26B131)",
+    "note": "AppKit semantic samples in forced drawing appearances; palette uses its own aqua/darkAqua mapping and isolated probe process defaults.",
+    "overlay_palette": {
+      "dark": {
+        "agentAccent": {
+          "alpha": 1,
+          "blue": 1,
+          "green": 0.48627450980392156,
+          "hex": "#6D7CFF",
+          "red": 0.42745098039215684
+        },
+        "bodyText": {
+          "alpha": 0.8470588235294118,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "border": {
+          "alpha": 0.12,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "desktopBackground": {
+          "alpha": 1,
+          "blue": 0.10980392156862745,
+          "green": 0.08627450980392157,
+          "hex": "#16161C",
+          "red": 0.08627450980392157
+        },
+        "errorStatus": {
+          "alpha": 1,
+          "blue": 0.27058823529411763,
+          "green": 0.25882352941176473,
+          "hex": "#FF4245",
+          "red": 1
+        },
+        "lexiconMarker": {
+          "alpha": 0.8470588235294118,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "listeningStatus": {
+          "alpha": 1,
+          "blue": 0.6235294117647059,
+          "green": 0.7176470588235294,
+          "hex": "#E9B79F",
+          "red": 0.9137254901960784
+        },
+        "microphoneWarning": {
+          "alpha": 1,
+          "blue": 0.18823529411764706,
+          "green": 0.5725490196078431,
+          "hex": "#FF9230",
+          "red": 1
+        },
+        "microphoneWarningContrastBySheet": {
+          "070707": 9.022820100236038,
+          "16161C": 8.06954270146693,
+          "1B1B1D": 7.702973851560206,
+          "201F1E": 7.370747855447019
+        },
+        "mutedText": {
+          "alpha": 0.5490196078431373,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "primaryText": {
+          "alpha": 0.8470588235294118,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "processingStatus": {
+          "alpha": 1,
+          "blue": 0.18823529411764706,
+          "green": 0.5725490196078431,
+          "hex": "#FF9230",
+          "red": 1
+        },
+        "shadowOpacity": 0.2,
+        "successStatus": {
+          "alpha": 1,
+          "blue": 0.34509803921568627,
+          "green": 0.8196078431372549,
+          "hex": "#30D158",
+          "red": 0.18823529411764706
+        },
+        "uncertainWord": {
+          "alpha": 1,
+          "blue": 0.18823529411764706,
+          "green": 0.5725490196078431,
+          "hex": "#FF9230",
+          "red": 1
+        }
+      },
+      "light": {
+        "agentAccent": {
+          "alpha": 1,
+          "blue": 0.9607843137254902,
+          "green": 0.3333333333333333,
+          "hex": "#6155F5",
+          "red": 0.3803921568627451
+        },
+        "bodyText": {
+          "alpha": 0.8470588235294118,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "border": {
+          "alpha": 0.1,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "desktopBackground": {
+          "alpha": 1,
+          "blue": 0.9333333333333333,
+          "green": 0.9529411764705882,
+          "hex": "#F6F3EE",
+          "red": 0.9647058823529412
+        },
+        "errorStatus": {
+          "alpha": 1,
+          "blue": 0.23529411764705882,
+          "green": 0.2196078431372549,
+          "hex": "#FF383C",
+          "red": 1
+        },
+        "lexiconMarker": {
+          "alpha": 0.8470588235294118,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "listeningStatus": {
+          "alpha": 1,
+          "blue": 0.03137254901960784,
+          "green": 0.17254901960784313,
+          "hex": "#862C08",
+          "red": 0.5254901960784314
+        },
+        "microphoneWarning": {
+          "alpha": 1,
+          "blue": 0.10980392156862745,
+          "green": 0.3803921568627451,
+          "hex": "#B0611C",
+          "red": 0.6901960784313725
+        },
+        "microphoneWarningContrastBySheet": {
+          "D9D3CD": 3.0943876994124104,
+          "DED9D3": 3.274170287309034,
+          "F0F0F0": 4.02988940928091,
+          "F6F3EE": 4.149309831472572
+        },
+        "mutedText": {
+          "alpha": 0.4980392156862745,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "primaryText": {
+          "alpha": 0.8470588235294118,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "processingStatus": {
+          "alpha": 1,
+          "blue": 0.1568627450980392,
+          "green": 0.5529411764705883,
+          "hex": "#FF8D28",
+          "red": 1
+        },
+        "shadowOpacity": 0.16,
+        "successStatus": {
+          "alpha": 1,
+          "blue": 0.34901960784313724,
+          "green": 0.7803921568627451,
+          "hex": "#34C759",
+          "red": 0.20392156862745098
+        },
+        "uncertainWord": {
+          "alpha": 1,
+          "blue": 0.1568627450980392,
+          "green": 0.5529411764705883,
+          "hex": "#FF8D28",
+          "red": 1
+        }
+      }
+    },
+    "source_revision": "76ae4127a5d1b03e888104ebd3732fe093c5174e"
+  },
+  "on": {
+    "accessibility_increase_contrast": true,
+    "accessibility_reduce_transparency": false,
+    "appearance_matching": {
+      "accessibilityHighContrastAqua": {
+        "appearance_name": "NSAppearanceNameAqua",
+        "best_match": "NSAppearanceNameAccessibilityAqua"
+      },
+      "accessibilityHighContrastDarkAqua": {
+        "appearance_name": "NSAppearanceNameDarkAqua",
+        "best_match": "NSAppearanceNameAccessibilityDarkAqua"
+      },
+      "aqua": {
+        "appearance_name": "NSAppearanceNameAqua",
+        "best_match": "NSAppearanceNameAccessibilityAqua"
+      },
+      "darkAqua": {
+        "appearance_name": "NSAppearanceNameDarkAqua",
+        "best_match": "NSAppearanceNameAccessibilityDarkAqua"
+      }
+    },
+    "appkit": {
+      "accessibilityHighContrastAqua": {
+        "CSPalette.accentWash": {
+          "alpha": 1,
+          "approx_hex": "#BD5600",
+          "blue": 0,
+          "green": 0.33725490196078434,
+          "red": 0.7411764705882353
+        },
+        "CSPalette.sheet": {
+          "alpha": 1,
+          "approx_hex": "#F6F3EE",
+          "blue": 0.9333333333333333,
+          "green": 0.9529411764705882,
+          "red": 0.9647058823529412
+        },
+        "CSPalette.terracotta": {
+          "alpha": 1,
+          "approx_hex": "#D97757",
+          "blue": 0.3411764705882353,
+          "green": 0.4666666666666667,
+          "red": 0.8509803921568627
+        },
+        "CSPalette.terracottaLight": {
+          "alpha": 1,
+          "approx_hex": "#862C08",
+          "blue": 0.03137254901960784,
+          "green": 0.17254901960784313,
+          "red": 0.5254901960784314
+        },
+        "controlAccentColor": {
+          "alpha": 1,
+          "approx_hex": "#BD5600",
+          "blue": 0,
+          "green": 0.33725490196078434,
+          "red": 0.7411764705882353
+        },
+        "controlBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "labelColor": {
+          "alpha": 1,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "secondaryLabelColor": {
+          "alpha": 0.7568627450980392,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "separatorColor": {
+          "alpha": 0.2,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "systemGreen": {
+          "alpha": 1,
+          "approx_hex": "#008932",
+          "blue": 0.19607843137254902,
+          "green": 0.5372549019607843,
+          "red": 0
+        },
+        "systemIndigo": {
+          "alpha": 1,
+          "approx_hex": "#564ADE",
+          "blue": 0.8705882352941177,
+          "green": 0.2901960784313726,
+          "red": 0.33725490196078434
+        },
+        "systemOrange": {
+          "alpha": 1,
+          "approx_hex": "#C55300",
+          "blue": 0,
+          "green": 0.3254901960784314,
+          "red": 0.7725490196078432
+        },
+        "systemRed": {
+          "alpha": 1,
+          "approx_hex": "#E9152D",
+          "blue": 0.17647058823529413,
+          "green": 0.08235294117647059,
+          "red": 0.9137254901960784
+        },
+        "systemYellow": {
+          "alpha": 1,
+          "approx_hex": "#A16A00",
+          "blue": 0,
+          "green": 0.41568627450980394,
+          "red": 0.6313725490196078
+        },
+        "tertiaryLabelColor": {
+          "alpha": 0.5568627450980392,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "textBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "white": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "windowBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        }
+      },
+      "accessibilityHighContrastDarkAqua": {
+        "CSPalette.accentWash": {
+          "alpha": 1,
+          "approx_hex": "#DCB499",
+          "blue": 0.5991186499595642,
+          "green": 0.7050795555114746,
+          "red": 0.8629591464996338
+        },
+        "CSPalette.sheet": {
+          "alpha": 1,
+          "approx_hex": "#16161C",
+          "blue": 0.10980392156862745,
+          "green": 0.08627450980392157,
+          "red": 0.08627450980392157
+        },
+        "CSPalette.terracotta": {
+          "alpha": 1,
+          "approx_hex": "#D97757",
+          "blue": 0.3411764705882353,
+          "green": 0.4666666666666667,
+          "red": 0.8509803921568627
+        },
+        "CSPalette.terracottaLight": {
+          "alpha": 1,
+          "approx_hex": "#E9B79F",
+          "blue": 0.6235294117647059,
+          "green": 0.7176470588235294,
+          "red": 0.9137254901960784
+        },
+        "controlAccentColor": {
+          "alpha": 1,
+          "approx_hex": "#B75E10",
+          "blue": 0.06274509803921569,
+          "green": 0.3686274509803922,
+          "red": 0.7176470588235294
+        },
+        "controlBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#202020",
+          "blue": 0.12549019607843137,
+          "green": 0.12549019607843137,
+          "red": 0.12549019607843137
+        },
+        "labelColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "secondaryLabelColor": {
+          "alpha": 0.6980392156862745,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "separatorColor": {
+          "alpha": 0.2,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "systemGreen": {
+          "alpha": 1,
+          "approx_hex": "#4AD968",
+          "blue": 0.40784313725490196,
+          "green": 0.8509803921568627,
+          "red": 0.2901960784313726
+        },
+        "systemIndigo": {
+          "alpha": 1,
+          "approx_hex": "#A7AAFF",
+          "blue": 1,
+          "green": 0.6666666666666666,
+          "red": 0.6549019607843137
+        },
+        "systemOrange": {
+          "alpha": 1,
+          "approx_hex": "#FFA056",
+          "blue": 0.33725490196078434,
+          "green": 0.6274509803921569,
+          "red": 1
+        },
+        "systemRed": {
+          "alpha": 1,
+          "approx_hex": "#FF6165",
+          "blue": 0.396078431372549,
+          "green": 0.3803921568627451,
+          "red": 1
+        },
+        "systemYellow": {
+          "alpha": 1,
+          "approx_hex": "#FEDF43",
+          "blue": 0.2627450980392157,
+          "green": 0.8745098039215686,
+          "red": 0.996078431372549
+        },
+        "tertiaryLabelColor": {
+          "alpha": 0.4980392156862745,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "textBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#202020",
+          "blue": 0.12549019607843137,
+          "green": 0.12549019607843137,
+          "red": 0.12549019607843137
+        },
+        "white": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "windowBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#202020",
+          "blue": 0.12549019607843137,
+          "green": 0.12549019607843137,
+          "red": 0.12549019607843137
+        }
+      },
+      "aqua": {
+        "CSPalette.accentWash": {
+          "alpha": 1,
+          "approx_hex": "#BD5600",
+          "blue": 0,
+          "green": 0.33725490196078434,
+          "red": 0.7411764705882353
+        },
+        "CSPalette.sheet": {
+          "alpha": 1,
+          "approx_hex": "#F6F3EE",
+          "blue": 0.9333333333333333,
+          "green": 0.9529411764705882,
+          "red": 0.9647058823529412
+        },
+        "CSPalette.terracotta": {
+          "alpha": 1,
+          "approx_hex": "#D97757",
+          "blue": 0.3411764705882353,
+          "green": 0.4666666666666667,
+          "red": 0.8509803921568627
+        },
+        "CSPalette.terracottaLight": {
+          "alpha": 1,
+          "approx_hex": "#862C08",
+          "blue": 0.03137254901960784,
+          "green": 0.17254901960784313,
+          "red": 0.5254901960784314
+        },
+        "controlAccentColor": {
+          "alpha": 1,
+          "approx_hex": "#BD5600",
+          "blue": 0,
+          "green": 0.33725490196078434,
+          "red": 0.7411764705882353
+        },
+        "controlBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "labelColor": {
+          "alpha": 1,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "secondaryLabelColor": {
+          "alpha": 0.7568627450980392,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "separatorColor": {
+          "alpha": 0.2,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "systemGreen": {
+          "alpha": 1,
+          "approx_hex": "#008932",
+          "blue": 0.19607843137254902,
+          "green": 0.5372549019607843,
+          "red": 0
+        },
+        "systemIndigo": {
+          "alpha": 1,
+          "approx_hex": "#564ADE",
+          "blue": 0.8705882352941177,
+          "green": 0.2901960784313726,
+          "red": 0.33725490196078434
+        },
+        "systemOrange": {
+          "alpha": 1,
+          "approx_hex": "#C55300",
+          "blue": 0,
+          "green": 0.3254901960784314,
+          "red": 0.7725490196078432
+        },
+        "systemRed": {
+          "alpha": 1,
+          "approx_hex": "#E9152D",
+          "blue": 0.17647058823529413,
+          "green": 0.08235294117647059,
+          "red": 0.9137254901960784
+        },
+        "systemYellow": {
+          "alpha": 1,
+          "approx_hex": "#A16A00",
+          "blue": 0,
+          "green": 0.41568627450980394,
+          "red": 0.6313725490196078
+        },
+        "tertiaryLabelColor": {
+          "alpha": 0.5568627450980392,
+          "approx_hex": "#000000",
+          "blue": 0,
+          "green": 0,
+          "red": 0
+        },
+        "textBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "white": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "windowBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        }
+      },
+      "darkAqua": {
+        "CSPalette.accentWash": {
+          "alpha": 1,
+          "approx_hex": "#DCB499",
+          "blue": 0.5991186499595642,
+          "green": 0.7050795555114746,
+          "red": 0.8629591464996338
+        },
+        "CSPalette.sheet": {
+          "alpha": 1,
+          "approx_hex": "#16161C",
+          "blue": 0.10980392156862745,
+          "green": 0.08627450980392157,
+          "red": 0.08627450980392157
+        },
+        "CSPalette.terracotta": {
+          "alpha": 1,
+          "approx_hex": "#D97757",
+          "blue": 0.3411764705882353,
+          "green": 0.4666666666666667,
+          "red": 0.8509803921568627
+        },
+        "CSPalette.terracottaLight": {
+          "alpha": 1,
+          "approx_hex": "#E9B79F",
+          "blue": 0.6235294117647059,
+          "green": 0.7176470588235294,
+          "red": 0.9137254901960784
+        },
+        "controlAccentColor": {
+          "alpha": 1,
+          "approx_hex": "#B75E10",
+          "blue": 0.06274509803921569,
+          "green": 0.3686274509803922,
+          "red": 0.7176470588235294
+        },
+        "controlBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#202020",
+          "blue": 0.12549019607843137,
+          "green": 0.12549019607843137,
+          "red": 0.12549019607843137
+        },
+        "labelColor": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "secondaryLabelColor": {
+          "alpha": 0.6980392156862745,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "separatorColor": {
+          "alpha": 0.2,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "systemGreen": {
+          "alpha": 1,
+          "approx_hex": "#4AD968",
+          "blue": 0.40784313725490196,
+          "green": 0.8509803921568627,
+          "red": 0.2901960784313726
+        },
+        "systemIndigo": {
+          "alpha": 1,
+          "approx_hex": "#A7AAFF",
+          "blue": 1,
+          "green": 0.6666666666666666,
+          "red": 0.6549019607843137
+        },
+        "systemOrange": {
+          "alpha": 1,
+          "approx_hex": "#FFA056",
+          "blue": 0.33725490196078434,
+          "green": 0.6274509803921569,
+          "red": 1
+        },
+        "systemRed": {
+          "alpha": 1,
+          "approx_hex": "#FF6165",
+          "blue": 0.396078431372549,
+          "green": 0.3803921568627451,
+          "red": 1
+        },
+        "systemYellow": {
+          "alpha": 1,
+          "approx_hex": "#FEDF43",
+          "blue": 0.2627450980392157,
+          "green": 0.8745098039215686,
+          "red": 0.996078431372549
+        },
+        "tertiaryLabelColor": {
+          "alpha": 0.4980392156862745,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "textBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#202020",
+          "blue": 0.12549019607843137,
+          "green": 0.12549019607843137,
+          "red": 0.12549019607843137
+        },
+        "white": {
+          "alpha": 1,
+          "approx_hex": "#FFFFFF",
+          "blue": 1,
+          "green": 1,
+          "red": 1
+        },
+        "windowBackgroundColor": {
+          "alpha": 1,
+          "approx_hex": "#202020",
+          "blue": 0.12549019607843137,
+          "green": 0.12549019607843137,
+          "red": 0.12549019607843137
+        }
+      }
+    },
+    "application_effective_appearance": "NSAppearanceNameAqua",
+    "macos_version": "Version 27.2.1 (Build 26B131)",
+    "note": "AppKit semantic samples in forced drawing appearances; palette uses its own aqua/darkAqua mapping and isolated probe process defaults.",
+    "overlay_palette": {
+      "dark": {
+        "agentAccent": {
+          "alpha": 1,
+          "blue": 1,
+          "green": 0.6666666666666666,
+          "hex": "#A7AAFF",
+          "red": 0.6549019607843137
+        },
+        "bodyText": {
+          "alpha": 1,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "border": {
+          "alpha": 0.2,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "desktopBackground": {
+          "alpha": 1,
+          "blue": 0.10980392156862745,
+          "green": 0.08627450980392157,
+          "hex": "#16161C",
+          "red": 0.08627450980392157
+        },
+        "errorStatus": {
+          "alpha": 1,
+          "blue": 0.396078431372549,
+          "green": 0.3803921568627451,
+          "hex": "#FF6165",
+          "red": 1
+        },
+        "lexiconMarker": {
+          "alpha": 1,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "listeningStatus": {
+          "alpha": 1,
+          "blue": 0.6235294117647059,
+          "green": 0.7176470588235294,
+          "hex": "#E9B79F",
+          "red": 0.9137254901960784
+        },
+        "microphoneWarning": {
+          "alpha": 1,
+          "blue": 0.33725490196078434,
+          "green": 0.6274509803921569,
+          "hex": "#FFA056",
+          "red": 1
+        },
+        "microphoneWarningContrastBySheet": {
+          "070707": 9.990179000026178,
+          "16161C": 8.93469836929371,
+          "1B1B1D": 8.52882876470012,
+          "201F1E": 8.160983996350375
+        },
+        "mutedText": {
+          "alpha": 0.6980392156862745,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "primaryText": {
+          "alpha": 1,
+          "blue": 1,
+          "green": 1,
+          "hex": "#FFFFFF",
+          "red": 1
+        },
+        "processingStatus": {
+          "alpha": 1,
+          "blue": 0.33725490196078434,
+          "green": 0.6274509803921569,
+          "hex": "#FFA056",
+          "red": 1
+        },
+        "shadowOpacity": 0.2,
+        "successStatus": {
+          "alpha": 1,
+          "blue": 0.40784313725490196,
+          "green": 0.8509803921568627,
+          "hex": "#4AD968",
+          "red": 0.2901960784313726
+        },
+        "uncertainWord": {
+          "alpha": 1,
+          "blue": 0.33725490196078434,
+          "green": 0.6274509803921569,
+          "hex": "#FFA056",
+          "red": 1
+        }
+      },
+      "light": {
+        "agentAccent": {
+          "alpha": 1,
+          "blue": 0.8705882352941177,
+          "green": 0.2901960784313726,
+          "hex": "#564ADE",
+          "red": 0.33725490196078434
+        },
+        "bodyText": {
+          "alpha": 1,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "border": {
+          "alpha": 0.2,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "desktopBackground": {
+          "alpha": 1,
+          "blue": 0.9333333333333333,
+          "green": 0.9529411764705882,
+          "hex": "#F6F3EE",
+          "red": 0.9647058823529412
+        },
+        "errorStatus": {
+          "alpha": 1,
+          "blue": 0.17647058823529413,
+          "green": 0.08235294117647059,
+          "hex": "#E9152D",
+          "red": 0.9137254901960784
+        },
+        "lexiconMarker": {
+          "alpha": 1,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "listeningStatus": {
+          "alpha": 1,
+          "blue": 0.03137254901960784,
+          "green": 0.17254901960784313,
+          "hex": "#862C08",
+          "red": 0.5254901960784314
+        },
+        "microphoneWarning": {
+          "alpha": 1,
+          "blue": 0,
+          "green": 0.3254901960784314,
+          "hex": "#C55300",
+          "red": 0.7725490196078432
+        },
+        "microphoneWarningContrastBySheet": {
+          "D9D3CD": 3.068419365875878,
+          "DED9D3": 3.2466932048179196,
+          "F0F0F0": 3.9960702752676074,
+          "F6F3EE": 4.114488512324182
+        },
+        "mutedText": {
+          "alpha": 0.7568627450980392,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "primaryText": {
+          "alpha": 1,
+          "blue": 0,
+          "green": 0,
+          "hex": "#000000",
+          "red": 0
+        },
+        "processingStatus": {
+          "alpha": 1,
+          "blue": 0,
+          "green": 0.3254901960784314,
+          "hex": "#C55300",
+          "red": 0.7725490196078432
+        },
+        "shadowOpacity": 0.16,
+        "successStatus": {
+          "alpha": 1,
+          "blue": 0.19607843137254902,
+          "green": 0.5372549019607843,
+          "hex": "#008932",
+          "red": 0
+        },
+        "uncertainWord": {
+          "alpha": 1,
+          "blue": 0,
+          "green": 0.3254901960784314,
+          "hex": "#C55300",
+          "red": 0.7725490196078432
+        }
+      }
+    },
+    "source_revision": "76ae4127a5d1b03e888104ebd3732fe093c5174e"
+  }
+}
