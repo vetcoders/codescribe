@@ -1111,7 +1111,7 @@ final class SettingsChromeContractTests: XCTestCase {
       "the MCP pane opens on the form (views review, 2026-10-20)")
 
     let view = try XCTUnwrap(sources["SettingsView.swift"])
-    XCTAssertTrue(view.contains("window.title = String(localized: \"Settings\")"))
+    XCTAssertTrue(view.contains("window.title = String(localized: \"x9bus Settings\")"))
     XCTAssertFalse(view.contains(".navigationTitle(Text(verbatim: \"\"))"))
     XCTAssertTrue(view.contains("window.titleVisibility = .hidden"))
     XCTAssertTrue(view.contains("private func adoptHostWindow(_ window: NSWindow?)"))
@@ -1228,7 +1228,7 @@ final class SettingsChromeContractTests: XCTestCase {
       "Move MCP configuration to Trash?": "Przenieść konfigurację MCP do Kosza?",
       "Add server": "Dodaj serwer",
       "Test": "Sprawdź",
-      "Settings": "Ustawienia",
+      "x9bus Settings": "Ustawienia x9bus",
     ]
     for (key, value) in expected {
       XCTAssertEqual(polish[key], value, key)

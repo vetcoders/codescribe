@@ -176,7 +176,7 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
         - Layout.compactPreviewBodyLineSpacing
       let minimumPreviewHeight =
         row + Layout.contextStripHeight(scale: scale)
-        + bodyHeight + 2 * Layout.compactPreviewVerticalPadding
+        + bodyHeight + type.metadataLineHeight + 2 * Layout.compactPreviewVerticalPadding
         + Layout.compactPreviewSpacing
       let beforeInline = minimumPreviewHeight - 0.5
       XCTAssertEqual(metrics.cardContent(width: width, cardHeight: beforeInline), .context)
@@ -215,7 +215,7 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
     let owner = try XCTUnwrap(
       OverlayConversationOwner(row: [
         "provider": "codex", "provider_session_id": "hover-preview-fixture",
-        "lease_id": String(repeating: "h", count: 32), "channel": "3", "name": "Agent",
+        "lease_id": String(repeating: "a", count: 32), "channel": "3", "name": "Agent",
       ]))
     let messages = (1...5).map { index in
       OverlayConversationMessage(

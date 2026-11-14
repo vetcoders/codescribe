@@ -3267,23 +3267,6 @@
         }
       }
     },
-    "Allow x9bus to control Spotify in Privacy & Security > Automation." : {
-      "comment" : "Audio settings: recording-time Spotify volume and system output activity.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow x9bus to control Spotify in Privacy & Security > Automation."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pozwól x9bus sterować Spotify w ustawieniach Prywatność i ochrona > Automatyzacja."
-          }
-        }
-      }
-    },
     "Allow access" : {
       "comment" : "In-app permission repair action; the row title already names the permission",
       "localizations" : {
@@ -3311,6 +3294,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zezwól raz"
+          }
+        }
+      }
+    },
+    "Allow x9bus to control Spotify in Privacy & Security > Automation." : {
+      "comment" : "Audio settings: recording-time Spotify volume and system output activity.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow x9bus to control Spotify in Privacy & Security > Automation."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozwól x9bus sterować Spotify w ustawieniach Prywatność i ochrona > Automatyzacja."
           }
         }
       }
@@ -4258,16 +4258,6 @@
         }
       }
     },
-    "Built-in x9bus tool" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wbudowane narzędzie x9bus"
-          }
-        }
-      }
-    },
     "Built-in rule" : {
       "comment" : "The tool's own rule turned its category's Allow into Ask",
       "localizations" : {
@@ -4306,6 +4296,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Narzędzie wbudowane, wzbogacane przez Loctree, gdy działa"
+          }
+        }
+      }
+    },
+    "Built-in x9bus tool" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wbudowane narzędzie x9bus"
           }
         }
       }
@@ -4352,50 +4352,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Według nazwy"
-          }
-        }
-      }
-    },
-    "Cloud mode has no live transcription address. Set it in Settings › Providers › Cloud transcription." : {
-      "comment" : "Overlay notice: a Cloud mode recording had no live transcription address",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tryb chmurowy nie ma adresu transkrypcji na żywo. Ustaw go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
-          }
-        }
-      }
-    },
-    "Cloud mode has no live transcription key. Add it in Settings › Providers › Cloud transcription." : {
-      "comment" : "Overlay notice: a Cloud mode recording had no live transcription key",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tryb chmurowy nie ma klucza transkrypcji na żywo. Dodaj go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
-          }
-        }
-      }
-    },
-    "Cloud mode needs your consent to send audio. Grant it in Settings › Dictation." : {
-      "comment" : "Overlay notice: a Cloud mode recording had no audio consent",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tryb chmurowy wymaga Twojej zgody na wysyłanie dźwięku. Udziel jej w Ustawieniach › Dyktowanie."
-          }
-        }
-      }
-    },
-    "Cloud transcription rejected the sign-in. Sign in again or check the key in Settings › Providers › Cloud transcription." : {
-      "comment" : "Overlay notice: the live transcription service refused the account or key",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Transkrypcja w chmurze odrzuciła logowanie. Zaloguj się ponownie albo sprawdź klucz w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
       }
@@ -5733,6 +5689,39 @@
         }
       }
     },
+    "Cloud mode has no live transcription address. Set it in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: a Cloud mode recording had no live transcription address",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tryb chmurowy nie ma adresu transkrypcji na żywo. Ustaw go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
+          }
+        }
+      }
+    },
+    "Cloud mode has no live transcription key. Add it in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: a Cloud mode recording had no live transcription key",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tryb chmurowy nie ma klucza transkrypcji na żywo. Dodaj go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
+          }
+        }
+      }
+    },
+    "Cloud mode needs your consent to send audio. Grant it in Settings › Dictation." : {
+      "comment" : "Overlay notice: a Cloud mode recording had no audio consent",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tryb chmurowy wymaga Twojej zgody na wysyłanie dźwięku. Udziel jej w Ustawieniach › Dyktowanie."
+          }
+        }
+      }
+    },
     "Cloud pass" : {
       "localizations" : {
         "pl" : {
@@ -5772,6 +5761,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transkrypcja w chmurze nie jest skonfigurowana. Użyj transkrypcji lokalnej albo skonfiguruj chmurę w Ustawieniach."
+          }
+        }
+      }
+    },
+    "Cloud transcription rejected the sign-in. Sign in again or check the key in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: the live transcription service refused the account or key",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transkrypcja w chmurze odrzuciła logowanie. Zaloguj się ponownie albo sprawdź klucz w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
       }
@@ -8284,22 +8284,22 @@
         }
       }
     },
-    "Enable x9bus in System Settings › Privacy & Security › Microphone." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Włącz x9bus w Ustawieniach systemowych › Prywatność i ochrona › Mikrofon."
-          }
-        }
-      }
-    },
     "Enable this server" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Włącz ten serwer"
+          }
+        }
+      }
+    },
+    "Enable x9bus in System Settings › Privacy & Security › Microphone." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włącz x9bus w Ustawieniach systemowych › Prywatność i ochrona › Mikrofon."
           }
         }
       }
@@ -9772,28 +9772,6 @@
         }
       }
     },
-    "Install the x9bus skill" : {
-      "comment" : "Detail under a coding-agent card: Continue installs the x9bus skill for this client",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zainstaluj skill x9bus"
-          }
-        }
-      }
-    },
-    "Install the x9bus skill for %@?" : {
-      "comment" : "Confirmation title; the placeholder is a coding-agent client such as Codex",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zainstalować skill x9bus dla %@?"
-          }
-        }
-      }
-    },
     "Install the agent bridge to attach files." : {
       "localizations" : {
         "pl" : {
@@ -9846,6 +9824,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Zainstaluj obsługę agentów, aby wysyłać wiadomości."
+          }
+        }
+      }
+    },
+    "Install the x9bus skill" : {
+      "comment" : "Detail under a coding-agent card: Continue installs the x9bus skill for this client",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstaluj skill x9bus"
+          }
+        }
+      }
+    },
+    "Install the x9bus skill for %@?" : {
+      "comment" : "Confirmation title; the placeholder is a coding-agent client such as Codex",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstalować skill x9bus dla %@?"
           }
         }
       }
@@ -20367,17 +20367,6 @@
         }
       }
     },
-    "The live transcription address cannot be used. Check it in Settings › Providers › Cloud transcription." : {
-      "comment" : "Overlay notice: the configured live transcription address was refused",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Adresu transkrypcji na żywo nie da się użyć. Sprawdź go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
-          }
-        }
-      }
-    },
     "The LOCAL_MODEL environment variable overrides the selected model." : {
       "comment" : "Whisper model picker: an environment variable shadows the saved selection",
       "localizations" : {
@@ -20385,38 +20374,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "LOCAL_MODEL ma pierwszeństwo przed modelem wybranym w aplikacji."
-          }
-        }
-      }
-    },
-    "The transcription connection closed before the recording ended." : {
-      "comment" : "Overlay notice: the live transcription connection was lost mid-recording",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Połączenie z transkrypcją zamknęło się przed końcem nagrania."
-          }
-        }
-      }
-    },
-    "The x9bus skill folder for %@ will be moved to a retained backup beside it, then replaced with the copy bundled in this app. Your other skills and agent configuration are not changed. No listener will be started." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obecny skill x9bus dla %@ zostanie zachowany jako kopia zapasowa, a następnie zastąpiony wersją dołączoną do tej aplikacji.\nPozostałe skille i ustawienia agenta pozostaną bez zmian. Instalacja nie uruchomi nasłuchiwania."
-          }
-        }
-      }
-    },
-    "The x9bus skill lets your coding agent work with x9bus. Once it is installed, the agent can join x9bus under a name of its own, receive what you dictate or type to it, and answer in text or out loud. Installing only adds the skill; a conversation connects when you invoke /x9bus in it." : {
-      "comment" : "Description at the top of the coding-agent card in Settings › Creator. x9bus is a product name; /x9bus is a command the user types — keep both verbatim",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skill x9bus pozwala agentowi do kodowania pracować z x9bus. Po instalacji agent może dołączyć do x9bus pod własną nazwą, odbierać to, co do niego dyktujesz lub piszesz, i odpowiadać tekstem albo głosem. Instalacja tylko dodaje skill; rozmowa łączy się, gdy wywołasz w niej /x9bus."
           }
         }
       }
@@ -20674,6 +20631,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Podpis licencji nie jest poprawnym podpisem Ed25519."
+          }
+        }
+      }
+    },
+    "The live transcription address cannot be used. Check it in Settings › Providers › Cloud transcription." : {
+      "comment" : "Overlay notice: the configured live transcription address was refused",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adresu transkrypcji na żywo nie da się użyć. Sprawdź go w Ustawieniach › Dostawcy › Transkrypcje w chmurze."
           }
         }
       }
@@ -20948,6 +20916,17 @@
         }
       }
     },
+    "The transcription connection closed before the recording ended." : {
+      "comment" : "Overlay notice: the live transcription connection was lost mid-recording",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Połączenie z transkrypcją zamknęło się przed końcem nagrania."
+          }
+        }
+      }
+    },
     "The visible take has no session identity" : {
       "localizations" : {
         "pl" : {
@@ -20964,6 +20943,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dźwięk widocznego nagrania jest niedostępny"
+          }
+        }
+      }
+    },
+    "The x9bus skill folder for %@ will be moved to a retained backup beside it, then replaced with the copy bundled in this app. Your other skills and agent configuration are not changed. No listener will be started." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obecny skill x9bus dla %@ zostanie zachowany jako kopia zapasowa, a następnie zastąpiony wersją dołączoną do tej aplikacji.\nPozostałe skille i ustawienia agenta pozostaną bez zmian. Instalacja nie uruchomi nasłuchiwania."
+          }
+        }
+      }
+    },
+    "The x9bus skill lets your coding agent work with x9bus. Once it is installed, the agent can join x9bus under a name of its own, receive what you dictate or type to it, and answer in text or out loud. Installing only adds the skill; a conversation connects when you invoke /x9bus in it." : {
+      "comment" : "Description at the top of the coding-agent card in Settings › Creator. x9bus is a product name; /x9bus is a command the user types — keep both verbatim",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill x9bus pozwala agentowi do kodowania pracować z x9bus. Po instalacji agent może dołączyć do x9bus pod własną nazwą, odbierać to, co do niego dyktujesz lub piszesz, i odpowiadać tekstem albo głosem. Instalacja tylko dodaje skill; rozmowa łączy się, gdy wywołasz w niej /x9bus."
           }
         }
       }
@@ -23110,351 +23110,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pisz do: %@"
-          }
-        }
-      }
-    },
-    "x9bus - %@" : {
-      "comment" : "Menu bar tooltip; x9bus is the product name, %@ is a status phrase",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus — %@"
-          }
-        }
-      }
-    },
-    "x9bus Agent" : {
-      "comment" : "Agent window title",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agent x9bus"
-          }
-        }
-      }
-    },
-    "x9bus Help" : {
-      "comment" : "Help action in the app tray",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pomoc x9bus"
-          }
-        }
-      }
-    },
-    "x9bus Settings" : {
-      "comment" : "Settings window and tray section title",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustawienia x9bus"
-          }
-        }
-      }
-    },
-    "x9bus Settings…" : {
-      "comment" : "Settings menu command",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustawienia x9bus…"
-          }
-        }
-      }
-    },
-    "x9bus Setup" : {
-      "comment" : "Setup wizard window title: the wizard itself, reopened from Settings (General)",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konfiguracja x9bus"
-          }
-        }
-      }
-    },
-    "x9bus also refreshes its own commands in ~/.local/bin; a command it did not install is never overwritten. No listener is started." : {
-      "comment" : "Install confirmation; ~/.local/bin is a folder path — keep it verbatim",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus odświeża też własne polecenia w ~/.local/bin; polecenia, którego nie zainstalował, nigdy nie nadpisuje. Nasłuch nie jest uruchamiany."
-          }
-        }
-      }
-    },
-    "x9bus corrected settings.json when it started. The record below names the number of changes and any backup it kept." : {
-      "comment" : "About panel: a completed launch repair; settings.json stays verbatim",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "x9bus poprawił plik settings.json przy uruchomieniu. Zapis poniżej podaje liczbę zmian i ewentualną kopię zapasową."
-          }
-        }
-      }
-    },
-    "x9bus could not restart. Your language choice is saved; quit and reopen the app to apply it." : {
-      "comment" : "Language restart unavailable; saved preference remains valid",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nie udało się ponownie uruchomić x9bus. Wybrany język został zapisany. Zamknij aplikację i otwórz ją ponownie, aby go zastosować."
-          }
-        }
-      }
-    },
-    "x9bus couldn't write the Markdown file for “%@”. Check the Transcripts folder shown under Settings › User › Local data, then try again." : {
-      "comment" : "The placeholder is the thread title",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie udało się zapisać pliku Markdown dla „%@”. Sprawdź wskazany w ustawieniach folder Transkrypcje i spróbuj ponownie."
-          }
-        }
-      }
-    },
-    "x9bus does not read this entry in %@, so it has no effect." : {
-      "comment" : "About panel: an unknown or retired .env key; the file path stays verbatim",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "x9bus nie odczytuje tego wpisu z pliku %@, więc nie ma on żadnego wpływu."
-          }
-        }
-      }
-    },
-    "x9bus doesn’t have access yet. If it’s already on in System Settings, macOS may apply it only after you quit and reopen x9bus." : {
-      "comment" : "Informational hint, not an error: access is still missing after a request; reopening may help but is not guaranteed",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus nie ma jeszcze dostępu. Jeśli jest już włączony w Ustawieniach systemowych, macOS może go uwzględnić dopiero po zamknięciu i ponownym otwarciu x9bus."
-          }
-        }
-      }
-    },
-    "x9bus goes back to Basic mode and Agent mode stops working. The key is deleted from this Mac's Keychain. To activate again you will need the key itself, which x9bus cannot show, or a new key from the license page." : {
-      "comment" : "License card: what removing the key does, in the confirmation",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "x9bus wróci do trybu podstawowego, a tryb agentowy przestanie działać. Klucz zostanie usunięty z Pęku kluczy na tym Macu. Żeby znów aktywować licencję, potrzebny będzie sam klucz (x9bus go nie pokaże) albo nowy klucz ze strony licencji."
-          }
-        }
-      }
-    },
-    "x9bus has measured how loudly you speak into this microphone." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Poziom Twojej mowy na tym mikrofonie został już zmierzony."
-          }
-        }
-      }
-    },
-    "x9bus is not ready yet." : {
-      "comment" : "Setup chapter heading when something required for transcription is missing",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus nie jest jeszcze gotowy."
-          }
-        }
-      }
-    },
-    "x9bus is ready." : {
-      "comment" : "Setup chapter heading",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus jest gotowy."
-          }
-        }
-      }
-    },
-    "x9bus left the file unchanged. Correct the file named in the record below, then restart x9bus." : {
-      "comment" : "About panel: a refused launch repair",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "x9bus nie zmienił pliku. Popraw plik wskazany w zapisie poniżej i uruchom x9bus ponownie."
-          }
-        }
-      }
-    },
-    "x9bus license key" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klucz licencyjny x9bus"
-          }
-        }
-      }
-    },
-    "x9bus menu" : {
-      "comment" : "Accessibility title of the menu bar panel; x9bus is the product name",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menu x9bus"
-          }
-        }
-      }
-    },
-    "x9bus quit while this message was being sent. It may already have reached the agent; check before sending it again." : {
-      "comment" : "A held message returned to the composer after a crash during its handoff",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus zamknął się w trakcie wysyłania tej wiadomości. Mogła już dotrzeć do agenta; sprawdź, zanim wyślesz ją ponownie."
-          }
-        }
-      }
-    },
-    "x9bus records on whichever microphone macOS currently uses." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus nagrywa z mikrofonu aktualnie używanego przez macOS."
-          }
-        }
-      }
-    },
-    "x9bus reviews all %lld saved corrections and the suggested rules, then adds the new vocabulary rules it can derive to Dictionary rules. Existing rules, corrections and their history stay as they are." : {
-      "comment" : "Dictionary: confirmation before Learn from corrections; plural",
-      "localizations" : {
-        "pl" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "x9bus przegląda wszystkie %lld zapisane poprawki oraz proponowane reguły i dodaje do Reguł słownika nowe reguły słownictwa, które potrafi z nich wyprowadzić. Istniejące reguły, poprawki i ich historia pozostają bez zmian."
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "x9bus przegląda wszystkie %lld zapisanych poprawek oraz proponowane reguły i dodaje do Reguł słownika nowe reguły słownictwa, które potrafi z nich wyprowadzić. Istniejące reguły, poprawki i ich historia pozostają bez zmian."
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "x9bus przegląda %lld zapisaną poprawkę oraz proponowane reguły i dodaje do Reguł słownika nowe reguły słownictwa, które potrafi z nich wyprowadzić. Istniejące reguły, poprawki i ich historia pozostają bez zmian."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "x9bus przegląda wszystkie %lld zapisane poprawki oraz proponowane reguły i dodaje do Reguł słownika nowe reguły słownictwa, które potrafi z nich wyprowadzić. Istniejące reguły, poprawki i ich historia pozostają bez zmian."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "x9bus skill installed" : {
-      "comment" : "Detail under a coding-agent card: the x9bus skill is in this client's skills folder",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skill x9bus zainstalowany"
-          }
-        }
-      }
-    },
-    "x9bus will add the x9bus skill bundled in this app to %@. Nothing is replaced: if that folder already exists and x9bus did not install it, installation stops without changing it." : {
-      "comment" : "Install confirmation; the placeholder is a folder path such as ~/.codex/skills/x9bus. 'x9bus' is the skill's name — keep it verbatim",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus doda skill x9bus dołączony do tej aplikacji do %@. Nic nie zostanie zastąpione: jeśli ten folder już istnieje, a nie zainstalował go x9bus, instalacja zatrzyma się bez zmian."
-          }
-        }
-      }
-    },
-    "x9bus will not overwrite %@: %@" : {
-      "comment" : "First placeholder is a file path, second a technical diagnostic",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "x9bus will not overwrite %1$@: %2$@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus nie nadpisze %1$@: %2$@"
-          }
-        }
-      }
-    },
-    "x9bus will relaunch as a fresh install." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus uruchomi się ponownie jak po pierwszej instalacji."
-          }
-        }
-      }
-    },
-    "x9bus will replace the skill folder it installed at %@ with the x9bus skill bundled in this app. Changes made inside that folder are not kept." : {
-      "comment" : "Update confirmation; the placeholder is a folder path such as ~/.codex/skills/x9bus. 'x9bus' is the skill's name — keep it verbatim",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus zastąpi zainstalowany przez siebie folder skilla w %@ skillem x9bus dołączonym do tej aplikacji. Zmiany wprowadzone w tym folderze nie zostaną zachowane."
-          }
-        }
-      }
-    },
-    "x9bus will restart in this language and resume setup." : {
-      "comment" : "Whole-app language application explanation",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus uruchomi się ponownie w wybranym języku i wznowi konfigurację."
-          }
-        }
-      }
-    },
-    "x9bus will restart in this language. Your recording must finish first." : {
-      "comment" : "Interface language restart explanation in Settings",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x9bus uruchomi się ponownie w tym języku. Najpierw zakończ nagrywanie."
           }
         }
       }
@@ -27825,27 +27480,6 @@
         }
       }
     },
-    "the x9bus helper is not installed" : {
-      "comment" : "Archive refusal reason: managed helper missing",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "helper x9bus nie jest zainstalowany"
-          }
-        }
-      }
-    },
-    "the x9bus-managed marker is missing or does not match this client and bridge root" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brakuje znacznika zarządzanego przez x9bus lub nie pasuje do tej aplikacji agenta i lokalizacji Agent Bridge."
-          }
-        }
-      }
-    },
     "the agent's lease no longer matches this owner" : {
       "comment" : "Archive refusal reason: lease identity mismatch",
       "localizations" : {
@@ -27864,6 +27498,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "helper nie zwrócił poprawnego pokwitowania"
+          }
+        }
+      }
+    },
+    "the x9bus helper is not installed" : {
+      "comment" : "Archive refusal reason: managed helper missing",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "helper x9bus nie jest zainstalowany"
+          }
+        }
+      }
+    },
+    "the x9bus-managed marker is missing or does not match this client and bridge root" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brakuje znacznika zarządzanego przez x9bus lub nie pasuje do tej aplikacji agenta i lokalizacji Agent Bridge."
           }
         }
       }
@@ -28580,6 +28235,351 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "zapis plików"
+          }
+        }
+      }
+    },
+    "x9bus - %@" : {
+      "comment" : "Menu bar tooltip; x9bus is the product name, %@ is a status phrase",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus — %@"
+          }
+        }
+      }
+    },
+    "x9bus Agent" : {
+      "comment" : "Agent window title",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent x9bus"
+          }
+        }
+      }
+    },
+    "x9bus Help" : {
+      "comment" : "Help action in the app tray",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomoc x9bus"
+          }
+        }
+      }
+    },
+    "x9bus Settings" : {
+      "comment" : "Settings window and tray section title",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienia x9bus"
+          }
+        }
+      }
+    },
+    "x9bus Settings…" : {
+      "comment" : "Settings menu command",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienia x9bus…"
+          }
+        }
+      }
+    },
+    "x9bus Setup" : {
+      "comment" : "Setup wizard window title: the wizard itself, reopened from Settings (General)",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfiguracja x9bus"
+          }
+        }
+      }
+    },
+    "x9bus also refreshes its own commands in ~/.local/bin; a command it did not install is never overwritten. No listener is started." : {
+      "comment" : "Install confirmation; ~/.local/bin is a folder path — keep it verbatim",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus odświeża też własne polecenia w ~/.local/bin; polecenia, którego nie zainstalował, nigdy nie nadpisuje. Nasłuch nie jest uruchamiany."
+          }
+        }
+      }
+    },
+    "x9bus corrected settings.json when it started. The record below names the number of changes and any backup it kept." : {
+      "comment" : "About panel: a completed launch repair; settings.json stays verbatim",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "x9bus poprawił plik settings.json przy uruchomieniu. Zapis poniżej podaje liczbę zmian i ewentualną kopię zapasową."
+          }
+        }
+      }
+    },
+    "x9bus could not restart. Your language choice is saved; quit and reopen the app to apply it." : {
+      "comment" : "Language restart unavailable; saved preference remains valid",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nie udało się ponownie uruchomić x9bus. Wybrany język został zapisany. Zamknij aplikację i otwórz ją ponownie, aby go zastosować."
+          }
+        }
+      }
+    },
+    "x9bus couldn't write the Markdown file for “%@”. Check the Transcripts folder shown under Settings › User › Local data, then try again." : {
+      "comment" : "The placeholder is the thread title",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zapisać pliku Markdown dla „%@”. Sprawdź wskazany w ustawieniach folder Transkrypcje i spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "x9bus does not read this entry in %@, so it has no effect." : {
+      "comment" : "About panel: an unknown or retired .env key; the file path stays verbatim",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "x9bus nie odczytuje tego wpisu z pliku %@, więc nie ma on żadnego wpływu."
+          }
+        }
+      }
+    },
+    "x9bus doesn’t have access yet. If it’s already on in System Settings, macOS may apply it only after you quit and reopen x9bus." : {
+      "comment" : "Informational hint, not an error: access is still missing after a request; reopening may help but is not guaranteed",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus nie ma jeszcze dostępu. Jeśli jest już włączony w Ustawieniach systemowych, macOS może go uwzględnić dopiero po zamknięciu i ponownym otwarciu x9bus."
+          }
+        }
+      }
+    },
+    "x9bus goes back to Basic mode and Agent mode stops working. The key is deleted from this Mac's Keychain. To activate again you will need the key itself, which x9bus cannot show, or a new key from the license page." : {
+      "comment" : "License card: what removing the key does, in the confirmation",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "x9bus wróci do trybu podstawowego, a tryb agentowy przestanie działać. Klucz zostanie usunięty z Pęku kluczy na tym Macu. Żeby znów aktywować licencję, potrzebny będzie sam klucz (x9bus go nie pokaże) albo nowy klucz ze strony licencji."
+          }
+        }
+      }
+    },
+    "x9bus has measured how loudly you speak into this microphone." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poziom Twojej mowy na tym mikrofonie został już zmierzony."
+          }
+        }
+      }
+    },
+    "x9bus is not ready yet." : {
+      "comment" : "Setup chapter heading when something required for transcription is missing",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus nie jest jeszcze gotowy."
+          }
+        }
+      }
+    },
+    "x9bus is ready." : {
+      "comment" : "Setup chapter heading",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus jest gotowy."
+          }
+        }
+      }
+    },
+    "x9bus left the file unchanged. Correct the file named in the record below, then restart x9bus." : {
+      "comment" : "About panel: a refused launch repair",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "x9bus nie zmienił pliku. Popraw plik wskazany w zapisie poniżej i uruchom x9bus ponownie."
+          }
+        }
+      }
+    },
+    "x9bus license key" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klucz licencyjny x9bus"
+          }
+        }
+      }
+    },
+    "x9bus menu" : {
+      "comment" : "Accessibility title of the menu bar panel; x9bus is the product name",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu x9bus"
+          }
+        }
+      }
+    },
+    "x9bus quit while this message was being sent. It may already have reached the agent; check before sending it again." : {
+      "comment" : "A held message returned to the composer after a crash during its handoff",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus zamknął się w trakcie wysyłania tej wiadomości. Mogła już dotrzeć do agenta; sprawdź, zanim wyślesz ją ponownie."
+          }
+        }
+      }
+    },
+    "x9bus records on whichever microphone macOS currently uses." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus nagrywa z mikrofonu aktualnie używanego przez macOS."
+          }
+        }
+      }
+    },
+    "x9bus reviews all %lld saved corrections and the suggested rules, then adds the new vocabulary rules it can derive to Dictionary rules. Existing rules, corrections and their history stay as they are." : {
+      "comment" : "Dictionary: confirmation before Learn from corrections; plural",
+      "localizations" : {
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "x9bus przegląda wszystkie %lld zapisane poprawki oraz proponowane reguły i dodaje do Reguł słownika nowe reguły słownictwa, które potrafi z nich wyprowadzić. Istniejące reguły, poprawki i ich historia pozostają bez zmian."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "x9bus przegląda wszystkie %lld zapisanych poprawek oraz proponowane reguły i dodaje do Reguł słownika nowe reguły słownictwa, które potrafi z nich wyprowadzić. Istniejące reguły, poprawki i ich historia pozostają bez zmian."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "x9bus przegląda %lld zapisaną poprawkę oraz proponowane reguły i dodaje do Reguł słownika nowe reguły słownictwa, które potrafi z nich wyprowadzić. Istniejące reguły, poprawki i ich historia pozostają bez zmian."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "x9bus przegląda wszystkie %lld zapisane poprawki oraz proponowane reguły i dodaje do Reguł słownika nowe reguły słownictwa, które potrafi z nich wyprowadzić. Istniejące reguły, poprawki i ich historia pozostają bez zmian."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "x9bus skill installed" : {
+      "comment" : "Detail under a coding-agent card: the x9bus skill is in this client's skills folder",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill x9bus zainstalowany"
+          }
+        }
+      }
+    },
+    "x9bus will add the x9bus skill bundled in this app to %@. Nothing is replaced: if that folder already exists and x9bus did not install it, installation stops without changing it." : {
+      "comment" : "Install confirmation; the placeholder is a folder path such as ~/.codex/skills/x9bus. 'x9bus' is the skill's name — keep it verbatim",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus doda skill x9bus dołączony do tej aplikacji do %@. Nic nie zostanie zastąpione: jeśli ten folder już istnieje, a nie zainstalował go x9bus, instalacja zatrzyma się bez zmian."
+          }
+        }
+      }
+    },
+    "x9bus will not overwrite %@: %@" : {
+      "comment" : "First placeholder is a file path, second a technical diagnostic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "x9bus will not overwrite %1$@: %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus nie nadpisze %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "x9bus will relaunch as a fresh install." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus uruchomi się ponownie jak po pierwszej instalacji."
+          }
+        }
+      }
+    },
+    "x9bus will replace the skill folder it installed at %@ with the x9bus skill bundled in this app. Changes made inside that folder are not kept." : {
+      "comment" : "Update confirmation; the placeholder is a folder path such as ~/.codex/skills/x9bus. 'x9bus' is the skill's name — keep it verbatim",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus zastąpi zainstalowany przez siebie folder skilla w %@ skillem x9bus dołączonym do tej aplikacji. Zmiany wprowadzone w tym folderze nie zostaną zachowane."
+          }
+        }
+      }
+    },
+    "x9bus will restart in this language and resume setup." : {
+      "comment" : "Whole-app language application explanation",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus uruchomi się ponownie w wybranym języku i wznowi konfigurację."
+          }
+        }
+      }
+    },
+    "x9bus will restart in this language. Your recording must finish first." : {
+      "comment" : "Interface language restart explanation in Settings",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x9bus uruchomi się ponownie w tym języku. Najpierw zakończ nagrywanie."
           }
         }
       }
