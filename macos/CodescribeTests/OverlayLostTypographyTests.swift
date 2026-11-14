@@ -79,8 +79,8 @@ final class OverlayLostTypographyTests: XCTestCase {
       let layout = NSLayoutManager()
       let body = ceil(layout.defaultLineHeight(for: .systemFont(ofSize: size * scale)))
       let metadata = ceil(layout.defaultLineHeight(for: .systemFont(ofSize: 10 * scale)))
-      // Two prose lines, two metadata lines, bubble padding and list anchors.
-      let expected = 2 * body + 2 * metadata + 10 + 24 + 16 + 12 + 1
+      // One prose line, route metadata, bubble padding and list anchors.
+      let expected = body + metadata + 5 + 24 + 16 + 1
       XCTAssertEqual(
         OverlayIntercomWidgetLayout.minimumReadableConversationHeight(scale: scale),
         expected, accuracy: 0.001)
@@ -97,14 +97,15 @@ final class OverlayLostTypographyTests: XCTestCase {
       let width = max(900, metrics.actionsWidth + 100)
       let chrome = OverlayIntercomWidgetLayout.controlHeight(scale: scale)
         + OverlayIntercomWidgetLayout.contextStripHeight(scale: scale)
-      // Three body lines with 5 pt between them, the route line, 2 * 4 pt
-      // padding and 5 pt spacing: the literals are measured apart from the product.
-      let boundary = chrome + 3 * body + 2 * 5 + metadata + 8 + 5
+      // One body line, the route line, 2 * 4 pt padding and 5 pt spacing:
+      // the literals are measured apart from the product.
+      let boundary = chrome + body + metadata + 8 + 5
       XCTAssertNil(metrics.compactPreviewLayout(width: width, cardHeight: boundary - 0.5))
       let admitted = try XCTUnwrap(
         metrics.compactPreviewLayout(width: width, cardHeight: boundary))
-      XCTAssertEqual(admitted.height, 3 * body + 2 * 5 + metadata + 8 + 5, accuracy: 0.001)
+      XCTAssertEqual(admitted.height, body + metadata + 8 + 5, accuracy: 0.001)
       XCTAssertFalse(admitted.showsComposer, "The minimum preview cannot admit the full composer")
+      XCTAssertFalse(admitted.suppressesHoverPreview, "One line keeps the hover browser available")
     }
   }
 

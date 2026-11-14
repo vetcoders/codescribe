@@ -2329,7 +2329,9 @@ private struct OverlayIntercomCard: View {
       // An open conversation's bar is one row (Maciej, 2026-11-03: "jest za
       // gruby … żeby on był jednorzędowy"). Its descriptor rides the name line;
       // only a resting card's context tier keeps the separate metadata line.
-      let showsContext = !expanded && content != .header && conversation != nil
+      let showsInlineComposer = !expanded && preview?.showsComposer == true && conversation != nil
+      let showsContext =
+        !expanded && !showsInlineComposer && content != .header && conversation != nil
       let titleBarHeight =
         OverlayIntercomWidgetLayout.controlHeight(scale: scale)
         + (showsContext ? OverlayIntercomWidgetLayout.contextStripHeight(scale: scale) : 0)
@@ -2380,9 +2382,10 @@ private struct OverlayIntercomCard: View {
               .modifier(
                 OverlayIntercomPreviewHint(
                   conversation: conversation, palette: palette, textScale: scale,
-                  showsHint:
-                    !(expanded || controller.desktop.openInstance(for: identity) != nil
-                    || preview?.showsComposer == true),
+                  showsHint: OverlayIntercomWidgetLayout.showsRosterMessageHint(
+                    expanded: expanded,
+                    detached: controller.desktop.openInstance(for: identity) != nil,
+                    hasInlinePreview: preview?.suppressesHoverPreview == true),
                   hintDelay: 0.35,
                   onOpen: { if canOpenConversation { controller.expand(identity) } },
                   dot: identity.digit == "0"
@@ -2428,9 +2431,10 @@ private struct OverlayIntercomCard: View {
               .modifier(
                 OverlayIntercomPreviewHint(
                   conversation: conversation, palette: palette, textScale: scale,
-                  showsHint:
-                    !(expanded || controller.desktop.openInstance(for: identity) != nil
-                    || preview?.showsComposer == true),
+                  showsHint: OverlayIntercomWidgetLayout.showsRosterMessageHint(
+                    expanded: expanded,
+                    detached: controller.desktop.openInstance(for: identity) != nil,
+                    hasInlinePreview: preview?.suppressesHoverPreview == true),
                   hintDelay: 0.35,
                   onOpen: { if canOpenConversation { controller.expand(identity) } },
                   dot: identity.digit == "0"
@@ -2526,17 +2530,18 @@ private struct OverlayIntercomCard: View {
     let row = expanded ? IntercomRowControls.all : controller.rowControls
     let contentTier = controller.contentMetrics.cardContent(
       width: controller.groupWidth, cardHeight: controller.groupCardHeight)
-    let hasInlinePreview =
-      controller.contentMetrics.compactPreviewLayout(
-        width: controller.groupWidth, cardHeight: controller.groupCardHeight)?.showsComposer
-      == true
+    let preview = controller.contentMetrics.compactPreviewLayout(
+      width: controller.groupWidth, cardHeight: controller.groupCardHeight)
+    let showsInlineComposer = !expanded && preview?.showsComposer == true && conversation != nil
+    let hasInlinePreview = preview?.suppressesHoverPreview == true
     // A header-only card has no context strip below it, so the metadata joins
     // the name line instead of vanishing with the card height (Maciej,
     // 2026-10-28: "meta … na niskim … powinien wchodzić w skład linii").
-    // An expanded card's one-row bar carries it the same way (Maciej,
-    // 2026-11-03): visible, never on a second strip of the plate.
+    // An expanded or inline-composer card's one-row bar carries it the same
+    // way (Maciej, 2026-11-03): visible, never on a second strip of the plate.
     let inlineDescriptor: String? = {
-      guard row.marks, expanded || contentTier == .header, let conversation else { return nil }
+      guard row.marks, expanded || showsInlineComposer || contentTier == .header, let conversation
+      else { return nil }
       let text =
         (state.conversationAgentDescriptor(conversation)
         ?? conversation.owner?.provider)?

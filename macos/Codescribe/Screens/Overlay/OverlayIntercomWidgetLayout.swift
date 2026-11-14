@@ -16,6 +16,7 @@ enum IntercomCardContent: Equatable, Sendable {
 struct IntercomCompactPreviewLayout: Equatable {
   let height: CGFloat
   let showsComposer: Bool
+  let suppressesHoverPreview: Bool
   let composerEditorHeightLimit: CGFloat
 }
 
@@ -131,11 +132,10 @@ struct IntercomPreviewTypography: Equatable, Sendable {
     lineHeight = ceil(layout.defaultLineHeight(for: font))
     metadataLineHeight = ceil(layout.defaultLineHeight(for: .systemFont(ofSize: 10 * scale)))
     editorHeightLimit = 28 * scale
-    // The shared composer owns the stacked editor/action-row measurements.
-    // Only ConversationView's external insets belong to this admission gate.
+    // The shared corner composer places `+`, editable text and trailing actions
+    // on one row; only ConversationView's external insets are added here.
     composerHeight =
-      ComposerControlMetrics.intercomComposerHeight(
-        editorHeight: editorHeightLimit, scale: scale) + 6 + 8
+      ComposerControlMetrics.intercomComposerHeight(editorHeight: 0, scale: scale) + 6 + 8
     composerWidth = ComposerControlMetrics.intercomComposerMinimumWidth(scale: scale) + 2 * 12
     minimumReadableConversationHeight =
       OverlayIntercomWidgetLayout.minimumReadableConversationHeight(scale: scale)
@@ -280,8 +280,9 @@ struct IntercomContentMetrics: Equatable, Sendable {
     let scale = nameFontSize / 11
     let type = IntercomPreviewTypography.measured(scale: scale)
     guard width - 24 >= type.readableWordWidth else { return nil }
+    let controlHeight = OverlayIntercomWidgetLayout.controlHeight(scale: scale)
     let available =
-      cardHeight - OverlayIntercomWidgetLayout.controlHeight(scale: scale)
+      cardHeight - controlHeight
       - OverlayIntercomWidgetLayout.contextStripHeight(scale: scale)
     let minimumBodyHeight =
       CGFloat(OverlayIntercomWidgetLayout.minimumCompactPreviewBodyLines)
@@ -292,16 +293,30 @@ struct IntercomContentMetrics: Equatable, Sendable {
       + 2 * OverlayIntercomWidgetLayout.compactPreviewVerticalPadding
       + OverlayIntercomWidgetLayout.compactPreviewSpacing
     guard available >= minimum else { return nil }
+    let hoverSuppressionBodyHeight =
+      CGFloat(OverlayIntercomWidgetLayout.hoverSuppressionPreviewBodyLines)
+      * (type.lineHeight + OverlayIntercomWidgetLayout.compactPreviewBodyLineSpacing)
+      - OverlayIntercomWidgetLayout.compactPreviewBodyLineSpacing
+    let hoverSuppressionMinimum =
+      hoverSuppressionBodyHeight + type.metadataLineHeight
+      + 2 * OverlayIntercomWidgetLayout.compactPreviewVerticalPadding
+      + OverlayIntercomWidgetLayout.compactPreviewSpacing
     // The full renderer caps its bubbles more narrowly than the passive preview.
     // Preserve a readable text measure inside the bubble's own 12pt padding too.
     let readableConversationWidth =
       OverlayConversationView.bubbleCap(
         contentWidth: width, textScale: scale, presentation: .intercom) - 2 * 12
+    // When the inline composer is active, the descriptor rides the one-row card
+    // bar just like an expanded card, returning the context strip to history.
+    let conversationAvailable = cardHeight - controlHeight
+    let showsComposer =
+      width >= type.composerWidth
+      && readableConversationWidth >= type.readableMessageWidth
+      && conversationAvailable >= type.minimumReadableConversationHeight + type.composerHeight
     return IntercomCompactPreviewLayout(
-      height: available,
-      showsComposer: width >= type.composerWidth
-        && readableConversationWidth >= type.readableMessageWidth
-        && available >= type.minimumReadableConversationHeight + type.composerHeight,
+      height: showsComposer ? conversationAvailable : available,
+      showsComposer: showsComposer,
+      suppressesHoverPreview: showsComposer || available >= hoverSuppressionMinimum,
       composerEditorHeightLimit: type.editorHeightLimit)
   }
 
@@ -351,7 +366,8 @@ enum OverlayIntercomWidgetLayout {
   static let compactPreviewVerticalPadding: CGFloat = 4
   static let compactPreviewSpacing: CGFloat = 5
   static let compactPreviewBodyLineSpacing: CGFloat = 5
-  static let minimumCompactPreviewBodyLines = 3
+  static let minimumCompactPreviewBodyLines = 1
+  static let hoverSuppressionPreviewBodyLines = 3
   static let headerHeight: CGFloat = 30
   static let rowHeight: CGFloat = 30
   /// Tight enough that the stack reads as one list, not a column of buttons.
@@ -379,17 +395,17 @@ enum OverlayIntercomWidgetLayout {
   /// dropped instead of squeezing the name.
   static func minimumReadableDescriptorWidth(scale: CGFloat) -> CGFloat { 80 * scale }
 
-  /// OverlayConversationView.messageBubble: route + two prose lines + footer,
-  /// 5pt between its three sections and 12pt padding on either edge. The list
-  /// adds 8pt top/bottom, 12pt before its 1pt bottom anchor. Optional taller content
-  /// still scrolls; this is the same reading budget used by the input gate.
+  /// OverlayConversationView.messageBubble: route + one prose line, 5pt
+  /// between them and 12pt padding on either edge. The list adds 8pt
+  /// top/bottom and its 1pt bottom anchor; taller history scrolls beneath the
+  /// glass header and composer.
   static func minimumReadableConversationHeight(scale: CGFloat) -> CGFloat {
     let layout = NSLayoutManager()
     let body = ceil(
       layout.defaultLineHeight(
         for: .systemFont(ofSize: OverlayConversationMessageContent.bodyFontSize * scale)))
     let metadata = ceil(layout.defaultLineHeight(for: .systemFont(ofSize: 10 * scale)))
-    return 2 * body + 2 * metadata + 2 * 5 + 2 * 12 + 2 * 8 + 12 + 1
+    return body + metadata + 5 + 2 * 12 + 2 * 8 + 1
   }
 
   /// One corner for the header, every row and a mini fiszka. A radius of half

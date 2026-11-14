@@ -158,7 +158,7 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
     XCTAssertEqual(presentation.expanded, [cards[1]])
   }
 
-  func testCompactPreviewWaitsForThreeBodyLinesAndHintCoversTheGap() throws {
+  func testCompactPreviewStartsAtOneBodyLineAndSuppressesHoverAtThreeLinesOrComposer() throws {
     for scale in [CGFloat(0.8), 1, 1.6, 2] {
       let metrics = IntercomContentMetrics(names: ["Agent"], digits: ["2"], scale: scale)
       let width = max(metrics.actionsWidth, 400 * scale)
@@ -182,28 +182,59 @@ final class OverlayIntercomWidgetLayoutTests: XCTestCase {
       let beforeInline = minimumPreviewHeight - 0.5
       XCTAssertEqual(metrics.cardContent(width: width, cardHeight: beforeInline), .context)
       XCTAssertNil(metrics.compactPreviewLayout(width: width, cardHeight: beforeInline))
-      XCTAssertTrue(
-        Layout.showsRosterMessageHint(
-          expanded: false, detached: false, hasInlinePreview: false),
-        "A tall context card still shows the hover preview until three inline lines fit")
 
       let minimumInline = try XCTUnwrap(
         metrics.compactPreviewLayout(width: width, cardHeight: minimumPreviewHeight))
       XCTAssertEqual(
         metrics.cardContent(width: width, cardHeight: minimumPreviewHeight), .preview)
       XCTAssertGreaterThanOrEqual(minimumInline.height, bodyHeight + type.metadataLineHeight)
+      XCTAssertFalse(minimumInline.showsComposer)
+      XCTAssertFalse(minimumInline.suppressesHoverPreview)
+      XCTAssertTrue(
+        Layout.showsRosterMessageHint(
+          expanded: false, detached: false,
+          hasInlinePreview: minimumInline.suppressesHoverPreview),
+        "A one-line inline excerpt keeps the hover browser available")
+
+      let threeLineBodyHeight =
+        CGFloat(Layout.hoverSuppressionPreviewBodyLines)
+        * (type.lineHeight + Layout.compactPreviewBodyLineSpacing)
+        - Layout.compactPreviewBodyLineSpacing
+      let threeLineHeight =
+        row + Layout.contextStripHeight(scale: scale)
+        + threeLineBodyHeight + type.metadataLineHeight + 2 * Layout.compactPreviewVerticalPadding
+        + Layout.compactPreviewSpacing
+      let threeLineInline = try XCTUnwrap(
+        metrics.compactPreviewLayout(width: width, cardHeight: threeLineHeight))
+      XCTAssertTrue(threeLineInline.suppressesHoverPreview)
       XCTAssertFalse(
         Layout.showsRosterMessageHint(
-          expanded: false, detached: false, hasInlinePreview: true),
-        "The full three-line inline preview suppresses duplicate hover content")
+          expanded: false, detached: false,
+          hasInlinePreview: threeLineInline.suppressesHoverPreview),
+        "Three inline body lines or an active composer suppresses the redundant hover popup")
 
       let later = try XCTUnwrap(metrics.compactPreviewLayout(width: width, cardHeight: 8 * row))
       XCTAssertEqual(metrics.cardContent(width: width, cardHeight: 8 * row), .preview)
+      XCTAssertTrue(later.showsComposer)
+      XCTAssertTrue(later.suppressesHoverPreview)
       XCTAssertGreaterThan(later.height, 3 * row)
       XCTAssertLessThan(later.height, 8 * row)
       let shorter = try XCTUnwrap(metrics.compactPreviewLayout(width: width, cardHeight: 5 * row))
       XCTAssertLessThan(shorter.height, later.height)
       XCTAssertGreaterThan(shorter.height, 0)
+    }
+    for scale in [CGFloat(0.8), 1] {
+      let metrics = IntercomContentMetrics(
+        names: ["Klaudiusz", "lena", "Andrew", "Andrzej", "Wiktor"],
+        digits: ["1", "2", "3", "4", "7"], scale: scale)
+      let cardHeight = metrics.fittedCardHeight(300, count: 5, available: 950)
+      let layout = try XCTUnwrap(
+        metrics.compactPreviewLayout(width: max(metrics.actionsWidth, 339), cardHeight: cardHeight))
+      XCTAssertTrue(
+        layout.showsComposer,
+        "Five cards stretched on a 950pt display must admit the single-row composer at scale \(scale)"
+      )
+      XCTAssertTrue(layout.suppressesHoverPreview)
     }
     XCTAssertFalse(
       Layout.showsRosterMessageHint(expanded: true, detached: false, hasInlinePreview: false))

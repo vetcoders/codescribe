@@ -937,7 +937,7 @@ enum ComposerControlMetrics {
   static let intercomSpacing: CGFloat = 4
   static let intercomHorizontalPadding: CGFloat = 8
   static let intercomVerticalPadding: CGFloat = 4
-  static let intercomMinimumHeight = intercomComposerHeight(editorHeight: hitTargetSize, scale: 1)
+  static let intercomMinimumHeight = intercomComposerHeight(editorHeight: 0, scale: 1)
 
   /// Reserve a bounded supplementary region even before reply/attachment content
   /// arrives. Pasting must not raise admission and unmount the active editor.
@@ -946,13 +946,19 @@ enum ComposerControlMetrics {
     return 3 * line + 4 + 30 + intercomSpacing
   }
 
-  /// Full compact body and its bounded supplementary region; external
-  /// conversation insets are additional. The editor cap retains a full line.
+  /// Single-row compact corner composer (`+`, editable field, microphone and
+  /// Send on one row). Optional reply/attachment trays scroll inside
+  /// `intercomSupplementaryHeight(scale:)` once present and do not inflate
+  /// resting admission; external conversation insets are additional.
   static func intercomComposerHeight(editorHeight: CGFloat, scale: CGFloat) -> CGFloat {
-    let minimumEditorHeight = ComposerTextLayout.minimumHeight(fontSize: textSize * scale)
-    return max(minimumEditorHeight, editorHeight) + hitTargetSize
-      + intercomSpacing + 2 * intercomVerticalPadding
-      + intercomSupplementaryHeight(scale: scale) + intercomSpacing
+    let lineHeight = ComposerTextLayout.lineHeight(fontSize: textSize * scale)
+    let actionHeight = min(hitTargetSize, 2 * lineHeight)
+    let verticalPadding = min(
+      intercomVerticalPadding, max(0, (2 * lineHeight - actionHeight) / 2))
+    let minimumRowHeight = max(
+      actionHeight,
+      ComposerTextLayout.resolve(contentHeight: 0, lineHeight: lineHeight).height)
+    return max(minimumRowHeight, editorHeight) + 2 * verticalPadding
   }
 
   /// The editor and toolbar occupy separate rows. Budget all three controls,
