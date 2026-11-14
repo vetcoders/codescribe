@@ -364,29 +364,12 @@ struct OverlayConversationComposer: View {
       }
       let attached = attachments
       if !attached.isEmpty {
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 6) {
-            ForEach(attached, id: \.self) { path in
-              OverlayComposerAttachmentPill(
-                path: path, palette: palette,
-                onReplace: { current, annotated in replaceAttachment(current, with: annotated) },
-                onDetach: { current in detach(current) }
-              ) { detach(path) }
-            }
-          }
-          // The chips keep their own sideways scrolling; the pin only makes
-          // sure a scroller the system forces back is the overlay one.
-          .csAutohidingScrollers(.includesHorizontal)
-        }
-        // A horizontal ScrollView has no intrinsic row height. Reserve the
-        // pill's actual space so compression cannot put it over the first line.
-        .frame(height: 30)
-        .accessibilityIdentifier("overlay-conversation-attachments")
-        // Maciej, 2026-10-17 01:15Z: the chips sit above the editor whose
-        // tracking set the I-beam. The row claims the arrow; the editable
-        // field keeps its text cursor, since editable text never inherits
-        // menu ownership.
-        .background { OverlayMenuCursorRegion() }
+        OverlayComposerAttachmentStrip(
+          attachments: attached,
+          palette: palette,
+          onReplace: { current, annotated in replaceAttachment(current, with: annotated) },
+          onDetach: { current in detach(current) }
+        )
       }
       if let pasteError, isCompact {
         Text(verbatim: pasteError)
@@ -833,6 +816,313 @@ enum ConversationAttachmentLabel {
     else { return nil }
     let chosen = stored.dropFirst(hashLength + 1)
     return chosen.isEmpty ? nil : String(chosen)
+  }
+}
+
+/// Horizontal scroll state for an attachment pill strip, tracking whether more
+/// attachments sit beyond the leading or trailing edge of the visible viewport.
+struct OverlayAttachmentStripOverflow: Equatable {
+  var measured = false
+  var leading = false
+  var trailing = false
+}
+
+/// Bridges the horizontal attachment `ScrollView` to its underlying `NSScrollView`
+/// so leading/trailing arrow buttons can step through overflowing attachment pills
+/// with a click (including with a standard mouse or Universal Control) and report
+/// exact overflow edges synchronously.
+@MainActor
+@Observable
+final class OverlayAttachmentScrollController {
+  private(set) var overflow = OverlayAttachmentStripOverflow()
+  @ObservationIgnored private weak var scrollView: NSScrollView?
+  @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+  func attach(to scrollView: NSScrollView) {
+    if self.scrollView !== scrollView {
+      detach()
+      self.scrollView = scrollView
+      let clip = scrollView.contentView
+      clip.postsBoundsChangedNotifications = true
+      clip.postsFrameChangedNotifications = true
+      let center = NotificationCenter.default
+      observers.append(
+        center.addObserver(
+          forName: NSView.boundsDidChangeNotification, object: clip, queue: .main
+        ) { [weak self] _ in
+          MainActor.assumeIsolated { self?.refresh() }
+        })
+      observers.append(
+        center.addObserver(
+          forName: NSView.frameDidChangeNotification, object: clip, queue: .main
+        ) { [weak self] _ in
+          MainActor.assumeIsolated { self?.refresh() }
+        })
+      if let document = scrollView.documentView {
+        document.postsFrameChangedNotifications = true
+        observers.append(
+          center.addObserver(
+            forName: NSView.frameDidChangeNotification, object: document, queue: .main
+          ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+          })
+      }
+    }
+    refresh()
+  }
+
+  func detach() {
+    for observer in observers {
+      NotificationCenter.default.removeObserver(observer)
+    }
+    observers.removeAll()
+    scrollView = nil
+  }
+
+  private func resolvedDocumentWidth(in scrollView: NSScrollView) -> CGFloat {
+    guard let document = scrollView.documentView else { return 0 }
+    return max(document.frame.width, document.fittingSize.width)
+  }
+
+  func refresh() {
+    guard let scrollView else { return }
+    let clip = scrollView.contentView
+    let visible = clip.bounds
+    let contentWidth = resolvedDocumentWidth(in: scrollView)
+    guard visible.width > 0, contentWidth > 0 else { return }
+    let next = OverlayAttachmentStripOverflow(
+      measured: true,
+      leading: visible.minX > 1,
+      trailing: visible.maxX < contentWidth - 1
+    )
+    if overflow != next {
+      overflow = next
+    }
+  }
+
+  func scrollForward() {
+    guard let scrollView else { return }
+    let clip = scrollView.contentView
+    let visible = clip.bounds
+    let contentWidth = resolvedDocumentWidth(in: scrollView)
+    if let document = scrollView.documentView, document.frame.width < contentWidth {
+      document.setFrameSize(
+        NSSize(width: contentWidth, height: max(visible.height, document.frame.height)))
+    }
+    let maxOriginX = max(0, contentWidth - visible.width)
+    guard maxOriginX > 0 else { return }
+    let step = max(96, visible.width * 0.72)
+    let targetX = min(maxOriginX, visible.minX + step)
+    clip.scroll(to: NSPoint(x: targetX, y: visible.origin.y))
+    scrollView.reflectScrolledClipView(clip)
+    refresh()
+  }
+
+  func scrollBackward() {
+    guard let scrollView else { return }
+    let clip = scrollView.contentView
+    let visible = clip.bounds
+    let step = max(96, visible.width * 0.72)
+    let targetX = max(0, visible.minX - step)
+    clip.scroll(to: NSPoint(x: targetX, y: visible.origin.y))
+    scrollView.reflectScrolledClipView(clip)
+    refresh()
+  }
+}
+
+/// Attaches `OverlayAttachmentScrollController` to the enclosing horizontal `NSScrollView`.
+struct OverlayAttachmentScrollBridge: NSViewRepresentable {
+  let controller: OverlayAttachmentScrollController
+
+  func makeNSView(context: Context) -> BridgeView {
+    let view = BridgeView()
+    view.controller = controller
+    return view
+  }
+
+  func updateNSView(_ nsView: BridgeView, context: Context) {
+    nsView.controller = controller
+    nsView.attachIfNeeded()
+  }
+
+  static func dismantleNSView(_ nsView: BridgeView, coordinator: ()) {
+    nsView.controller?.detach()
+    nsView.controller = nil
+  }
+
+  @MainActor
+  final class BridgeView: NSView {
+    weak var controller: OverlayAttachmentScrollController?
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidMoveToSuperview() {
+      super.viewDidMoveToSuperview()
+      attachIfNeeded()
+    }
+
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      attachIfNeeded()
+    }
+
+    override func layout() {
+      super.layout()
+      DispatchQueue.main.async { [weak self] in
+        self?.attachIfNeeded()
+      }
+    }
+
+    func attachIfNeeded() {
+      guard let controller, let scrollView = enclosingScrollView else { return }
+      controller.attach(to: scrollView)
+    }
+  }
+}
+
+/// Horizontal strip of staged composer attachments with leading/trailing arrow
+/// controls whenever multiple attachments overflow the visible strip width.
+struct OverlayComposerAttachmentStrip: View {
+  let attachments: [String]
+  let palette: OverlayAppearancePalette
+  var onReplace: ((_ current: String, _ annotated: String) -> Void)? = nil
+  var onDetach: ((_ current: String) -> Void)? = nil
+  @State private var scrollController = OverlayAttachmentScrollController()
+  @State private var geometryOverflow = OverlayAttachmentStripOverflow()
+
+  private var effectiveOverflow: OverlayAttachmentStripOverflow {
+    if scrollController.overflow.measured {
+      return scrollController.overflow
+    }
+    return geometryOverflow
+  }
+
+  var showsLeadingArrow: Bool {
+    attachments.count > 1 && effectiveOverflow.leading
+  }
+
+  var showsTrailingArrow: Bool {
+    guard attachments.count > 1 else { return false }
+    if !effectiveOverflow.measured { return true }
+    return effectiveOverflow.trailing
+  }
+
+  var body: some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(spacing: 6) {
+        ForEach(attachments, id: \.self) { path in
+          OverlayComposerAttachmentPill(
+            path: path, palette: palette,
+            onReplace: onReplace,
+            onDetach: onDetach
+          ) { onDetach?(path) }
+        }
+      }
+      // The chips keep their own sideways scrolling; the pin only makes
+      // sure a scroller the system forces back is the overlay one.
+      .csAutohidingScrollers(.includesHorizontal)
+      .background(OverlayAttachmentScrollBridge(controller: scrollController))
+    }
+    .onScrollGeometryChange(for: OverlayAttachmentStripOverflow.self) { geometry in
+      let contentWidth = geometry.contentSize.width
+      let visible = geometry.visibleRect
+      guard contentWidth > 0, visible.width > 0 else {
+        return OverlayAttachmentStripOverflow()
+      }
+      return OverlayAttachmentStripOverflow(
+        measured: true,
+        leading: visible.minX > 1,
+        trailing: visible.maxX < contentWidth - 1
+      )
+    } action: { _, updated in
+      if geometryOverflow != updated {
+        geometryOverflow = updated
+      }
+    }
+    // A horizontal ScrollView has no intrinsic row height. Reserve the
+    // pill's actual space so compression cannot put it over the first line.
+    .frame(height: 30)
+    .overlay(alignment: .leading) {
+      if showsLeadingArrow {
+        HStack(spacing: 0) {
+          arrowButton(
+            symbol: "chevron.left",
+            label: String(localized: "Previous"),
+            identifier: "overlay-conversation-attachments-previous",
+            action: { scrollController.scrollBackward() }
+          )
+          LinearGradient(
+            colors: [
+              palette.desktopBackground.color.opacity(0.88),
+              palette.desktopBackground.color.opacity(0),
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+          )
+          .frame(width: 12, height: 30)
+          .allowsHitTesting(false)
+        }
+      }
+    }
+    .overlay(alignment: .trailing) {
+      if showsTrailingArrow {
+        HStack(spacing: 0) {
+          LinearGradient(
+            colors: [
+              palette.desktopBackground.color.opacity(0),
+              palette.desktopBackground.color.opacity(0.88),
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+          )
+          .frame(width: 12, height: 30)
+          .allowsHitTesting(false)
+          arrowButton(
+            symbol: "chevron.right",
+            label: String(localized: "Next"),
+            identifier: "overlay-conversation-attachments-next",
+            action: { scrollController.scrollForward() }
+          )
+        }
+      }
+    }
+    .accessibilityIdentifier("overlay-conversation-attachments")
+    // Maciej, 2026-10-17 01:15Z: the chips sit above the editor whose
+    // tracking set the I-beam. The row claims the arrow; the editable
+    // field keeps its text cursor, since editable text never inherits
+    // menu ownership.
+    .background { OverlayMenuCursorRegion() }
+  }
+
+  private func arrowButton(
+    symbol: String,
+    label: String,
+    identifier: String,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .font(.system(size: 10, weight: .semibold))
+        .frame(width: 24, height: 24)
+        .background(
+          Circle()
+            .fill(palette.desktopBackground.color.opacity(0.92))
+        )
+        .overlay(
+          Circle()
+            .strokeBorder(palette.primaryText.color.opacity(0.18), lineWidth: 1)
+        )
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .conversationActionHover(
+      restingColor: palette.mutedText.color,
+      hoverColor: palette.primaryText.color,
+      restingOpacity: 0.9
+    )
+    .overlayFastHint(label, palette: palette)
+    .accessibilityLabel(Text(verbatim: label))
+    .accessibilityIdentifier(identifier)
   }
 }
 

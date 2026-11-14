@@ -33,6 +33,8 @@ struct Composer: View {
     fontSize: ComposerControlMetrics.textSize)
   @State private var previewAttachment: PendingAttachment?
   @State private var attachmentPicker = ConversationAttachmentPicker()
+  @State private var attachmentScrollController = OverlayAttachmentScrollController()
+  @State private var attachmentGeometryOverflow = OverlayAttachmentStripOverflow()
 
   // ⌘V interception. The native text editor consumes `paste:` before any
   // SwiftUI `.onPasteCommand` gets a look-in, so pasting an image needs a local
@@ -536,6 +538,23 @@ struct Composer: View {
 
   // MARK: Attachment chips
 
+  private var effectiveAttachmentOverflow: OverlayAttachmentStripOverflow {
+    if attachmentScrollController.overflow.measured {
+      return attachmentScrollController.overflow
+    }
+    return attachmentGeometryOverflow
+  }
+
+  private var showsLeadingAttachmentArrow: Bool {
+    store.pendingAttachments.count > 1 && effectiveAttachmentOverflow.leading
+  }
+
+  private var showsTrailingAttachmentArrow: Bool {
+    guard store.pendingAttachments.count > 1 else { return false }
+    if !effectiveAttachmentOverflow.measured { return true }
+    return effectiveAttachmentOverflow.trailing
+  }
+
   private var attachmentChips: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
@@ -580,8 +599,45 @@ struct Composer: View {
       // The chips keep their own sideways scrolling; the pin only makes sure
       // a scroller the system forces back is the overlay one.
       .csAutohidingScrollers(.includesHorizontal)
+      .background(OverlayAttachmentScrollBridge(controller: attachmentScrollController))
+    }
+    .onScrollGeometryChange(for: OverlayAttachmentStripOverflow.self) { geometry in
+      let contentWidth = geometry.contentSize.width
+      let visible = geometry.visibleRect
+      guard contentWidth > 0, visible.width > 0 else {
+        return OverlayAttachmentStripOverflow()
+      }
+      return OverlayAttachmentStripOverflow(
+        measured: true,
+        leading: visible.minX > 1,
+        trailing: visible.maxX < contentWidth - 1
+      )
+    } action: { _, updated in
+      if attachmentGeometryOverflow != updated {
+        attachmentGeometryOverflow = updated
+      }
     }
     .frame(maxHeight: 30)
+    .overlay(alignment: .leading) {
+      if showsLeadingAttachmentArrow {
+        attachmentArrowButton(
+          symbol: "chevron.left",
+          label: String(localized: "Previous"),
+          identifier: "composer-attachments-previous",
+          action: { attachmentScrollController.scrollBackward() }
+        )
+      }
+    }
+    .overlay(alignment: .trailing) {
+      if showsTrailingAttachmentArrow {
+        attachmentArrowButton(
+          symbol: "chevron.right",
+          label: String(localized: "Next"),
+          identifier: "composer-attachments-next",
+          action: { attachmentScrollController.scrollForward() }
+        )
+      }
+    }
     .sheet(item: $previewAttachment) { attachment in
       AttachmentPreviewSheet(
         attachment: attachment.previewAttachment,
@@ -591,6 +647,37 @@ struct Composer: View {
         }
       )
     }
+  }
+
+  private func attachmentArrowButton(
+    symbol: String,
+    label: String,
+    identifier: String,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .font(.system(size: 10, weight: .semibold))
+        .frame(width: 24, height: 24)
+        .background(
+          Circle()
+            .fill(CSColor.controlFill)
+        )
+        .overlay(
+          Circle()
+            .strokeBorder(Color.primary.opacity(CSAlpha.line), lineWidth: 1)
+        )
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .conversationActionHover(
+      restingColor: CSColor.textTertiary,
+      hoverColor: Color.primary,
+      restingOpacity: 0.9
+    )
+    .help(label)
+    .accessibilityLabel(Text(verbatim: label))
+    .accessibilityIdentifier(identifier)
   }
 
   /// Nightly: the preview as its own window above the chat. Markup's

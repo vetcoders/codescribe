@@ -915,6 +915,39 @@ final class OverlayClipboardPasteTests: XCTestCase {
     XCTAssertTrue(parts.attachments[0].hasSuffix("dropped-from-finder.png"))
     XCTAssertTrue(parts.attachments[1].hasSuffix("dropped-from-paste-path.png"))
   }
+
+  @MainActor
+  func testMultipleComposerAttachmentsShowOverflowArrowAndScrollHorizontally() throws {
+    let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 260, height: 30))
+    let documentView = NSView(frame: NSRect(x: 0, y: 0, width: 520, height: 30))
+    scrollView.documentView = documentView
+
+    let controller = OverlayAttachmentScrollController()
+    controller.attach(to: scrollView)
+
+    XCTAssertTrue(controller.overflow.measured)
+    XCTAssertFalse(
+      controller.overflow.leading,
+      "At the leading edge of a multi-attachment strip, only the trailing arrow is shown")
+    XCTAssertTrue(
+      controller.overflow.trailing,
+      "Overflowing attachments must surface the trailing arrow indicator")
+
+    controller.scrollForward()
+    XCTAssertTrue(
+      controller.overflow.leading,
+      "Scrolling forward reveals the leading arrow so the user can return to earlier attachments")
+
+    controller.scrollForward()
+    XCTAssertFalse(
+      controller.overflow.trailing,
+      "Reaching the trailing end hides the trailing arrow so the last pill's remove control is clear")
+
+    controller.scrollBackward()
+    controller.scrollBackward()
+    XCTAssertFalse(controller.overflow.leading)
+    XCTAssertTrue(controller.overflow.trailing)
+  }
 }
 
 @MainActor
