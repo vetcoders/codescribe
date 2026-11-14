@@ -144,7 +144,7 @@ final class OverlayComposerAttachmentPreviewTests: XCTestCase {
       of: composer, from: "struct OverlayComposerAttachmentPill: View",
       to: "private struct ConversationMessageField")
     XCTAssertTrue(pill.contains(".sheet(isPresented: $showPreview)"))
-    XCTAssertTrue(pill.contains("AttachmentPreviewSheet(attachment: attachment)"))
+    XCTAssertTrue(pill.contains("AttachmentPreviewSheet("))
     XCTAssertTrue(
       pill.contains("MessageAttachment(name: name, url: URL(fileURLWithPath: path))"),
       "the composer builds the same attachment shape the bubbles do")
@@ -283,5 +283,72 @@ final class OverlayComposerAttachmentPreviewTests: XCTestCase {
       host.layoutSubtreeIfNeeded()
       XCTAssertEqual(host.bounds.size, size)
     }
+  }
+
+  func testLiveCaptureAndHeldAttachmentPillsSupportMarkupReplacement() throws {
+    let composer = try source(at: "Codescribe/Screens/Overlay/OverlayConversationComposer.swift")
+    let pendingSection = try section(
+      of: composer, from: "ForEach(pendingCaptureAttachments, id: \\.self)",
+      to: "if let captureAttachmentError")
+    XCTAssertTrue(
+      pendingSection.contains("onReplaceCaptureAttachment?(current, annotated)"),
+      "pending capture attachment pills must wire Markup replacement")
+
+    let conversationView = try source(
+      at: "Codescribe/Screens/Overlay/OverlayConversationView.swift")
+    let contentSection = try section(
+      of: conversationView, from: "struct OverlayConversationMessageContent: View",
+      to: "struct OverlayTranscriptTopClip: Shape")
+    XCTAssertTrue(
+      contentSection.contains("onAnnotated: onAnnotateAttachment.map"),
+      "live receiving and held message attachment chips must wire Markup annotation")
+
+    let state = OverlayState()
+    let rawOriginal = try Data(contentsOf: URL(fileURLWithPath: try pastedImage()))
+    let original = try savePastedImage(data: rawOriginal)
+    let annotatedImage = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
+      NSColor.systemBlue.setFill()
+      rect.fill()
+      return true
+    }
+    let annotatedTiff = try XCTUnwrap(annotatedImage.tiffRepresentation)
+    let rawReplacement = try XCTUnwrap(
+      NSBitmapImageRep(data: annotatedTiff)?.representation(using: .png, properties: [:]))
+    let replacement = try savePastedImage(data: rawReplacement)
+
+    state.setPrivateConversationDraft(
+      ConversationDraft.compose(text: "opis", attachments: [original]),
+      for: "2"
+    )
+    state.replaceCaptureAttachment(original, with: replacement, in: "2")
+    let split = ConversationDraft.split(state.conversationDraft(for: "2"))
+    XCTAssertEqual(
+      split.attachments.map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path },
+      [URL(fileURLWithPath: replacement).resolvingSymlinksInPath().path]
+    )
+
+    state.annotateConversationMessageAttachment(
+      originalPath: original, currentPath: original, with: replacement, in: "2")
+    XCTAssertEqual(
+      try Data(contentsOf: URL(fileURLWithPath: original)),
+      try Data(contentsOf: URL(fileURLWithPath: replacement)),
+      "annotating a live or held capture attachment updates the managed asset on disk in place")
+  }
+
+  func testContextCardPresenterOpensOnHoverAndPinsOrClosesOnClick() {
+    let presenter = AgentContextCardPresenter()
+    XCTAssertFalse(presenter.isOpen)
+    presenter.openFromHover()
+    XCTAssertTrue(presenter.isOpen)
+    XCTAssertTrue(presenter.openedByHover)
+
+    // Clicking while hover-opened pins the card open instead of dismissing it.
+    presenter.toggle()
+    XCTAssertTrue(presenter.isOpen)
+    XCTAssertFalse(presenter.openedByHover)
+
+    // Clicking again closes the pinned card.
+    presenter.toggle()
+    XCTAssertFalse(presenter.isOpen)
   }
 }

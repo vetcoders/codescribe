@@ -176,6 +176,9 @@ struct AgentContextToggle: View {
       .contentShape(Rectangle())
       .background(AgentContextHitAnchor { presenter.registerToggle($0) })
     }
+    .onHover { inside in
+      if inside { presenter.openFromHover() }
+    }
     // The focus-ring style is the button's only style: a `.borderless` set
     // closer to the button would win over it, and with the native effect
     // disabled keyboard focus on Context would be invisible.
@@ -218,6 +221,10 @@ struct AgentContextToggle: View {
 @MainActor
 final class AgentContextCardPresenter: ObservableObject {
   @Published private(set) var isOpen = false
+  /// True when the current presentation was triggered by pointer hover rather
+  /// than an explicit click, so a follow-up click pins the card open instead
+  /// of immediately closing it.
+  @Published private(set) var openedByHover = false
   /// Bumped when a keyboard close should return focus to the Context button.
   @Published private(set) var keyboardFocusReturn = 0
   /// Bumped when a VoiceOver close should return its cursor to the button.
@@ -251,10 +258,23 @@ final class AgentContextCardPresenter: ObservableObject {
   }
 
   func toggle() {
+    if isOpen && openedByHover {
+      openedByHover = false
+      return
+    }
     isOpen ? close() : open()
   }
 
+  func openFromHover() {
+    guard !isOpen else { return }
+    cardHoldsKeyboardFocus = false
+    openedByHover = true
+    isOpen = true
+    installEventMonitor()
+  }
+
   func open() {
+    openedByHover = false
     guard !isOpen else { return }
     cardHoldsKeyboardFocus = false
     isOpen = true
@@ -265,6 +285,7 @@ final class AgentContextCardPresenter: ObservableObject {
     guard isOpen else { return }
     let returnKeyboard = cause == .keyboard && cardHoldsKeyboardFocus
     cardHoldsKeyboardFocus = false
+    openedByHover = false
     isOpen = false
     removeEventMonitor()
     // Focus goes back only inside the key window that owns both the card and

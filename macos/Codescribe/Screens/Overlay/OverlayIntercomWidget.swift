@@ -3031,6 +3031,14 @@ private struct OverlayIntercomConversationBody: View {
       onStageCaptureAttachments: { state.stageConversationAttachments($0, in: conversation) },
       pendingCaptureAttachments: state.captureAttachmentDrafts[conversation.id]?.paths ?? [],
       onRemoveCaptureAttachment: { state.removeCaptureAttachment($0, in: conversation.id) },
+      onReplaceCaptureAttachment: {
+        state.replaceCaptureAttachment($0, with: $1, in: conversation.id)
+      },
+      onAnnotateMessageAttachment: { original, current, annotated in
+        state.annotateConversationMessageAttachment(
+          originalPath: original, currentPath: current, with: annotated,
+          in: conversation.id)
+      },
       captureAttachmentError: state.captureAttachmentErrors[conversation.id],
       onRetryCaptureAttachments: {
         Task { await state.retryCaptureAttachments(in: conversation.id) }

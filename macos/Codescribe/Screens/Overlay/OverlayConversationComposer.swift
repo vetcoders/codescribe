@@ -89,6 +89,7 @@ struct OverlayConversationComposer: View {
   var onStageCaptureAttachments: (([String]) -> Bool)? = nil
   var pendingCaptureAttachments: [String] = []
   var onRemoveCaptureAttachment: ((String) -> Void)? = nil
+  var onReplaceCaptureAttachment: ((String, String) -> Void)? = nil
   var captureAttachmentError: String? = nil
   var onRetryCaptureAttachments: (() -> Void)? = nil
   var onNavigateReply: (() -> Void)? = nil
@@ -340,7 +341,16 @@ struct OverlayConversationComposer: View {
           .font(.system(size: 10 * textScale)).foregroundStyle(palette.mutedText.color)
         WrapLayout(spacing: 6) {
           ForEach(pendingCaptureAttachments, id: \.self) { path in
-            OverlayComposerAttachmentPill(path: path, palette: palette) {
+            OverlayComposerAttachmentPill(
+              path: path,
+              palette: palette,
+              onReplace: { current, annotated in
+                onReplaceCaptureAttachment?(current, annotated)
+              },
+              onDetach: { current in
+                onRemoveCaptureAttachment?(current)
+              }
+            ) {
               onRemoveCaptureAttachment?(path)
             }
           }
@@ -1215,10 +1225,16 @@ struct OverlayComposerAttachmentPill: View {
       bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
     }
     .sheet(isPresented: $showPreview) {
-      AttachmentPreviewSheet(attachment: attachment) {
-        showPreview = false
-        onRemove()
-      }
+      let replace = onReplace
+      AttachmentPreviewSheet(
+        attachment: attachment,
+        onRemove: {
+          showPreview = false
+          onRemove()
+        },
+        onAnnotated: replace.map { handler in
+          { annotated in handler(path, annotated.path) }
+        })
     }
   }
 

@@ -63,6 +63,8 @@ struct OverlayConversationMessageContent: View {
   let message: OverlayConversationMessage
   let palette: OverlayAppearancePalette
   var showsActivity = false
+  var onAnnotateAttachment:
+    ((_ originalPath: String, _ currentPath: String, _ annotatedPath: String) -> Void)? = nil
 
   var body: some View {
     let hasBodyText =
@@ -97,7 +99,12 @@ struct OverlayConversationMessageContent: View {
                   name: ConversationAttachmentLabel.display(
                     fileName: pointer.name, bytes: pointer.bytes),
                   url: URL(fileURLWithPath: pointer.path),
-                  type: pointer.mediaType.isEmpty ? nil : pointer.mediaType))
+                  type: pointer.mediaType.isEmpty ? nil : pointer.mediaType),
+                onAnnotated: onAnnotateAttachment.map { annotate in
+                  { current, annotated in
+                    annotate(pointer.path, current.path, annotated.path)
+                  }
+                })
               if message.captureState != .receiving, let time = pointer.attachmentTimeLabel {
                 Text(verbatim: time)
                   .font(.system(size: 10 * textScale))
@@ -215,6 +222,8 @@ struct OverlayConversationView: View {
   var onStageCaptureAttachments: (([String]) -> Bool)? = nil
   var pendingCaptureAttachments: [String] = []
   var onRemoveCaptureAttachment: ((String) -> Void)? = nil
+  var onReplaceCaptureAttachment: ((String, String) -> Void)? = nil
+  var onAnnotateMessageAttachment: ((String, String, String) -> Void)? = nil
   var captureAttachmentError: String? = nil
   var onRetryCaptureAttachments: (() -> Void)? = nil
   var onReply: ((OverlayConversationMessage) -> Void)? = nil
@@ -592,6 +601,7 @@ struct OverlayConversationView: View {
           onStageCaptureAttachments: onStageCaptureAttachments,
           pendingCaptureAttachments: pendingCaptureAttachments,
           onRemoveCaptureAttachment: onRemoveCaptureAttachment,
+          onReplaceCaptureAttachment: onReplaceCaptureAttachment,
           captureAttachmentError: captureAttachmentError,
           onRetryCaptureAttachments: onRetryCaptureAttachments,
           onNavigateReply: { navigateToReply(replySelection?.messageID) },
@@ -1261,7 +1271,10 @@ struct OverlayConversationView: View {
           .lineLimit(2)
       }
       OverlayConversationMessageContent(
-        message: message, palette: palette, showsActivity: message.id == activeCaptureMessageID)
+        message: message, palette: palette, showsActivity: message.id == activeCaptureMessageID,
+        onAnnotateAttachment: allowsLiveActions
+          && (message.captureState == .receiving || message.holdSecondsRemaining != nil)
+          ? onAnnotateMessageAttachment : nil)
       if allowsLiveActions, let remaining = message.holdSecondsRemaining {
         heldMessageControls(message, seconds: remaining)
       } else {

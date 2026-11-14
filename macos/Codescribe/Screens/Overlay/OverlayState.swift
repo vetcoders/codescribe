@@ -4471,6 +4471,70 @@ final class OverlayState {
     if staged.paths.isEmpty { captureAttachmentErrors.removeValue(forKey: conversationID) }
   }
 
+  func replaceCaptureAttachment(
+    _ path: String, with annotated: String, in conversationID: String
+  ) {
+    func sameFile(_ lhs: String, _ rhs: String) -> Bool {
+      lhs == rhs
+        || URL(fileURLWithPath: lhs).resolvingSymlinksInPath().standardizedFileURL
+          == URL(fileURLWithPath: rhs).resolvingSymlinksInPath().standardizedFileURL
+    }
+    if var staged = captureAttachmentDrafts[conversationID],
+      let index = staged.paths.firstIndex(where: { sameFile($0, path) })
+    {
+      if staged.paths.contains(where: { sameFile($0, annotated) }) {
+        staged.paths.remove(at: index)
+      } else {
+        staged.paths[index] = annotated
+      }
+      captureAttachmentDrafts[conversationID] = staged.paths.isEmpty ? nil : staged
+    }
+    let split = ConversationDraft.split(conversationDraft(for: conversationID))
+    if let index = split.attachments.firstIndex(where: { sameFile($0, path) }) {
+      var attachments = split.attachments
+      if attachments.contains(where: { sameFile($0, annotated) }) {
+        attachments.remove(at: index)
+      } else {
+        attachments[index] = annotated
+      }
+      setPrivateConversationDraft(
+        ConversationDraft.compose(text: split.text, attachments: attachments),
+        for: conversationID
+      )
+    }
+    Self.overwriteManagedAttachmentIfPresent(at: path, with: annotated)
+  }
+
+  func annotateConversationMessageAttachment(
+    originalPath: String, currentPath: String, with annotatedPath: String,
+    in conversationID: String
+  ) {
+    Self.overwriteManagedAttachmentIfPresent(at: originalPath, with: annotatedPath)
+    if currentPath != originalPath {
+      Self.overwriteManagedAttachmentIfPresent(at: currentPath, with: annotatedPath)
+    }
+    replaceCaptureAttachment(originalPath, with: annotatedPath, in: conversationID)
+  }
+
+  private static func overwriteManagedAttachmentIfPresent(
+    at targetPath: String, with sourcePath: String
+  ) {
+    let targetURL = URL(fileURLWithPath: targetPath).resolvingSymlinksInPath().standardizedFileURL
+    let sourceURL = URL(fileURLWithPath: sourcePath).resolvingSymlinksInPath().standardizedFileURL
+    guard targetURL != sourceURL else { return }
+    let rootURL = ConversationAttachmentPointer.configDirectory.resolvingSymlinksInPath()
+      .standardizedFileURL
+    let managedRoots = [
+      rootURL.appendingPathComponent("assets", isDirectory: true).path + "/",
+      rootURL.appendingPathComponent("attachments", isDirectory: true).path + "/",
+    ]
+    guard managedRoots.contains(where: { targetURL.path.hasPrefix($0) }),
+      FileManager.default.fileExists(atPath: targetURL.path),
+      let data = try? Data(contentsOf: sourceURL)
+    else { return }
+    try? data.write(to: targetURL, options: .atomic)
+  }
+
   func controlReply(_ message: OverlayConversationMessage, stop: Bool) async {
     guard message.kind == .reply, message.supportsSpeechPlayback,
       let provider = message.playbackProvider, !provider.isEmpty,

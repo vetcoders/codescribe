@@ -905,6 +905,7 @@ private struct ContextChip: View {
 /// restored turns with a nil URL surface an honest missing-asset state.
 struct AttachmentChip: View {
   let attachment: MessageAttachment
+  var onAnnotated: ((URL, URL) -> Void)? = nil
   @Environment(\.colorScheme) private var colorScheme
   @State private var thumbnail: NSImage?
   @State private var showPreview = false
@@ -912,8 +913,15 @@ struct AttachmentChip: View {
   var body: some View {
     Button {
       if AttachmentPreviewPresentation.usesWindow() {
-        // Sent: nothing to repoint, so the window previews without Markup.
-        AttachmentPreviewWindowController.present(attachment)
+        let annotate = onAnnotated
+        AttachmentPreviewWindowController.present(
+          attachment,
+          onAnnotated: annotate.map { handler in
+            { current, annotated in
+              handler(current, annotated)
+              thumbnail = NSImage(contentsOf: annotated) ?? NSImage(contentsOf: current)
+            }
+          })
       } else {
         showPreview = true
       }
@@ -959,7 +967,16 @@ struct AttachmentChip: View {
       }
     }
     .sheet(isPresented: $showPreview) {
-      AttachmentPreviewSheet(attachment: attachment)
+      let annotate = onAnnotated
+      AttachmentPreviewSheet(
+        attachment: attachment,
+        onAnnotated: annotate.map { handler in
+          { annotated in
+            guard let current = attachment.url else { return }
+            handler(current, annotated)
+            thumbnail = NSImage(contentsOf: annotated) ?? NSImage(contentsOf: current)
+          }
+        })
     }
   }
 }
