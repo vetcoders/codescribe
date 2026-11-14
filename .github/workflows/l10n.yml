@@ -119,6 +119,9 @@ jobs:
       - name: Verify terracotta appears only where the dictation colour is allowed
         run: make verify-dictation-color
 
+      - name: Verify every custom colour and named hue is listed and no retired token returns
+        run: make verify-color-sources
+
       - name: Prepare compiler localization extraction
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen

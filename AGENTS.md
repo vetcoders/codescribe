@@ -48,6 +48,9 @@ Avoid introducing `shim`, `compat`, `legacy`, `adapter-for-old`,
 - `docs/DICTATION_COLOR.md` — terracotta is the colour of dictation only; the
   list of allowed places and the `make verify-dictation-color` gate. A new use
   needs a founder's consent.
+- `scripts/data/color-sources-allowed.txt` — every custom colour value and every
+  directly named system hue in the app, held by `make verify-color-sources`;
+  tokens of the retired palette are refused. A new row needs a founder's consent.
 - `docs/NAMING.md` — the product is spelled `x9bus`: spelling by context, the
   two technical exceptions, forbidden forms and the `make verify-naming` gate.
 - `docs/PRIMITIVES.md` — workspace roots and runtime building blocks.

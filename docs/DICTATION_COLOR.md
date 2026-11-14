@@ -12,9 +12,11 @@ Founder decision, 2026-11-13.
   the wordmark, actions, selection, progress, links or decoration.
 - At rest nothing is terracotta. The colour means "the microphone is
   listening to a dictation"; a surface that is not recording does not wear it.
-- The system indigo (`CSColor.assistive`) is the agent's: it shows when an
-  agent speaks. The mark on an open agent channel wears the recording colour
-  while the user speaks, because the voice is the user's.
+- The system indigo (`CSColor.assistive`) is the colour of direct voice
+  communication with an agent, in both directions: while the user speaks to
+  an agent and while an agent speaks (Founder decision, 2026-11-14).
+- Dictating text into the Agent composer is dictation and wears terracotta.
+  The colour follows how the user communicates, not who receives the text.
 - A new place for the colour needs the consent of Monika or Maciej. Without
   it the answer is no.
 
