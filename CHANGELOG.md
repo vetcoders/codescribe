@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+No changes recorded yet.
+
+## [0.18.1] - 2026-11-14
+
+Source changes in preparation; validation and distribution have separate receipts.
+
 ### Added
 
 - Composer: the readline chords a terminal user reaches for work in both composers, the Agent Chat window and the Intercom card. **Ctrl+J** breaks the line without sending (like Shift+Return), **Ctrl+U** deletes back to the start of the line, **Ctrl+W** deletes the word before the caret, **Option+B** / **Option+F** move the caret a word back / forward and **Option+D** deletes the word after it, **Ctrl+\_** undoes typing. macOS already answered Ctrl+A/E/F/B/N/P/D/H/K/Y/T/O and Option+Delete in every text field; these seven were unbound (Option+B/F/D typed ∫ ƒ ∂). Each chord runs the system text-editing command, so undo, selection and input methods behave as before; composing text (IME) is never interrupted, and Polish Pro diacritics (Option+A/C/E/L/N/O/S/Z/X) are untouched.
@@ -196,6 +202,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Another agent's spoken reply no longer starts in a pause of a message you are recording for a different agent. A reply still speaks into the silence of its own channel after one second; a reply from another channel now waits until your take seals. Before, an agent on channel 3 began speaking one second into a pause on channel 4, and the microphone stayed deaf until he finished.
 - The conversation composer's editor, clip view and scroll view keep explicit synchronous drawing boundaries, preventing ancestor layer flattening from sending TextKit drawing into the worker/main-thread lock inversion captured during editor resize. Native runtime acceptance remains separate from the source repair.
 - Rerunning the wizard keeps custom mode shortcuts; a preset is written only when you pick one.
+
+<!-- release-notes:0.18.1:start -->
+
+Source history: 2169 commits; [complete inventory](docs/releases/0.18.1-commits.json). Squash headings describe intermediate work and may include later revisions.
+
+<!-- release-boundary: 0.18.1 a5a662e276fe71daa6ca625dabb2eac190f22780 -->
+<!-- release-notes:0.18.1:end -->
 
 ## [0.18.0] - 2026-10-20
 
