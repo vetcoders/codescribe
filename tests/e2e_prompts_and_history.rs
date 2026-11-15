@@ -24,11 +24,12 @@ fn e2e_prompts_are_file_backed_and_history_uses_config_dir() {
     assert!(formatting.contains("TRANSCRIPTION FORMATTER"));
 
     let assistive = prompts::get_assistive_prompt();
-    assert!(assistive.contains("You are a text assistant"));
-    assert!(assistive.contains("ASSISTIVE TEXT EDITING BEHAVIOR"));
-    assert!(assistive.contains("speech -> intent -> location -> patch -> style"));
+    assert_eq!(assistive, prompts::DEFAULT_ASSISTIVE_PROMPT);
+    assert!(assistive.contains("You are x9buddy"));
+    assert!(assistive.contains("ROLE: REACT CODING AGENT, NEVER A FORMATTER"));
+    assert!(assistive.contains("REACT & TOOL LOOP DISCIPLINE"));
     assert!(assistive.contains("zero-width"));
-    assert!(assistive.contains("Reply in the language of the user instruction"));
+    assert!(assistive.contains("Reply in the language of the user's instruction"));
 
     // Reads resolve paths under CODESCRIBE_DATA_DIR but must not materialize
     // built-ins on disk. Only an explicit save/restore may create the files.
