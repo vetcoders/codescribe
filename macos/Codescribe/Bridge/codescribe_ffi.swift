@@ -17022,7 +17022,8 @@ public struct CsWhisperModelOption: Equatable, Hashable {
      */
     public var path: String
     /**
-     * `models_dir` | `hf_cache` | `configured_path` | `env_override`.
+     * `models_dir` | `hf_cache` | `configured_path` | `env_override` |
+     * `catalog` (a downloadable catalog entry with no bundle on disk yet).
      */
     public var source: String
     /**
@@ -17030,7 +17031,8 @@ public struct CsWhisperModelOption: Equatable, Hashable {
      */
     public var usable: Bool
     /**
-     * Short refusal/incompleteness reason when not selectable.
+     * Short refusal/incompleteness reason when not selectable; nil for a
+     * `catalog` row.
      */
     public var reason: String?
     /**
@@ -17051,13 +17053,15 @@ public struct CsWhisperModelOption: Equatable, Hashable {
          * Resolved on-disk directory this option loads from.
          */path: String,
         /**
-         * `models_dir` | `hf_cache` | `configured_path` | `env_override`.
+         * `models_dir` | `hf_cache` | `configured_path` | `env_override` |
+         * `catalog` (a downloadable catalog entry with no bundle on disk yet).
          */source: String,
         /**
          * The runtime loader accepts this bundle.
          */usable: Bool,
         /**
-         * Short refusal/incompleteness reason when not selectable.
+         * Short refusal/incompleteness reason when not selectable; nil for a
+         * `catalog` row.
          */reason: String?,
         /**
          * The current runtime resolution lands on this row.
@@ -22464,11 +22468,15 @@ public func currentServingVerdict() -> CsLastServingVerdict?  {
 })
 }
 /**
- * Download the default Whisper model (idempotent if already complete).
+ * Download the catalog model the saved `LOCAL_MODEL` selection names, or the
+ * default model when the selection names no catalog entry (idempotent if
+ * already complete).
  *
- * The listener both reports progress and answers whether the transfer should
- * stop; a cancelled download fails with the core cancellation message and
- * leaves no partial file behind.
+ * The target is the configured reference, read here once: Settings saves the
+ * chosen catalog entry first, so the model fetched is the model the runtime
+ * resolves afterwards. The listener both reports progress and answers whether
+ * the transfer should stop; a cancelled download fails with the core
+ * cancellation message and leaves no partial file behind.
  */
 public func downloadWhisperModel(listener: CsWhisperDownloadListener?)async throws  -> CsWhisperModelStatus  {
     return
@@ -22747,6 +22755,11 @@ public func setGestureTestActive(active: Bool)  {try! rustCall() {
  * router (`LOCAL_MODEL` → settings.json). While a take owns the engine the
  * switch is deferred to the recording-idle hook; an env/embedded override is
  * reported via the catalog, never silently removed.
+ *
+ * A `catalog` row has no bundle yet. Choosing it saves the selection, which
+ * is what [`download_whisper_model`] then fetches, and reports neither
+ * `applied` nor `pending`: the runtime keeps resolving the model it already
+ * has until the download completes and switches it.
  */
 public func setLocalWhisperModel(reference: String)async throws  -> CsWhisperModelSwitch  {
     return
@@ -22879,7 +22892,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_codescribe_ffi_checksum_func_current_serving_verdict() != 14135) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_codescribe_ffi_checksum_func_download_whisper_model() != 26167) {
+    if (uniffi_codescribe_ffi_checksum_func_download_whisper_model() != 23332) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_codescribe_ffi_checksum_func_indicator_palette() != 64865) {
@@ -22951,7 +22964,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_codescribe_ffi_checksum_func_set_gesture_test_active() != 50579) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_codescribe_ffi_checksum_func_set_local_whisper_model() != 36491) {
+    if (uniffi_codescribe_ffi_checksum_func_set_local_whisper_model() != 39280) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_codescribe_ffi_checksum_func_shutdown_application_runtime() != 56989) {
