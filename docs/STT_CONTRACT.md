@@ -501,8 +501,25 @@ temporary files. The runner neither requests authorization nor opens a mic.
 **Whisper context remains OFF:** commit `a06370a7` records a live A/B where a
 full-file vocabulary prompt deleted roughly half the content.
 `stt_initial_prompt_enabled` remains OFF by default, and full-file decoding
-stays prompt-free even with window opt-in. A future Whisper window prompt needs
-the shared builder with a tokenizer-measured budget and its own WER/insertion A/B.
+stays prompt-free even with window opt-in. With the opt-in on, bounded windows
+(L1 tail windows and utterance decodes) that carry no prompt of their own
+receive `RecognizerVocabulary::whisper_initial_prompt`: active names and
+Dictionary entries in source priority, at most 240 characters; the engine
+still caps the prompt by tokenizer-measured tokens. Its WER/insertion A/B is
+owed before anyone proposes changing the default.
+
+**Whisper hotword bias (2026-11-16).** Every local Whisper decode — bounded
+windows and the file final pass — biases its logits toward the shared
+vocabulary (`core/stt/whisper/hotwords.rs`). Each term is a token trie path
+with potential `Φ = boost · d / L` (2.5 for agent names and Dictionary entries,
+1.5 for protected terms). On each step only the first tokens of terms and the
+continuations of the current partial match gain `Φ(child)`; `<|endoftext|>`,
+timestamp tokens and masked logits are untouched, so the bias cannot end or
+extend a segment by itself, and a text token more than `boost` below the
+model's best text candidate is never chosen. Word confidence is measured on
+the unbiased logits. The vocabulary snapshot is re-read at most every 10 s.
+`CODESCRIBE_WHISPER_HOTWORD_BIAS=0` turns the bias off; the WER/insertion A/B
+with it on is owed.
 
 **Domain token (client-owned, 2026-08-18).** Codescribe names the take
 `vocabulary=programming` on loopback and Libraxis file/live requests
@@ -704,10 +721,42 @@ consequences and `docs/TRANSCRIPT_BUS.md` for the projected wire contract.
 | Lane (LLM) truth                | runtime snapshot projection                         | `RuntimeSettingsSnapshot::llm_lanes()` → `RuntimeLlmLanes`           |
 | AI execution generation         | next selected runtime snapshot                      | sealed prompts + retry/delay + shared Agent/formatter request timing |
 
+Settings selects from the curated `core/config/models.rs` Whisper catalog
+through `set_local_whisper_model`. The default is
+`LibraxisAI/whisper-large-v3-turbo-mlx-q8`, alongside the curated Q8/Q4 MLX
+and OpenAI FP16 profiles (`LibraxisAI/whisper-large-v3-mlx-q8`,
+`LibraxisAI/whisper-large-v3-mlx-GPTQ-Hessian-q4`,
+`openai/whisper-large-v3-turbo`, and `openai/whisper-large-v3`). Existing
+explicit selections are preserved. Catalog repository matching ignores ASCII
+case; HF snapshot discovery already handles differently cased cache directory
+names.
+
+Each profile owns its artifact list. The MLX Q4 and Q8 profiles
+(`LibraxisAI/*-mlx-*`) download `config.json`, `tokenizer.json`,
+`mel_filters.npz`, and `weights.safetensors`; Transformers profiles download
+`config.json`, `generation_config.json`, `tokenizer.json`, and
+`model.safetensors`. File validation and whole-bundle validation remain
+mandatory before promotion, including the pinned mel-filter checksum and
+catalog layout/quantization.
+
+Downloads use the Hugging Face hub layout (`blobs/`, `snapshots/<commit>/`,
+`refs/main`). `~/.codescribe/models/whisper-large-v3-turbo-mlx-q8` is the
+additional default location. Cache contents are shared with other HF clients;
+downloads only add. Selected-model status uses the runtime resolver's
+precedence without borrowing availability from another default bundle. The
+catalog separately reports the resolved/loaded runtime model during a deferred
+switch. Status derives source and size from the selected resolved path,
+including explicit paths and overrides; embedded payloads do not claim a
+Hugging Face repository identity. An explicit non-catalog reference cannot
+silently download a different default model.
+
 The Whisper download listener also answers `is_cancelled`, polled between body
-chunks: a stopped transfer deletes its `.partial` file and fails with the core
-cancellation marker, so the model stays not installed. Reading the status
-drops a `.partial` stranded beside a bundle that is already complete.
+chunks: a stopped transfer deletes its own unfinished blob and fails with the
+core cancellation marker, so the model stays not installed. Every transfer
+writes a file of its own (`<etag>.<pid>-<nanos>-<n>.codescribe-incomplete`,
+created with `create_new`) and publishes it by renaming it to `blobs/<etag>`,
+so two downloads of one blob never write into or remove each other's file. A
+snapshot is linked only after every file has arrived and passed its checks.
 
 `whisper_model_status` validates the whole bundle, tokenizer included, so a
 read takes a few hundred milliseconds. `WhisperDownloadStore.refresh()` runs it

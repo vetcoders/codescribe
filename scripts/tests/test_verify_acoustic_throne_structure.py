@@ -3784,24 +3784,24 @@ class CaptureOrderingProofTests(unittest.TestCase):
                                     for failure in failures), failures)
 
 
-class OverlayRailCallsiteLimitTests(unittest.TestCase):
-    """A declared instrument limit on the overlay rail, pinned like the
-    capture corridor's local-const limit.
+class OverlayRailCallsiteEdgeTests(unittest.TestCase):
+    """The overlay rail's two hops out of `DictationOverlayView`, declared as
+    edges of the seal-to-delivery corridor.
 
-    `DictationOverlayView.swift` declares several `var body` members. Loctree
-    attributes every callsite in `DictationOverlayView.body` to the computed
-    property declared just above it (`railIntents`), never to `body`. The edges
-    `body -> OverlayIntentRail` and `body -> relayIntent` would therefore observe
-    zero production callsites, so they are deliberately NOT declared; the
-    `DictationOverlayView` hop proves, in order, the projection, the rail
-    intents, the rail and its relay inside the view instead.
-
-    The body below proves both calls exist. When the provider attributes them
-    to `body`, this test goes red and forces the corridor to declare the edges.
+    Until loct 0.15.1+gdc7c80df the provider attributed every callsite in the
+    view's root to the computed property declared just above it, so the edges
+    `overlayBody -> OverlayIntentRail` and `overlayBody -> relayIntent` observed
+    no callsite and stood as a declared instrument limit. The provider now
+    attributes both calls to `overlayBody`, and the corridor declares them; the
+    hop's `required_code` still proves their order inside the view.
     """
 
     VIEW = "macos/Codescribe/Screens/Overlay/DictationOverlayView.swift"
     CORRIDOR = "seal_to_delivery"
+    EDGES = {
+        "OverlayIntentRail": "macos/Codescribe/Screens/Overlay/OverlayIntentRail.swift",
+        "relayIntent": "macos/Codescribe/Screens/Overlay/OverlayState.swift",
+    }
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -3810,7 +3810,7 @@ class OverlayRailCallsiteLimitTests(unittest.TestCase):
         cls.live = VERIFIER.StructuralVerifier(cls.repo)
         cls.live.context()
 
-    def test_rail_callsite_attribution_limit_is_declared(self):
+    def test_rail_callsites_are_declared_corridor_edges(self):
         wrappers = VERIFIER.corridor_body_rows(
             self.live.body("body", self.VIEW),
             symbol="body",
@@ -3836,34 +3836,34 @@ class OverlayRailCallsiteLimitTests(unittest.TestCase):
         for present in ("OverlayIntentRail(", "intents:railIntents", "onIntent:state.relayIntent"):
             self.assertIn(present, source, present)
         span = range(rail[0]["start_line"], rail[0]["end_line"] + 1)
-        for callee in ("OverlayIntentRail", "relayIntent"):
-            with self.subTest(callee=callee):
-                inside = [
-                    row
-                    for row in VERIFIER.production_occurrences(self.live.occurrences(callee))
-                    if row.get("file") == self.VIEW
-                    and row.get("match_role") == "reference"
-                    and row.get("line") in span
-                ]
-                self.assertTrue(inside, f"{callee}: the call left DictationOverlayView.overlayBody")
-                attributed = [
-                    row for row in inside
-                    if isinstance(row.get("enclosing_symbol"), dict)
-                    and row["enclosing_symbol"].get("name") == "overlayBody"
-                ]
-                self.assertEqual(
-                    attributed, [],
-                    f"{callee}: provider now attributes this caller; declare the edge")
         manifest = json.loads((self.repo / VERIFIER.DEFAULT_MANIFEST).read_text())
         corridor = next(
             row
             for row in manifest["stages"]["wired"]["required_corridors"]
             if row["name"] == self.CORRIDOR
         )
-        for invocation in corridor["required_invocations"]:
-            self.assertFalse(
-                invocation["caller"] == "overlayBody" and invocation["caller_file"] == self.VIEW,
-                "an edge is declared on a caller the provider cannot attribute")
+        for callee, callee_file in self.EDGES.items():
+            with self.subTest(callee=callee):
+                attributed = [
+                    row
+                    for row in VERIFIER.production_occurrences(self.live.occurrences(callee))
+                    if row.get("file") == self.VIEW
+                    and row.get("match_role") == "reference"
+                    and row.get("line") in span
+                    and isinstance(row.get("enclosing_symbol"), dict)
+                    and row["enclosing_symbol"].get("name") == "overlayBody"
+                ]
+                self.assertTrue(
+                    attributed, f"{callee}: the provider no longer attributes this caller")
+                declared = [
+                    invocation
+                    for invocation in corridor["required_invocations"]
+                    if invocation["caller"] == "overlayBody"
+                    and invocation["caller_file"] == self.VIEW
+                    and invocation["callee"] == callee
+                    and invocation["callee_file"] == callee_file
+                ]
+                self.assertEqual(len(declared), 1, f"{callee}: declare the edge exactly once")
 
 
 if __name__ == "__main__":

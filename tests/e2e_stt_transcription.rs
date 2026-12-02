@@ -316,7 +316,10 @@ fn live_model_discovery_uses_validated_default_hf_snapshot() {
     let hf_home = home.join("hf-home");
     let hf_cache = hf_home.join("hub");
     let snapshot = hf_cache
-        .join("models--mlx-community--whisper-large-v3-turbo")
+        .join(format!(
+            "models--{}",
+            codescribe_core::config::models::DEFAULT_WHISPER_REPO.replace('/', "--")
+        ))
         .join("snapshots")
         .join("revision");
     std::fs::create_dir_all(&models_root).unwrap();

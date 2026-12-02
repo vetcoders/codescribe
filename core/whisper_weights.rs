@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result, anyhow};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -22,16 +22,77 @@ const MAX_WHISPER_LAYERS: usize = 64;
 const MAX_WHISPER_AUDIO_CONTEXT: usize = 1_500;
 const MAX_WHISPER_TEXT_CONTEXT: usize = 448;
 const MAX_WHISPER_STATE_WIDTH: usize = 1_280;
-const MAX_WHISPER_VOCAB: usize = 51_866;
+/// Vocabulary rows a config may declare beyond its tokenizer. Fine-tunes
+/// published from Transformers often round `vocab_size` up, leaving a few
+/// embedding rows at the top that no token names.
+const MAX_UNNAMED_VOCAB_ROWS: usize = 32;
+/// The largest published Whisper vocabulary (large-v3) plus the unnamed rows
+/// a fine-tune of it may add; without that room the allowance above could
+/// never apply to the large-v3 family.
+const MAX_WHISPER_VOCAB: usize = 51_866 + MAX_UNNAMED_VOCAB_ROWS;
 const WHISPER_TIMESTAMP_STEPS: u32 = 1_500;
 const LANG_TOKEN_START: u32 = 50_259;
 const LANG_TOKEN_END: u32 = 50_358;
+const TRANSFORMERS_ENCODER_POSITIONS: &str = "model.encoder.embed_positions.weight";
+const TRANSFORMERS_TIED_PROJECTION: &str = "proj_out.weight";
 const FALLBACK_LANGUAGES: [&str; 12] = [
     "en", "pl", "de", "fr", "es", "it", "pt", "nl", "ru", "uk", "cs", "sk",
 ];
-/// MLX Whisper architecture shared by validation, disk loading, and embedding.
+/// How a Whisper bundle names its config keys and tensors on disk.
+///
+/// The runtime model is the same for both; only the reading differs. The
+/// layout is decided once, from `config.json`, and the weights must agree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WhisperLayout {
+    /// OpenAI's original names as MLX conversions keep them (`n_mels`,
+    /// `encoder.blocks.0.attn.query.weight`), with an `alignment_heads`
+    /// tensor beside the weights. `mel_filters.npz` is optional: a bundle
+    /// that ships it must ship the pinned official file.
+    Mlx,
+    /// Hugging Face Transformers names (`num_mel_bins`,
+    /// `model.encoder.layers.0.self_attn.q_proj.weight`): what
+    /// `openai/whisper-*` and fine-tunes publish. The mel filterbank is not
+    /// part of such a repository, and alignment heads live in
+    /// `generation_config.json`.
+    Transformers,
+}
+
+/// MLX affine quantization declared by an MLX bundle's `config.json`
+/// (`"quantization": {"bits": 4|8, "group_size": 32|64|128}`).
+///
+/// A packed weight row holds `32 / bits` codes per `u32`, least significant
+/// first; each run of `group_size` input columns shares one `scales` and one
+/// `biases` entry, and the weight is `scale * code + bias`. The runtime keeps
+/// the packed words on the device and decodes them inside its matmul kernels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct AffineQuantization {
+    pub bits: usize,
+    pub group_size: usize,
+}
+
+impl AffineQuantization {
+    const SUPPORTED_BITS: [usize; 2] = [4, 8];
+    const SUPPORTED_GROUP_SIZES: [usize; 3] = [32, 64, 128];
+
+    /// Shapes `(weight, scales/biases)` of a packed `[rows, columns]` weight.
+    fn packed_shapes(self, rows: usize, columns: usize) -> Option<(Vec<usize>, Vec<usize>)> {
+        let packed_bits = columns.checked_mul(self.bits)?;
+        if !packed_bits.is_multiple_of(32) || !columns.is_multiple_of(self.group_size) {
+            return None;
+        }
+        Some((
+            vec![rows, packed_bits / 32],
+            vec![rows, columns / self.group_size],
+        ))
+    }
+}
+
+/// Whisper architecture shared by validation, disk loading, and embedding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct WhisperArchitecture {
+    pub layout: WhisperLayout,
+    /// `Some` for an MLX bundle whose projections are affine packed.
+    pub quantization: Option<AffineQuantization>,
     pub n_mels: usize,
     pub n_audio_ctx: usize,
     pub n_audio_state: usize,
@@ -47,7 +108,7 @@ pub(crate) struct WhisperArchitecture {
 /// Validate every artifact required by runtime and embedded Whisper loaders.
 ///
 /// A bundle that validated is remembered with the identity of every file in
-/// its directory. Validation parses the tokenizer and hashes the mel
+/// its directory. Validation parses the tokenizer and hashes a shipped mel
 /// filterbank, about a quarter of a second, and Settings asks on every page
 /// change. Any added, removed, rewritten or replaced file changes that
 /// identity, so the next call validates again; failures are never remembered.
@@ -114,8 +175,123 @@ fn bundle_identity(path: &Path) -> Option<Vec<BundleFileIdentity>> {
 fn validate_whisper_model_bundle_uncached(path: &Path) -> Result<()> {
     let architecture = load_whisper_architecture(&path.join("config.json"))?;
     validate_whisper_tokenizer_for_architecture(&path.join("tokenizer.json"), architecture)?;
-    verify_mel_filters(&path.join("mel_filters.npz"))?;
+    match architecture.layout {
+        WhisperLayout::Mlx => verify_shipped_mel_filters(path)?,
+        WhisperLayout::Transformers => {
+            load_transformers_alignment_heads(path, architecture)?;
+        }
+    }
     resolve_compatible_whisper_weights_path(path, architecture).map(|_| ())
+}
+
+/// Check the `mel_filters.npz` of an MLX bundle when the bundle ships one.
+///
+/// The official file holds both the 80-bin and the 128-bin filterbank, so one
+/// checksum covers every supported `n_mels`. Many MLX conversions leave the
+/// file out; the runtime then reads [`pinned_mel_filters`], exactly as it does
+/// for a Transformers bundle. A file that is present and is not the pinned one
+/// is refused: a different filterbank changes what the encoder hears.
+fn verify_shipped_mel_filters(bundle: &Path) -> Result<()> {
+    match verify_mel_filters(&bundle.join("mel_filters.npz")) {
+        Err(error) if is_missing_file(&error) => Ok(()),
+        verdict => verdict,
+    }
+}
+
+fn is_missing_file(error: &anyhow::Error) -> bool {
+    error.chain().any(|cause| {
+        cause
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|io| io.kind() == std::io::ErrorKind::NotFound)
+    })
+}
+
+/// The pinned official OpenAI mel filterbank, the one every engine load reads.
+///
+/// It holds `mel_80` and `mel_128`. A Transformers repository carries no
+/// `mel_filters.npz` and an MLX bundle may omit it; a bundle that ships the
+/// file must ship these bytes (see [`MEL_FILTERS_SHA256`]), so the binary
+/// holds the single copy.
+pub(crate) fn pinned_mel_filters() -> Result<Vec<u8>> {
+    let digits: String = include_str!("../tests/fixtures/whisper_mel_filters.npz.hex")
+        .chars()
+        .filter(|ch| !ch.is_whitespace())
+        .collect();
+    let bytes = hex::decode(digits).context("decode the pinned Whisper mel filterbank")?;
+    let actual = hex::encode(Sha256::digest(&bytes));
+    if bytes.len() as u64 != MEL_FILTERS_SIZE_BYTES || actual != MEL_FILTERS_SHA256 {
+        return Err(anyhow!(
+            "the pinned Whisper mel filterbank does not match its checksum"
+        ));
+    }
+    Ok(bytes)
+}
+
+/// Read `(layer, head)` alignment pairs from a Transformers bundle's
+/// `generation_config.json`.
+///
+/// A repository without the file, or without the key, has no alignment heads:
+/// that is common for fine-tunes and yields an empty list, never invented
+/// heads. A list that is present must be well formed and inside the decoder.
+pub(crate) fn load_transformers_alignment_heads(
+    path: &Path,
+    architecture: WhisperArchitecture,
+) -> Result<Vec<(usize, usize)>> {
+    let file = path.join("generation_config.json");
+    if !file.is_file() {
+        return Ok(Vec::new());
+    }
+    let bytes = read_bounded_metadata_file(&file, MAX_WHISPER_CONFIG_BYTES, "generation config")?;
+    parse_transformers_alignment_heads(&bytes, &file.display().to_string(), architecture)
+}
+
+/// The same reading from bytes already in memory (the embedded payload).
+/// `source` names them in errors. No bytes means no generation config.
+pub(crate) fn parse_transformers_alignment_heads(
+    bytes: &[u8],
+    source: &str,
+    architecture: WhisperArchitecture,
+) -> Result<Vec<(usize, usize)>> {
+    if bytes.is_empty() {
+        return Ok(Vec::new());
+    }
+    let config: serde_json::Value = serde_json::from_slice(bytes)
+        .with_context(|| format!("parse Whisper generation config {source}"))?;
+    let Some(value) = config
+        .get("alignment_heads")
+        .filter(|value| !value.is_null())
+    else {
+        return Ok(Vec::new());
+    };
+    let malformed = || {
+        anyhow!(
+            "Whisper generation config {source} requires alignment_heads to be a list of [layer, head] pairs"
+        )
+    };
+    let pairs = value.as_array().ok_or_else(malformed)?;
+    let mut heads = Vec::with_capacity(pairs.len());
+    for pair in pairs {
+        let pair = pair
+            .as_array()
+            .filter(|pair| pair.len() == 2)
+            .ok_or_else(malformed)?;
+        let index = |value: &serde_json::Value| {
+            value
+                .as_u64()
+                .and_then(|value| usize::try_from(value).ok())
+                .ok_or_else(malformed)
+        };
+        let (layer, head) = (index(&pair[0])?, index(&pair[1])?);
+        if layer >= architecture.n_text_layer || head >= architecture.n_text_head {
+            return Err(anyhow!(
+                "Whisper generation config {source} names alignment head ({layer}, {head}) outside the decoder ({} layers x {} heads)",
+                architecture.n_text_layer,
+                architecture.n_text_head
+            ));
+        }
+        heads.push((layer, head));
+    }
+    Ok(heads)
 }
 
 /// Parse the tokenizer and require the control tokens used by every decode.
@@ -192,12 +368,16 @@ pub(crate) fn load_validated_whisper_tokenizer_for_architecture(
             architecture.n_vocab
         ));
     }
-    let covered: HashSet<u32> = vocab
-        .values()
-        .copied()
-        .filter(|id| (*id as usize) < architecture.n_vocab)
-        .collect();
-    if covered.len() != architecture.n_vocab {
+    // Every id is inside the configured vocabulary (checked above). The ids
+    // must form one block from zero, and the config may declare at most
+    // `MAX_UNNAMED_VOCAB_ROWS` rows above it; the decoder never samples those.
+    let covered: HashSet<u32> = vocab.values().copied().collect();
+    let contiguous = covered
+        .iter()
+        .max()
+        .is_some_and(|highest| *highest as usize + 1 == covered.len());
+    let unnamed_rows = architecture.n_vocab.saturating_sub(covered.len());
+    if !contiguous || unnamed_rows > MAX_UNNAMED_VOCAB_ROWS {
         return Err(anyhow!(
             "Whisper tokenizer {} does not cover configured vocabulary 0..{}",
             path.display(),
@@ -291,7 +471,8 @@ fn parse_language_token(token: &str) -> Option<&str> {
         .then_some(inner)
 }
 
-/// Validate the config schema and reject every declared quantization mode.
+/// Validate the config schema. MLX affine quantization is admitted; every
+/// other declared quantization mode is refused.
 pub(crate) fn validate_whisper_config(path: &Path) -> Result<()> {
     load_whisper_architecture(path).map(|_| ())
 }
@@ -351,16 +532,19 @@ pub(crate) fn parse_whisper_config(raw: &str, source: &str) -> Result<WhisperArc
     if !config.is_object() {
         return Err(anyhow!("Whisper config must be a JSON object: {source}"));
     }
-    if config
-        .get("quantization")
-        .is_some_and(|value| !value.is_null())
-        || config
-            .get("quantization_config")
-            .is_some_and(|value| !value.is_null())
-    {
-        return Err(anyhow!("quantized Whisper config is unsupported"));
-    }
-    let dimension = |name: &str| -> Result<usize> {
+    // A Transformers config names the same ten dimensions differently and
+    // has one width for both towers.
+    let layout = if config.get("n_mels").is_none() && config.get("num_mel_bins").is_some() {
+        WhisperLayout::Transformers
+    } else {
+        WhisperLayout::Mlx
+    };
+    let quantization = parse_affine_quantization(&config, layout, source)?;
+    let dimension = |mlx: &str, transformers: &str| -> Result<usize> {
+        let name = match layout {
+            WhisperLayout::Mlx => mlx,
+            WhisperLayout::Transformers => transformers,
+        };
         let value = config
             .get(name)
             .and_then(serde_json::Value::as_u64)
@@ -370,16 +554,18 @@ pub(crate) fn parse_whisper_config(raw: &str, source: &str) -> Result<WhisperArc
         Ok(value)
     };
     let architecture = WhisperArchitecture {
-        n_mels: dimension("n_mels")?,
-        n_audio_ctx: dimension("n_audio_ctx")?,
-        n_audio_state: dimension("n_audio_state")?,
-        n_audio_head: dimension("n_audio_head")?,
-        n_audio_layer: dimension("n_audio_layer")?,
-        n_vocab: dimension("n_vocab")?,
-        n_text_ctx: dimension("n_text_ctx")?,
-        n_text_state: dimension("n_text_state")?,
-        n_text_head: dimension("n_text_head")?,
-        n_text_layer: dimension("n_text_layer")?,
+        layout,
+        quantization,
+        n_mels: dimension("n_mels", "num_mel_bins")?,
+        n_audio_ctx: dimension("n_audio_ctx", "max_source_positions")?,
+        n_audio_state: dimension("n_audio_state", "d_model")?,
+        n_audio_head: dimension("n_audio_head", "encoder_attention_heads")?,
+        n_audio_layer: dimension("n_audio_layer", "encoder_layers")?,
+        n_vocab: dimension("n_vocab", "vocab_size")?,
+        n_text_ctx: dimension("n_text_ctx", "max_target_positions")?,
+        n_text_state: dimension("n_text_state", "d_model")?,
+        n_text_head: dimension("n_text_head", "decoder_attention_heads")?,
+        n_text_layer: dimension("n_text_layer", "decoder_layers")?,
     };
     if architecture.n_vocab > u32::MAX as usize {
         return Err(anyhow!(
@@ -444,7 +630,86 @@ pub(crate) fn parse_whisper_config(raw: &str, source: &str) -> Result<WhisperArc
             "Whisper config {source} requires n_text_state divisible by n_text_head"
         ));
     }
+    if let Some(quantization) = architecture.quantization
+        && !architecture
+            .n_audio_state
+            .is_multiple_of(quantization.group_size)
+    {
+        return Err(anyhow!(
+            "Whisper config {source} requires n_audio_state divisible by the affine group_size {}",
+            quantization.group_size
+        ));
+    }
     Ok(architecture)
+}
+
+/// Read the quantization a config declares.
+///
+/// Only an MLX bundle may declare one, and only MLX affine with `bits` 4 or 8
+/// and `group_size` 32, 64 or 128 (`mode` absent or `"affine"`). A mirrored
+/// `quantization_config` must repeat the `quantization` block exactly.
+/// Transformers quantization configs, per-layer recipes and every other mode
+/// are refused as unsupported.
+fn parse_affine_quantization(
+    config: &serde_json::Value,
+    layout: WhisperLayout,
+    source: &str,
+) -> Result<Option<AffineQuantization>> {
+    let declared = |key: &str| config.get(key).filter(|value| !value.is_null());
+    let quantization = declared("quantization");
+    let mirrored = declared("quantization_config");
+    if quantization.is_none() && mirrored.is_none() {
+        return Ok(None);
+    }
+    let unsupported = |reason: &str| {
+        anyhow!("quantized Whisper config is unsupported")
+            .context(format!("Whisper config {source}: {reason}"))
+    };
+    if layout == WhisperLayout::Transformers {
+        return Err(unsupported(
+            "only MLX bundles carry MLX affine quantization",
+        ));
+    }
+    let Some(quantization) = quantization else {
+        return Err(unsupported(
+            "quantization_config without an MLX quantization block",
+        ));
+    };
+    if mirrored.is_some_and(|mirrored| mirrored != quantization) {
+        return Err(unsupported("quantization and quantization_config disagree"));
+    }
+    let Some(fields) = quantization.as_object() else {
+        return Err(unsupported("quantization must be an object"));
+    };
+    if fields
+        .keys()
+        .any(|key| !matches!(key.as_str(), "bits" | "group_size" | "mode"))
+    {
+        return Err(unsupported(
+            "quantization may only name bits, group_size and mode (per-layer recipes are not supported)",
+        ));
+    }
+    if fields
+        .get("mode")
+        .is_some_and(|mode| mode.as_str() != Some("affine"))
+    {
+        return Err(unsupported(
+            "only the MLX affine quantization mode is supported",
+        ));
+    }
+    let integer = |key: &str| {
+        fields
+            .get(key)
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|value| usize::try_from(value).ok())
+    };
+    let bits = integer("bits")
+        .filter(|bits| AffineQuantization::SUPPORTED_BITS.contains(bits))
+        .ok_or_else(|| unsupported("bits must be 4 or 8"))?;
+    let group_size = integer("group_size")
+        .filter(|size| AffineQuantization::SUPPORTED_GROUP_SIZES.contains(size))
+        .ok_or_else(|| unsupported("group_size must be 32, 64 or 128"))?;
+    Ok(Some(AffineQuantization { bits, group_size }))
 }
 
 /// Verify the pinned mel filterbank used by Whisper.
@@ -561,18 +826,21 @@ pub(crate) fn resolve_compatible_whisper_weights_path(
     }
 }
 
-/// Validate the config/weights generation used by warm-cache composition.
-pub(crate) fn validate_whisper_model_pair(path: &Path) -> Result<()> {
-    let architecture = load_whisper_architecture(&path.join("config.json"))?;
-    resolve_compatible_whisper_weights_path(path, architecture).map(|_| ())
-}
-
 /// Validate the complete safetensors structure without loading tensor data.
 pub(crate) fn validate_safetensors_file(path: &Path) -> Result<()> {
-    read_validated_tensor_shapes(path).map(|_| ())
+    read_validated_tensor_header(path).map(|_| ())
 }
 
-fn read_validated_tensor_shapes(path: &Path) -> Result<BTreeMap<String, Vec<usize>>> {
+/// Shape and safetensors dtype of every tensor in a weights file.
+struct TensorHeader {
+    shapes: BTreeMap<String, Vec<usize>>,
+    dtypes: BTreeMap<String, String>,
+}
+
+/// Parse and structurally verify a safetensors header: element sizes, byte
+/// ranges, contiguity and file length. Which dtype a tensor may have is
+/// decided per role by the architecture checks.
+fn read_validated_tensor_header(path: &Path) -> Result<TensorHeader> {
     const MAX_HEADER_BYTES: u64 = 16 * 1024 * 1024;
     // nosemgrep: rust.actix.path-traversal.tainted-path.tainted-path -- Read-only model inspection. `path` is an operator-selected local model file or an internally resolved bundle/cache child; no network/request path component reaches it.
     let mut file = fs::File::open(path).with_context(|| format!("open {}", path.display()))?;
@@ -621,6 +889,7 @@ fn read_validated_tensor_shapes(path: &Path) -> Result<BTreeMap<String, Vec<usiz
         .ok_or_else(|| anyhow!("truncated safetensors file: {}", path.display()))?;
     let mut ranges = Vec::new();
     let mut tensor_shapes = BTreeMap::new();
+    let mut tensor_dtypes = BTreeMap::new();
 
     for (name, tensor) in tensors.iter().filter(|(name, _)| *name != "__metadata__") {
         let tensor = tensor
@@ -637,19 +906,14 @@ fn read_validated_tensor_shapes(path: &Path) -> Result<BTreeMap<String, Vec<usiz
                     "unsupported Whisper tensor dtype {dtype} for {name}"
                 ));
             }
-            (_, "F16") => 2_u64,
-            (_, "F32") => 4_u64,
+            (_, "F16" | "BF16") => 2_u64,
+            (_, "F32" | "U32") => 4_u64,
             _ => {
                 return Err(anyhow!(
                     "unsupported Whisper tensor dtype {dtype} for {name}"
                 ));
             }
         };
-        if name.ends_with(".scales") || name.ends_with(".biases") {
-            return Err(anyhow!(
-                "quantized Whisper companion tensor refused: {name}"
-            ));
-        }
 
         let shape = tensor
             .get("shape")
@@ -693,6 +957,7 @@ fn read_validated_tensor_shapes(path: &Path) -> Result<BTreeMap<String, Vec<usiz
         }
         ranges.push((start, end, name));
         tensor_shapes.insert(name.clone(), dimensions);
+        tensor_dtypes.insert(name.clone(), dtype.to_string());
     }
 
     if ranges.is_empty() {
@@ -715,24 +980,148 @@ fn read_validated_tensor_shapes(path: &Path) -> Result<BTreeMap<String, Vec<usiz
             path.display()
         ));
     }
-    Ok(tensor_shapes)
+    Ok(TensorHeader {
+        shapes: tensor_shapes,
+        dtypes: tensor_dtypes,
+    })
 }
 
 fn validate_whisper_weights_for_architecture(
     path: &Path,
     architecture: WhisperArchitecture,
 ) -> Result<()> {
-    let tensors = read_validated_tensor_shapes(path)?;
-    validate_mapped_tensor_name_uniqueness(tensors.keys().map(String::as_str))?;
-    validate_whisper_tensor_shapes(&tensors, architecture)
+    let header = read_validated_tensor_header(path)?;
+    if architecture.quantization.is_none() {
+        refuse_undeclared_quantized_tensors(&header)?;
+    }
+    validate_mapped_tensor_name_uniqueness(header.shapes.keys().map(String::as_str))?;
+    validate_whisper_tensor_shapes(&header.shapes, architecture)
+        .and_then(|()| validate_whisper_tensor_dtypes(&header, architecture))
         .with_context(|| format!("validate Whisper tensor schema in {}", path.display()))
 }
 
+/// A config without a quantization block admits only float weights: packed
+/// words or affine companions mean the config does not describe the file.
+fn refuse_undeclared_quantized_tensors(header: &TensorHeader) -> Result<()> {
+    for (name, dtype) in &header.dtypes {
+        if is_affine_companion(name) {
+            return Err(anyhow!(
+                "quantized Whisper companion tensor refused: {name}"
+            ));
+        }
+        if matches!(dtype.as_str(), "U32" | "BF16") {
+            return Err(anyhow!(
+                "unsupported Whisper tensor dtype {dtype} for {name}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn is_affine_companion(name: &str) -> bool {
+    name.ends_with(".scales") || name.ends_with(".biases")
+}
+
+/// Which weights an MLX affine bundle packs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AffineWeightRole {
+    /// Attention and MLP projections: packed in every affine bundle.
+    Projection,
+    /// The tied token table, packed with the same format as the projections.
+    TokenTable,
+}
+
+/// The role of an MLX-named weight under affine quantization, if it has one.
+/// Convolutions, layer norms and positional tables are never packed.
+fn affine_weight_role(name: &str) -> Option<AffineWeightRole> {
+    if name == "decoder.token_embedding.weight" {
+        return Some(AffineWeightRole::TokenTable);
+    }
+    let stem = name.strip_suffix(".weight")?;
+    let in_block = stem.starts_with("encoder.blocks.") || stem.starts_with("decoder.blocks.");
+    let projection = stem.rsplit('.').next()?;
+    (in_block
+        && matches!(
+            projection,
+            "query" | "key" | "value" | "out" | "mlp1" | "mlp2"
+        ))
+    .then_some(AffineWeightRole::Projection)
+}
+
+/// Packed layout an affine bundle stores for `name` instead of `plain`.
+struct PackedWeight {
+    weight: Vec<usize>,
+    groups: Vec<usize>,
+}
+
+fn packed_weight(
+    name: &str,
+    plain: &[usize],
+    architecture: WhisperArchitecture,
+) -> Option<PackedWeight> {
+    let quantization = architecture.quantization?;
+    affine_weight_role(name)?;
+    let [rows, columns] = plain else {
+        return None;
+    };
+    let (weight, groups) = quantization.packed_shapes(*rows, *columns)?;
+    Some(PackedWeight { weight, groups })
+}
+
+/// `X.scales` / `X.biases` beside the packed `X.weight`.
+fn affine_companion(weight_name: &str, suffix: &str) -> String {
+    let stem = weight_name.strip_suffix(".weight").unwrap_or(weight_name);
+    format!("{stem}.{suffix}")
+}
+
+/// Every tensor's dtype against its role: packed weights `U32`, affine
+/// companions `F16`/`BF16` (one dtype per pair), alignment heads `I64`, and
+/// every other tensor `F16`/`F32`.
+fn validate_whisper_tensor_dtypes(
+    header: &TensorHeader,
+    architecture: WhisperArchitecture,
+) -> Result<()> {
+    let expected_shapes = expected_whisper_tensor_shapes(architecture)?;
+    for (name, dtype) in &header.dtypes {
+        let packed = expected_shapes
+            .get(name)
+            .and_then(|plain| packed_weight(name, plain, architecture))
+            .is_some_and(|packed| header.shapes.get(name) == Some(&packed.weight));
+        let allowed: &[&str] = if name == "alignment_heads" {
+            &["I64"]
+        } else if is_affine_companion(name) {
+            &["F16", "BF16"]
+        } else if packed {
+            &["U32"]
+        } else {
+            &["F16", "F32"]
+        };
+        if !allowed.contains(&dtype.as_str()) {
+            return Err(anyhow!(
+                "Whisper tensor {name} has dtype {dtype}, expected one of {allowed:?}"
+            ));
+        }
+        if let Some(stem) = name.strip_suffix(".scales")
+            && header.dtypes.get(&format!("{stem}.biases")) != Some(dtype)
+        {
+            return Err(anyhow!(
+                "MLX affine pair {stem}.scales/{stem}.biases must share one dtype"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Every expected tensor at its shape. Under MLX affine quantization a
+/// projection must be stored packed (`[out, in * bits / 32]`) with `scales`
+/// and `biases` of `[out, in / group_size]`; the tied token table follows the
+/// same format.
 fn validate_whisper_tensor_shapes(
     tensors: &BTreeMap<String, Vec<usize>>,
     architecture: WhisperArchitecture,
 ) -> Result<()> {
     let expected_shapes = expected_whisper_tensor_shapes(architecture)?;
+    let mut companions = BTreeSet::new();
     if let Some(shape) = tensors.get("alignment_heads") {
         let maximum = architecture
             .n_text_layer
@@ -749,6 +1138,30 @@ fn validate_whisper_tensor_shapes(
         let actual = tensors
             .get(name)
             .ok_or_else(|| anyhow!("Whisper weights are missing tensor {name}"))?;
+        if let Some(packed) = packed_weight(name, expected, architecture) {
+            if actual == &packed.weight {
+                for suffix in ["scales", "biases"] {
+                    let companion = affine_companion(name, suffix);
+                    let shape = tensors
+                        .get(&companion)
+                        .ok_or_else(|| anyhow!("MLX affine weight {name} has no {companion}"))?;
+                    if shape != &packed.groups {
+                        return Err(anyhow!(
+                            "MLX affine tensor {companion} has shape {:?}, expected {:?}",
+                            shape,
+                            packed.groups
+                        ));
+                    }
+                    companions.insert(companion);
+                }
+                continue;
+            }
+            return Err(anyhow!(
+                "MLX affine bundle is incomplete: {name} has shape {:?}, expected the packed shape {:?}",
+                actual,
+                packed.weight
+            ));
+        }
         if actual != expected {
             return Err(anyhow!(
                 "Whisper tensor {name} has shape {:?}, expected {:?}",
@@ -757,13 +1170,63 @@ fn validate_whisper_tensor_shapes(
             ));
         }
     }
-    if let Some(unexpected) = tensors
-        .keys()
-        .find(|name| name.as_str() != "alignment_heads" && !expected_shapes.contains_key(*name))
-    {
-        return Err(anyhow!("unexpected Whisper tensor {unexpected}"));
+    let optional = optional_whisper_tensor_shapes(architecture);
+    for (name, expected) in &optional {
+        if let Some(actual) = tensors.get(name)
+            && actual != expected
+        {
+            return Err(anyhow!(
+                "Whisper tensor {name} has shape {:?}, expected {:?}",
+                actual,
+                expected
+            ));
+        }
+    }
+    // MLX bundles keep alignment heads as an integer tensor beside the weights.
+    let is_metadata =
+        |name: &str| architecture.layout == WhisperLayout::Mlx && name == "alignment_heads";
+    if let Some(unexpected) = tensors.keys().find(|name| {
+        !is_metadata(name)
+            && !expected_shapes.contains_key(*name)
+            && !optional.contains_key(*name)
+            && !companions.contains(*name)
+    }) {
+        let hint = match architecture.layout {
+            WhisperLayout::Mlx if unexpected.starts_with("model.") => {
+                " (Transformers tensor names beside an MLX config.json)"
+            }
+            WhisperLayout::Transformers if !unexpected.starts_with("model.") => {
+                " (not a Transformers Whisper tensor; adapter and non-Whisper checkpoints are unsupported)"
+            }
+            _ => "",
+        };
+        return Err(anyhow!("unexpected Whisper tensor {unexpected}{hint}"));
     }
     Ok(())
+}
+
+/// Tensors a bundle may carry that the runtime model does not read as weights.
+fn optional_whisper_tensor_shapes(
+    architecture: WhisperArchitecture,
+) -> BTreeMap<String, Vec<usize>> {
+    let mut out = BTreeMap::new();
+    // The output projection is tied to the token embedding; some exports
+    // store it a second time.
+    if architecture.layout == WhisperLayout::Transformers {
+        out.insert(
+            TRANSFORMERS_TIED_PROJECTION.to_string(),
+            vec![architecture.n_vocab, architecture.n_audio_state],
+        );
+    }
+    out
+}
+
+/// Whether a Transformers tensor is carried by the file but not loaded.
+///
+/// The encoder's positions are the fixed sinusoids the runtime computes, and
+/// the tied projection repeats the token embedding.
+pub(crate) fn is_unread_transformers_tensor(name: &str) -> bool {
+    name == TRANSFORMERS_ENCODER_POSITIONS || name == TRANSFORMERS_TIED_PROJECTION
 }
 
 pub(crate) fn validate_mapped_tensor_name_uniqueness<'a>(
@@ -816,7 +1279,9 @@ pub(crate) fn map_whisper_tensor_name(name: &str) -> String {
     if mapped == "model.decoder.positional_embedding" {
         mapped = "model.decoder.embed_positions.weight".to_string();
     }
-    mapped.replace(".biases", ".bias")
+    // `.biases` stays distinct from `.bias`: an affine projection carries both
+    // (the quantization offsets and the layer bias).
+    mapped
 }
 
 fn expected_whisper_tensor_shapes(
@@ -917,7 +1382,30 @@ fn expected_whisper_tensor_shapes(
         add(&mut out, format!("{prefix}.cross_attn_ln.bias"), &[d]);
         add_block_tail(&mut out, &prefix, d, ff);
     }
-    Ok(out)
+    match architecture.layout {
+        WhisperLayout::Mlx => Ok(out),
+        WhisperLayout::Transformers => Ok(transformers_tensor_shapes(out, architecture)),
+    }
+}
+
+/// The same tensors under their Transformers names. Convolution kernels are
+/// stored `[out, in, kernel]` there, and the encoder positions are a tensor.
+fn transformers_tensor_shapes(
+    mlx: BTreeMap<String, Vec<usize>>,
+    architecture: WhisperArchitecture,
+) -> BTreeMap<String, Vec<usize>> {
+    let mut out = BTreeMap::new();
+    for (name, mut shape) in mlx {
+        if name == "encoder.conv1.weight" || name == "encoder.conv2.weight" {
+            shape.swap(1, 2);
+        }
+        out.insert(map_whisper_tensor_name(&name), shape);
+    }
+    out.insert(
+        TRANSFORMERS_ENCODER_POSITIONS.to_string(),
+        vec![architecture.n_audio_ctx, architecture.n_audio_state],
+    );
+    out
 }
 
 #[cfg(test)]
@@ -954,6 +1442,41 @@ pub(crate) fn write_test_whisper_weights(
     Ok(())
 }
 
+/// The test architecture of `whisper_test_config.json`, in Transformers keys.
+#[cfg(test)]
+pub(crate) const TRANSFORMERS_TEST_CONFIG: &str = r#"{
+    "model_type": "whisper",
+    "num_mel_bins": 80,
+    "max_source_positions": 1500,
+    "d_model": 4,
+    "encoder_attention_heads": 1,
+    "encoder_layers": 1,
+    "vocab_size": 4,
+    "max_target_positions": 5,
+    "decoder_attention_heads": 1,
+    "decoder_layers": 1
+}"#;
+
+/// A bundle as a Transformers repository ships it: no `mel_filters.npz`.
+#[cfg(test)]
+pub(crate) fn write_transformers_bundle(path: &Path) -> WhisperArchitecture {
+    fs::create_dir_all(path).unwrap();
+    fs::write(path.join("config.json"), TRANSFORMERS_TEST_CONFIG).unwrap();
+    let mut tokenizer = tokenizers::Tokenizer::new(tokenizers::models::bpe::BPE::default());
+    tokenizer
+        .add_special_tokens([
+            tokenizers::AddedToken::from("<|startoftranscript|>", true),
+            tokenizers::AddedToken::from("<|endoftext|>", true),
+            tokenizers::AddedToken::from("<|transcribe|>", true),
+            tokenizers::AddedToken::from("<|pl|>", true),
+        ])
+        .expect("add fixture special tokens");
+    tokenizer.save(path.join("tokenizer.json"), false).unwrap();
+    let architecture = parse_whisper_config(TRANSFORMERS_TEST_CONFIG, "fixture").unwrap();
+    write_test_whisper_weights(&path.join("model.safetensors"), architecture).unwrap();
+    architecture
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -961,6 +1484,118 @@ mod tests {
 
     fn valid_config() -> serde_json::Value {
         serde_json::from_str(include_str!("../tests/fixtures/whisper_config.json")).unwrap()
+    }
+
+    #[test]
+    fn transformers_config_names_the_same_architecture() {
+        let transformers = parse_whisper_config(TRANSFORMERS_TEST_CONFIG, "fixture").unwrap();
+        let mlx = parse_whisper_config(
+            include_str!("../tests/fixtures/whisper_test_config.json"),
+            "fixture",
+        )
+        .unwrap();
+        assert_eq!(transformers.layout, WhisperLayout::Transformers);
+        assert_eq!(mlx.layout, WhisperLayout::Mlx);
+        assert_eq!(
+            WhisperArchitecture {
+                layout: WhisperLayout::Mlx,
+                ..transformers
+            },
+            mlx
+        );
+    }
+
+    #[test]
+    fn transformers_names_are_what_the_runtime_model_reads() {
+        let architecture = parse_whisper_config(TRANSFORMERS_TEST_CONFIG, "fixture").unwrap();
+        let shapes = expected_whisper_tensor_shapes(architecture).unwrap();
+        for name in shapes.keys() {
+            assert_eq!(
+                &map_whisper_tensor_name(name),
+                name,
+                "a Transformers name must pass the runtime mapping unchanged"
+            );
+        }
+        assert_eq!(shapes["model.encoder.conv1.weight"], vec![4, 80, 3]);
+        assert_eq!(
+            shapes["model.encoder.embed_positions.weight"],
+            vec![1500, 4]
+        );
+        assert!(is_unread_transformers_tensor(
+            "model.encoder.embed_positions.weight"
+        ));
+        assert!(!is_unread_transformers_tensor(
+            "model.decoder.embed_positions.weight"
+        ));
+    }
+
+    #[test]
+    fn transformers_bundle_validates_without_a_mel_filter_file() {
+        let temp = TempDir::new().unwrap();
+        let bundle = temp.path().join("bundle");
+        let architecture = write_transformers_bundle(&bundle);
+        assert!(!bundle.join("mel_filters.npz").exists());
+        validate_whisper_model_bundle(&bundle).unwrap();
+        assert!(
+            load_transformers_alignment_heads(&bundle, architecture)
+                .unwrap()
+                .is_empty(),
+            "a repository without generation_config.json has no alignment heads"
+        );
+    }
+
+    #[test]
+    fn transformers_config_refuses_mlx_named_weights() {
+        let temp = TempDir::new().unwrap();
+        let bundle = temp.path().join("bundle");
+        let architecture = write_transformers_bundle(&bundle);
+        write_test_whisper_weights(
+            &bundle.join("model.safetensors"),
+            WhisperArchitecture {
+                layout: WhisperLayout::Mlx,
+                ..architecture
+            },
+        )
+        .unwrap();
+        let error = format!("{:#}", validate_whisper_model_bundle(&bundle).unwrap_err());
+        assert!(error.contains("missing tensor model."), "got: {error}");
+    }
+
+    #[test]
+    fn transformers_alignment_heads_come_from_the_generation_config() {
+        let temp = TempDir::new().unwrap();
+        let bundle = temp.path().join("bundle");
+        let architecture = write_transformers_bundle(&bundle);
+        let generation = bundle.join("generation_config.json");
+
+        fs::write(&generation, r#"{"alignment_heads": [[0, 0]]}"#).unwrap();
+        assert_eq!(
+            load_transformers_alignment_heads(&bundle, architecture).unwrap(),
+            vec![(0, 0)]
+        );
+        validate_whisper_model_bundle(&bundle).unwrap();
+
+        fs::write(&generation, r#"{"alignment_heads": null}"#).unwrap();
+        assert!(
+            load_transformers_alignment_heads(&bundle, architecture)
+                .unwrap()
+                .is_empty()
+        );
+
+        fs::write(&generation, r#"{"alignment_heads": [[1, 0]]}"#).unwrap();
+        let error = format!("{:#}", validate_whisper_model_bundle(&bundle).unwrap_err());
+        assert!(error.contains("outside the decoder"), "got: {error}");
+
+        fs::write(&generation, r#"{"alignment_heads": [[0]]}"#).unwrap();
+        assert!(load_transformers_alignment_heads(&bundle, architecture).is_err());
+    }
+
+    #[test]
+    fn pinned_mel_filterbank_matches_its_checksum() {
+        assert_eq!(
+            pinned_mel_filters().unwrap().len() as u64,
+            MEL_FILTERS_SIZE_BYTES
+        );
     }
 
     #[test]
@@ -1081,7 +1716,7 @@ mod tests {
         let mut oversized_vocab = valid_config();
         oversized_vocab["n_vocab"] = serde_json::json!(MAX_WHISPER_VOCAB + 1);
         let err = parse_whisper_config(&oversized_vocab.to_string(), "fixture").unwrap_err();
-        assert!(format!("{err:#}").contains("vocabulary of 51866"));
+        assert!(format!("{err:#}").contains(&format!("vocabulary of {MAX_WHISPER_VOCAB}")));
     }
 
     #[test]
@@ -1359,3 +1994,7 @@ mod tests {
         assert!(format!("{err:#}").contains("alignment_heads"));
     }
 }
+
+#[cfg(test)]
+#[path = "whisper_weights_affine_tests.rs"]
+pub(crate) mod affine_tests;

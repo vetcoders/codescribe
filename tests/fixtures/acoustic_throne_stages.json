@@ -842,10 +842,25 @@
               "file": "core/pipeline/streaming/layer1_window.rs",
               "signature_contains": "fn new(session: String, capture_epoch: u64, sample_rate: u32) -> Self",
               "required_code": [
+                "Self::with_geometry(",
                 "session,",
                 "capture_epoch,",
-                "window_samples: u64::from(sample_rate) * u64::from(LIVE_WINDOW_SECS),",
-                "step_samples: u64::from(sample_rate) * u64::from(LIVE_STEP_SECS),",
+                "sample_rate,",
+                "LIVE_WINDOW_SECS,",
+                "LIVE_STEP_SECS,"
+              ]
+            },
+            {
+              "symbol": "with_geometry",
+              "file": "core/pipeline/streaming/layer1_window.rs",
+              "signature_contains": "fn with_geometry(",
+              "required_code": [
+                "let window_secs = window_secs.max(1);",
+                "let step_secs = step_secs.clamp(1, window_secs);",
+                "session,",
+                "capture_epoch,",
+                "window_samples: u64::from(sample_rate) * u64::from(window_secs),",
+                "step_samples: u64::from(sample_rate) * u64::from(step_secs),",
                 "next_start: 0,",
                 "offered: None,",
                 "finished: sample_rate == 0,"
@@ -1930,6 +1945,20 @@
               "callee_file": "macos/Codescribe/Screens/Overlay/OverlayState.swift",
               "caller": "apply",
               "caller_file": "macos/Codescribe/Screens/Overlay/OverlayState.swift",
+              "minimum_count": 1
+            },
+            {
+              "callee": "OverlayIntentRail",
+              "callee_file": "macos/Codescribe/Screens/Overlay/OverlayIntentRail.swift",
+              "caller": "overlayBody",
+              "caller_file": "macos/Codescribe/Screens/Overlay/DictationOverlayView.swift",
+              "minimum_count": 1
+            },
+            {
+              "callee": "relayIntent",
+              "callee_file": "macos/Codescribe/Screens/Overlay/OverlayState.swift",
+              "caller": "overlayBody",
+              "caller_file": "macos/Codescribe/Screens/Overlay/DictationOverlayView.swift",
               "minimum_count": 1
             },
             {

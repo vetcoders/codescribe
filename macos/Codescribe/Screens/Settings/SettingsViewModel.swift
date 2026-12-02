@@ -1407,6 +1407,7 @@ final class SettingsViewModel: ObservableObject {
   // One retained owner shared with onboarding; these are read-only projections.
   let whisperDownloadStore: WhisperDownloadStore
   private var whisperDownloadChangeSink: AnyCancellable?
+  private var whisperDownloadEndSink: AnyCancellable?
   var whisperDownloadEnabled: Bool { engine != nil }
   var localWhisperStatus: CsWhisperModelStatus { whisperDownloadStore.status }
   var whisperDownloadInFlight: Bool { whisperDownloadStore.inFlight }
@@ -1581,6 +1582,15 @@ final class SettingsViewModel: ObservableObject {
     whisperDownloadChangeSink = whisperDownloadStore.objectWillChange.sink { [weak self] _ in
       self?.objectWillChange.send()
     }
+    // A finished transfer can put a new bundle on disk and move the engine to
+    // it, so the option rows and the resident-model line are read again.
+    whisperDownloadEndSink = whisperDownloadStore.$inFlight
+      .removeDuplicates()
+      .dropFirst()
+      .filter { !$0 }
+      .sink { [weak self] _ in
+        self?.refreshWhisperModelCatalog()
+      }
     lastServingVerdict = servingStatusProvider()
     configurationInvalidationSink = configurationInvalidation?.edges(excluding: self)
       .sink { [weak self] edge in
@@ -1828,10 +1838,14 @@ final class SettingsViewModel: ObservableObject {
   /// persisted truth on the next catalog refresh.
   func selectWhisperModel(_ reference: String) {
     guard let engine else { return }
-    guard !whisperModelSwitchPending else { return }
+    guard !whisperModelSwitchPending, !whisperDownloadInFlight else { return }
     whisperModelSwitchPending = true
     whisperModelNotice = nil
     whisperModelError = nil
+    // A catalog row is saved before its bundle exists; the bridge then
+    // reports neither an applied nor a deferred switch.
+    let awaitsDownload =
+      whisperModelCatalog?.options.first { $0.id == reference }?.source == "catalog"
     Task { @MainActor [weak self] in
       guard let self else { return }
       defer { self.whisperModelSwitchPending = false }
@@ -1849,10 +1863,16 @@ final class SettingsViewModel: ObservableObject {
               localized: "Saved · applies when the current recording finishes",
               comment: "Whisper model picker: selection deferred because a take owns the engine"
             )
-            : String(
-              localized: "Saved · an override decides the active model (see note below)",
-              comment: "Whisper model picker: selection persisted but an env override shadows it"
-            )
+            : awaitsDownload
+              ? String(
+                localized: "Saved · download the model to use it",
+                comment:
+                  "Whisper model picker: a catalog model that is not on disk yet was selected"
+              )
+              : String(
+                localized: "Saved · an override decides the active model (see note below)",
+                comment: "Whisper model picker: selection persisted but an env override shadows it"
+              )
         self.configurationInvalidation?.settingsWritten(by: self)
       } catch {
         self.whisperModelError = error.userFacingMessage
@@ -1953,6 +1973,15 @@ final class SettingsViewModel: ObservableObject {
   func startWhisperDownload() {
     guard engine != nil else { return }
     whisperDownloadStore.start()
+  }
+
+  /// Download the catalog model the picker has saved as the selection. The
+  /// bridge fetches what `LOCAL_MODEL` names, so the model downloaded is the
+  /// one shown; `label` is its name for the completion line.
+  func downloadSelectedWhisperModel(label: String) {
+    guard engine != nil, !whisperModelSwitchPending else { return }
+    whisperModelNotice = nil
+    whisperDownloadStore.startSelected(label: label)
   }
 
   /// Re-probe just the agent substrate (readiness + MCP + capability matrix).

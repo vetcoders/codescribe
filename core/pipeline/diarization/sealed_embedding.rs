@@ -1474,6 +1474,7 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn live_session_speaker_tracker_writes_sidecars_hermetically() {
         let temp = tempfile::tempdir().expect("temp data dir");
         let _guard = crate::test_isolation::EnvGuard::set("CODESCRIBE_DATA_DIR", temp.path());

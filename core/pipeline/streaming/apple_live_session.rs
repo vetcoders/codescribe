@@ -2220,6 +2220,9 @@ struct AppleSealState {
     /// Word-admission knobs frozen from the take's settings snapshot (the Lab
     /// ledger slider). [`EngineTuning::DEFAULT`] until the worker binds it.
     engine_tuning: EngineTuning,
+    /// Autoregressive decoder depth of the active local Whisper checkpoint
+    /// (`4` for `Turbo`, `12` `Small`, `24` `Medium`, `32` `Large v2`/`v3`).
+    whisper_decoder_layers: usize,
     /// Summary admission window opened only by the armed EOF early seal.
     /// Hands-free epoch close never opens it; finish and residue close consume it.
     stop_trailing_finish: bool,
@@ -2989,6 +2992,7 @@ impl AppleSealState {
             fusion: None,
             fusion_seal_armed: false,
             engine_tuning: EngineTuning::DEFAULT,
+            whisper_decoder_layers: 4,
             stop_trailing_finish: false,
             // One source of truth for the default cut. Without a Silero
             // ingress nothing reads this field; when one arms, `from_env`
@@ -3762,7 +3766,10 @@ impl AppleSealState {
                 .into_iter()
                 .filter(|(_, owner)| range_overlaps_occurrence(&range, owner))
                 .collect::<Vec<_>>();
-            let request_id = range.sample_start / (u64::from(self.sample_rate) * 3) + 1;
+            let grid_step = (u64::from(self.sample_rate)
+                * u64::from(self.engine_tuning.live_step_sec.max(1)))
+            .max(1);
+            let request_id = range.sample_start / grid_step + 1;
             let committed_text = member_occurrences
                 .iter()
                 .filter_map(|(id, _)| self.pending_events.get(id))
@@ -3994,7 +4001,8 @@ impl AppleSealState {
             || range.session != self.session_id
             || range.capture_epoch != self.capture_epoch
             || range.sample_end > self.audio.session_sample_end()
-            || range.sample_end.saturating_sub(range.sample_start) > u64::from(self.sample_rate) * 9
+            || range.sample_end.saturating_sub(range.sample_start)
+                > self.window_plan.window_samples()
             || self
                 .retained_word_decodes
                 .iter()
@@ -4476,7 +4484,7 @@ impl AppleSealState {
                             && text.split_whitespace().count() == 1
                             && admit_sample_start < admit_sample_end
                             && admit_sample_end.saturating_sub(admit_sample_start)
-                                <= u64::from(self.sample_rate) * 9
+                                <= self.window_plan.window_samples()
                             && admit_sample_start <= observation.occurrence.sample_start
                             && observation.occurrence.sample_end <= admit_sample_end
                             && let [owner] = intersecting.as_slice()
@@ -4784,6 +4792,109 @@ impl AppleSealState {
         self.admit_window_publication(ev_tx, returned, fresh, band, false);
     }
 
+    /// Trim inter-utterance Silero silence valleys from Whisper DTW word pins.
+    ///
+    /// Whisper DTW (`word_pins.rs`) forces every interior word `i > 0` to open
+    /// at `word[i - 1].sample_end` and the final word of a window to close near
+    /// the last encoder frame. When a decode window crosses a Silero-measured
+    /// silence valley between utterances, DTW attaches that silent pause to the
+    /// following word's leading edge (pulling its geometric midpoint back into
+    /// the prior publication band or inter-owner silence gap) or stretches the
+    /// window's final word across trailing silence right up to the decode edge.
+    /// Shrinking those edges inward to Silero's measured speech islands preserves
+    /// `pair[0].sample_end <= pair[1].sample_start` and keeps each word's
+    /// midpoint over the speech where it was actually spoken.
+    fn trim_whisper_word_silence_valleys(
+        &self,
+        returned: &TailProviderPayload,
+    ) -> TailProviderPayload {
+        use crate::stt::tail_provider::{TailEvidenceSource, TailSegmentGrain};
+
+        if returned.evidence.source != TailEvidenceSource::Whisper
+            || returned.segments.is_empty()
+            || !returned
+                .segments
+                .iter()
+                .all(|segment| segment.grain == TailSegmentGrain::Word)
+        {
+            return returned.clone();
+        }
+        let Some(fusion) = self.fusion.as_ref() else {
+            return returned.clone();
+        };
+        let speech = fusion.acoustic_speech_evidence();
+        if speech.producer() != super::silero_fusion::SILERO_BOUNDARIES_PRODUCER
+            || !speech
+                .identity()
+                .matches(&self.session_id, self.capture_epoch)
+        {
+            return returned.clone();
+        }
+        let Some(observed_samples) = speech.availability().observed_samples() else {
+            return returned.clone();
+        };
+        let sranges = speech.ranges();
+        if sranges.is_empty() {
+            return returned.clone();
+        }
+        let rate = u64::from(self.sample_rate.max(1));
+        let min_multi_char_after = rate * 220 / 1_000;
+        let mut adjusted = returned.clone();
+        for (idx, segment) in adjusted.segments.iter_mut().enumerate() {
+            if idx == 0 {
+                continue;
+            }
+            let s = segment.range.sample_start;
+            let e = segment.range.sample_end;
+            if s >= e || observed_samples < e {
+                continue;
+            }
+            let ov: Vec<(u64, u64)> = sranges
+                .iter()
+                .filter_map(|range| {
+                    let start = s.max(range.sample_start);
+                    let end = e.min(range.sample_end);
+                    (start < end).then_some((start, end))
+                })
+                .collect();
+            if ov.is_empty() {
+                continue;
+            }
+            let mut new_start = s;
+            let mut new_end = e;
+            if ov.len() == 1 {
+                let (ov_start, _) = ov[0];
+                if ov_start > new_start {
+                    new_start = ov_start;
+                }
+            } else {
+                let (first_start, first_end) = ov[0];
+                let (last_start, last_end) = *ov.last().expect("ov.len() >= 2");
+                let before_len = first_end.saturating_sub(first_start);
+                let after_len = last_end.saturating_sub(last_start);
+                let trimmed = segment.text.trim();
+                let alnum_chars = trimmed.chars().filter(|c| c.is_alphanumeric()).count();
+                let ends_with_clause_punct = trimmed
+                    .chars()
+                    .last()
+                    .is_some_and(|c| matches!(c, ',' | '.' | '!' | '?' | ';' | ':' | '…'));
+                let pre_valley_spill = before_len > after_len.saturating_mul(2)
+                    && (ends_with_clause_punct
+                        || (alnum_chars > 2 && after_len < min_multi_char_after));
+                if pre_valley_spill {
+                    new_end = first_end;
+                } else {
+                    new_start = last_start;
+                }
+            }
+            if new_start < new_end {
+                segment.range.sample_start = new_start;
+                segment.range.sample_end = new_end;
+            }
+        }
+        adjusted
+    }
+
     fn admit_window_publication(
         &mut self,
         ev_tx: &mpsc::UnboundedSender<EngineEvent>,
@@ -4792,6 +4903,8 @@ impl AppleSealState {
         publication_band: (u64, u64),
         terminal_tail_only: bool,
     ) {
+        let adjusted = self.trim_whisper_word_silence_valleys(returned);
+        let returned = &adjusted;
         let identity = &returned.identity;
         let (band_start, band_end) = publication_band;
         if band_start < identity.range.sample_start
@@ -8630,6 +8743,8 @@ fn admit_retained_unowned_words(
 ) -> bool {
     use crate::stt::tail_provider::{TailEvidenceSource, TailEvidenceStability, TailSegmentGrain};
 
+    let adjusted = state.trim_whisper_word_silence_valleys(payload);
+    let payload = &adjusted;
     let decode = &payload.identity.range;
     if payload.validate().is_err()
         || payload.evidence.source != TailEvidenceSource::Whisper
@@ -8639,7 +8754,8 @@ fn admit_retained_unowned_words(
         || decode.session != state.session_id
         || decode.capture_epoch != state.capture_epoch
         || decode.sample_end > state.audio.session_sample_end()
-        || decode.sample_end.saturating_sub(decode.sample_start) > u64::from(state.sample_rate) * 9
+        || decode.sample_end.saturating_sub(decode.sample_start)
+            > state.window_plan.window_samples()
     {
         return false;
     }
@@ -10789,6 +10905,47 @@ fn apple_stream_worker(
     state.seal_ledger_enabled = seal_ledger_enabled;
     state.apple_live_enabled = apple_live_enabled;
     state.direct_end = direct_transcript_end;
+    let whisper_decoder_layers = if state.tail_patch.is_some() {
+        crate::config::models::resolve_whisper_decoder_layers(Some(
+            runtime_settings.values().local_model.as_str(),
+        ))
+    } else {
+        4
+    };
+    state.whisper_decoder_layers = whisper_decoder_layers;
+    state.engine_tuning =
+        EngineTuning::with_ledger_sensitivity(runtime_settings.values().ledger_sensitivity)
+            .with_whisper_decoder_layers(whisper_decoder_layers);
+    if (
+        state.engine_tuning.live_window_sec,
+        state.engine_tuning.live_step_sec,
+    ) != (
+        EngineTuning::DEFAULT.live_window_sec,
+        EngineTuning::DEFAULT.live_step_sec,
+    ) {
+        state.window_plan = CaptureWindowPlan::with_geometry(
+            state.session_id.clone(),
+            state.capture_epoch,
+            sample_rate,
+            state.engine_tuning.live_window_sec,
+            state.engine_tuning.live_step_sec,
+        );
+        state
+            .acoustic_ledger
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .set_live_window_geometry(
+                state.engine_tuning.live_window_sec,
+                state.engine_tuning.live_step_sec,
+            );
+        info!(
+            session = %state.session_id,
+            whisper_decoder_layers,
+            live_window_sec = state.engine_tuning.live_window_sec,
+            live_step_sec = state.engine_tuning.live_step_sec,
+            "Layer 1 live schedule scaled for non-Turbo Whisper decoder depth"
+        );
+    }
     if !seal_ledger_enabled {
         state.window_plan.set_non_overlapping_publications();
     }
@@ -10836,9 +10993,7 @@ fn apple_stream_worker(
     // ledger-free direct lane is a third consumer: opting out of admission
     // must not switch off the take's only audio observer.
     state.fusion_seal_armed = runtime_settings.seal_lane_armed();
-    state.engine_tuning =
-        EngineTuning::with_ledger_sensitivity(runtime_settings.values().ledger_sensitivity);
-    if state.engine_tuning != EngineTuning::DEFAULT {
+    if runtime_settings.values().ledger_sensitivity != 0 {
         info!(
             session = %state.session_id,
             ledger_sensitivity = runtime_settings.values().ledger_sensitivity,
@@ -11203,10 +11358,18 @@ fn apple_stream_worker(
         && (state.planned_work_pending()
             || !state.refinement_submitted.is_empty()
             || !state.refinement_pending.is_empty());
-    let closure_budget = if owes_first_window {
-        TAIL_PATCH_COLD_START_CLOSURE_TIMEOUT
+    let (warm_closure_budget, cold_closure_budget) = if state.whisper_decoder_layers <= 6 {
+        (
+            TAIL_PATCH_CLOSURE_TIMEOUT,
+            TAIL_PATCH_COLD_START_CLOSURE_TIMEOUT,
+        )
     } else {
-        TAIL_PATCH_CLOSURE_TIMEOUT
+        EngineTuning::whisper_live_closure_budgets(state.whisper_decoder_layers)
+    };
+    let closure_budget = if owes_first_window {
+        cold_closure_budget
+    } else {
+        warm_closure_budget
     };
     let stop_deadline = local_execution.begin_drain(closure_budget);
     if state.cloud_commit_tx.is_none()

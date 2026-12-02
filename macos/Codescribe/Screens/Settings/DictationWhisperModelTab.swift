@@ -41,13 +41,27 @@ struct DictationWhisperModelTab: View {
 
       if model.whisperDownloadInFlight {
         downloadProgress
-      } else if !status.available && !embedded {
-        if let error = model.whisperDownloadStore.error {
-          Text(error)
-            .font(SettingsScale.helper)
-            .foregroundStyle(CSColor.dangerLight)
-            .fixedSize(horizontal: false, vertical: true)
+      } else if !embedded, let option = catalog.flatMap(Self.awaitedDownload) {
+        // The picker's saved selection is a catalog model with no bundle yet:
+        // the download is of that model, whatever else is already on disk.
+        downloadError
+        SettingsControlRow(
+          title: String(
+            localized: "Download \(option.label)",
+            comment: "Whisper tab row title. Placeholder: a model name such as Large v3"),
+          subtitle: Self.catalogDescription(option)
+        ) {
+          Button("Download") { model.downloadSelectedWhisperModel(label: option.label) }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .tint(CSColor.chromeAccent)
+            // The selection is still being saved: a download started now
+            // could fetch the model selected before it.
+            .disabled(!model.whisperDownloadEnabled || model.whisperModelSwitchPending)
         }
+        .accessibilityIdentifier("whisper-download-selected")
+      } else if !status.available && !embedded {
+        downloadError
         SettingsControlRow(
           title: String(localized: "Download Whisper"),
           subtitle: whisperDownloadSubtitle(status)
@@ -82,9 +96,29 @@ struct DictationWhisperModelTab: View {
       model.recheckWhisperModel()
       refreshStoredModels()
     }
+    .onReceive(
+      NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)
+    ) { notification in
+      guard let window = notification.object as? NSWindow, window.isVisible else { return }
+      checkModel()
+    }
     .onChange(of: model.whisperModelCatalog?.configured) { _, _ in
       // A selection change moves the removal lock between "On disk" rows.
       refreshStoredModels()
+    }
+    .onChange(of: model.whisperDownloadInFlight) { _, inFlight in
+      // A finished download adds a directory to the "On disk" rows.
+      if !inFlight { refreshStoredModels() }
+    }
+  }
+
+  @ViewBuilder
+  private var downloadError: some View {
+    if let error = model.whisperDownloadStore.error {
+      Text(error)
+        .font(SettingsScale.helper)
+        .foregroundStyle(CSColor.dangerLight)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -112,15 +146,19 @@ struct DictationWhisperModelTab: View {
               set: { model.selectWhisperModel($0) }
             )
           ) {
-            ForEach(catalog.options.filter(\.usable), id: \.id) { option in
-              Text(option.label).tag(option.id)
+            // Installed models first, then the catalog models that can be
+            // downloaded; the bridge already sends them in that order.
+            ForEach(catalog.options.filter(Self.isSelectable), id: \.id) { option in
+              Text(verbatim: Self.pickerLabel(option)).tag(option.id)
             }
           } label: {
             EmptyView()
           }
           .labelsHidden()
           .pickerStyle(.menu)
-          .disabled(model.whisperModelSwitchPending)
+          // A transfer fetches the saved selection, so the selection holds
+          // still until the transfer ends.
+          .disabled(model.whisperModelSwitchPending || model.whisperDownloadInFlight)
           // The picker can only offer selectable options, so a saved selection
           // the loader refuses leaves it blank. VoiceOver still names what is
           // saved; on screen that state is the resolution failure below.
@@ -295,7 +333,7 @@ struct DictationWhisperModelTab: View {
   /// under Model details, where the rest of the diagnostics live.
   @ViewBuilder
   private func otherDetectedModels(_ catalog: CsWhisperModelCatalog) -> some View {
-    let unavailable = catalog.options.filter { !$0.usable }
+    let unavailable = catalog.options.filter { !$0.usable && $0.source != Self.catalogSource }
     if !unavailable.isEmpty {
       VStack(alignment: .leading, spacing: SettingsScale.rowGap) {
         SettingsSectionLabel(
@@ -385,7 +423,9 @@ struct DictationWhisperModelTab: View {
           detailLine(
             String(localized: "Configured as", comment: "Model details: the saved selection"),
             value: catalog.configured)
-          if let path = Self.selectedOption(catalog)?.path, path != catalog.resolvedPath {
+          if let path = Self.selectedOption(catalog)?.path, !path.isEmpty,
+            path != catalog.resolvedPath
+          {
             detailLine(String(localized: "Loads from", comment: "Model details: path"), value: path)
           }
           detailLine(
@@ -441,7 +481,16 @@ struct DictationWhisperModelTab: View {
   {
     let printedAbove =
       option.path == catalog.resolvedPath || option.path == Self.selectedOption(catalog)?.path
-    return [printedAbove ? nil : option.path, Self.sourceLabel(option.source), option.reason]
+    // A catalog row has no path yet; its description stands in for one.
+    let location: String? =
+      if option.source == Self.catalogSource {
+        Self.catalogDescription(option)
+      } else if printedAbove {
+        nil
+      } else {
+        option.path
+      }
+    return [location, Self.sourceLabel(option.source), option.reason]
       .compactMap { $0 }.joined(separator: " · ")
   }
 
@@ -519,8 +568,10 @@ struct DictationWhisperModelTab: View {
   }
 
   /// The one status line of the selected-model card: the most specific true
-  /// state. Not installed wins; then the catalog has to be read and the
-  /// selection resolved; then residency decides between "Loaded in memory"
+  /// state. Not installed wins; then the catalog has to be read; a selected
+  /// catalog model with no bundle is "Not downloaded", neutral while another
+  /// model serves recordings; then the selection has to resolve; then
+  /// residency decides between "Loaded in memory"
   /// and "Installed". `catalog.loaded` (resident weights) and
   /// `catalog.resolvedPath` (what the next recording loads) are different
   /// facts; the line names both when they differ and never calls the next
@@ -539,6 +590,24 @@ struct DictationWhisperModelTab: View {
         String(
           localized: "Checking the model catalog…",
           comment: "Whisper tab: catalog not loaded yet"),
+        .pending
+      )
+    }
+    if awaitedDownload(catalog) != nil {
+      guard let resolved = catalog.resolvedPath else {
+        return (
+          String(
+            localized: "Not downloaded",
+            comment: "Whisper tab status: the selected catalog model is not on disk"),
+          .missing
+        )
+      }
+      return (
+        String(
+          localized: "Not downloaded · recordings use \(label(forPath: resolved, in: catalog))",
+          comment:
+            "Whisper tab status: the selected model is not on disk yet. Placeholder: the model used meanwhile"
+        ),
         .pending
       )
     }
@@ -580,9 +649,65 @@ struct DictationWhisperModelTab: View {
     catalog.options.first { $0.path == path }?.label ?? path
   }
 
-  /// `models_dir` | `hf_cache` | `configured_path` | `env_override` → copy.
+  /// The bridge's `source` of a catalog model with no bundle on disk.
+  static let catalogSource = "catalog"
+
+  /// The picker offers what the loader accepts and what can be downloaded.
+  static func isSelectable(_ option: CsWhisperModelOption) -> Bool {
+    option.usable || option.source == catalogSource
+  }
+
+  /// The saved selection when it is a catalog model still to be downloaded.
+  static func awaitedDownload(_ catalog: CsWhisperModelCatalog) -> CsWhisperModelOption? {
+    selectedOption(catalog).flatMap { $0.source == catalogSource ? $0 : nil }
+  }
+
+  /// Picker line: an installed model by its own label, a catalog model by its
+  /// description, so the size is known before the selection is made.
+  static func pickerLabel(_ option: CsWhisperModelOption) -> String {
+    guard option.source == catalogSource else { return option.label }
+    return catalogDescription(option) ?? option.label
+  }
+
+  /// What a catalog model is, in one line: decoder depth, what it is for and
+  /// the size of its published weights. Keyed by the repository name, which a
+  /// catalog row carries either bare (the default alias) or after the owner.
+  static func catalogDescription(_ option: CsWhisperModelOption) -> String? {
+    switch option.id.split(separator: "/").last.map({ String($0).lowercased() })
+      ?? option.id.lowercased()
+    {
+    case "whisper-large-v3-turbo-mlx-q8":
+      String(
+        localized: "Large v3 Turbo MLX Q8 · 4 decoder layers · lowest latency · 914 MB download",
+        comment: "Whisper catalog model description")
+    case "whisper-large-v3-mlx-q8":
+      String(
+        localized: "Large v3 MLX Q8 · 32 decoder layers · highest accuracy · 1.7 GB download",
+        comment: "Whisper catalog model description")
+    case "whisper-large-v3-mlx-gptq-hessian-q4":
+      String(
+        localized:
+          "Large v3 MLX GPTQ Hessian Q4 · 32 decoder layers · compact high accuracy · 974 MB download",
+        comment: "Whisper catalog model description")
+    case "whisper-large-v3-turbo":
+      String(
+        localized: "Large v3 Turbo · 4 decoder layers · lowest latency · 1.6 GB download",
+        comment: "Whisper catalog model description")
+    case "whisper-large-v3":
+      String(
+        localized: "Large v3 · 32 decoder layers · highest accuracy · 3.1 GB download",
+        comment: "Whisper catalog model description")
+    default:
+      nil
+    }
+  }
+
+  /// `models_dir` | `hf_cache` | `configured_path` | `env_override` |
+  /// `catalog` → copy.
   static func sourceLabel(_ source: String) -> String {
     switch source {
+    case catalogSource:
+      String(localized: "not downloaded", comment: "Model source: a catalog model not on disk")
     case "models_dir": String(localized: "models folder", comment: "Model source")
     case "hf_cache": String(localized: "Hugging Face cache", comment: "Model source")
     case "configured_path": String(localized: "configured path", comment: "Model source")

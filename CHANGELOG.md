@@ -7,12 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+No changes recorded yet.
+
+## [0.19.0] - 2026-12-02
+
+Source changes in preparation; validation and distribution have separate receipts.
+
 ### Added
 
+- Local Whisper: execute packed MLX affine Q4/Q8 weights directly through five fused Metal kernels (`qmv`/`qmm` and flash attention) and preallocated per-decoder KV caches, keeping explicit alignment heads and CPU numerical references.
+- Local Whisper: curated 5-model catalog in Settings › Dictation defaulting to `LibraxisAI/whisper-large-v3-turbo-mlx-q8`, alongside `LibraxisAI/whisper-large-v3-mlx-q8`, `LibraxisAI/whisper-large-v3-mlx-GPTQ-Hessian-q4`, `openai/whisper-large-v3-turbo`, and `openai/whisper-large-v3`, with direct Hugging Face Hub downloads using per-transfer `.codescribe-incomplete` blob staging and Transformers bundle loading.
+- Local Whisper: recognizer-vocabulary trie hotword logit bias across bounded windows and file passes (controlled by `CODESCRIBE_WHISPER_HOTWORD_BIAS`) and bounded vocabulary initial-prompt support when opted in.
+- Local Whisper: 60 Hz high-pass filter and quiet-gain speech conditioning (`core/stt/audio_conditioning.rs`) ahead of Whisper decoding.
 - Composer: the readline chords a terminal user reaches for work in both composers, the Agent Chat window and the Intercom card. **Ctrl+J** breaks the line without sending (like Shift+Return), **Ctrl+U** deletes back to the start of the line, **Ctrl+W** deletes the word before the caret, **Option+B** / **Option+F** move the caret a word back / forward and **Option+D** deletes the word after it, **Ctrl+\_** undoes typing. macOS already answered Ctrl+A/E/F/B/N/P/D/H/K/Y/T/O and Option+Delete in every text field; these seven were unbound (Option+B/F/D typed ∫ ƒ ∂). Each chord runs the system text-editing command, so undo, selection and input methods behave as before; composing text (IME) is never interrupted, and Polish Pro diacritics (Option+A/C/E/L/N/O/S/Z/X) are untouched.
 
 ### Changed
 
+- Live Layer 1 scheduler: resolve the active Whisper decoder depth (4/12/24/32 layers) and scale capture window geometry within a single 30 s mel block (`(9 s, 3 s)` for Turbo, `(12 s, 4 s)` for Small/Medium, `(15 s, 5 s)` for 32-layer Large v3) with matching interior publication adjudication, retained decode bounds, and warm/cold stop-drain budgets (`5/20 s` → `12/30 s` → `16/35 s`; sidecar/remote `45 s`).
+- Settings › Dictation › Whisper: disable the model picker while a download is in flight, disable download while a selection is being saved, and refresh the catalog on window focus and transfer completion.
 - Agent Chat: conversations can execute independently. Each conversation keeps its own FIFO queue and Stop target; accepted messages retain their provider, model and reasoning choice through queueing and restart recovery. The rail, header and context panel use the conversation's live execution state.
 - Google conversations resume after screenshot attachments have been saved and reloaded. Image-context validation still rejects changed or missing assets.
 - Dictation: Notes Mode saves a note independently of Safe / Comfort / Off. Deferred insertion retains the latest nonempty transcript for the current app process until another deferred payload replaces it; the 120-second expiry is gone. Automatic paste and Insert retain the attempted text because posting Cmd+V is not confirmation that the destination accepted it.
@@ -75,6 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Local Whisper: break greedy periodic token cycles on cached encoder states, anchor `detect_language` on the first Silero speech chunk, skip speechless windows, and trim trailing silence in long-file decoding.
+- Live Whisper DTW word pins: trim inter-utterance Silero silence valleys before window publication and retained unowned admission, fall back to coarse speech anchors only when Silero spans are absent, and check Silero trailing quiet before deferring closure-edge words.
 - Overlay composer: unsent drafts survive a crash or relaunch. Every draft (All, the inbox and each agent conversation) and its reply context is mirrored to a private file (`overlay-composer-drafts.v1.json` in the app's data directory, mode 0600, written atomically) within a quarter of a second of the first change, also while typing goes on (later keystrokes do not push the save back), and at once when a draft is sent or cleared, so a crash right after Send cannot bring sent words back. A restored draft returns only to its exact conversation: an agent's draft is keyed by provider, session and lease, so a replacement agent on the same channel never receives it; it stays in the file until its own owner returns or 30 days pass. Words typed after launch win over the file. A restored draft counts as composing for the idle restart only once it is on screen. A crash on 2026-11-08 took a long All draft that lived only in memory.
 - Install: `make install-if-idle` and `scripts/install-if-idle.sh` are gone. `make install-app` is the only installer and `restart-if-idle` the only owner of the generation swap, so nothing sends the application a Quit of its own any more. The prebuilt path (`INSTALL_APP_SOURCE`) quit the running application after checking only the Transcript Bus and the agent-turn lock, bypassing the waiter's `founder_composing` refusal, and could close the overlay with an unsent composer draft in it. A signed release is installed by copying it over the bundle and running `make restart-if-idle` (INSTALLATION.md, PUBLIC_RELEASE_CHECKLIST.md). `bus-demux --assert-install-idle` stays: the app's language restart and `examples/calibrate_loopback.rs` use it, and `scripts/tests/transcript-bus-path-test.sh` now tests it directly.
 - Bus window: the card that previews an agent's messages, opened by resting on a pill of the folded agents rail, now ends to the left of the rail's divider instead of over it, so the divider can still be dragged to widen the list again after you have rested on a pill.
@@ -180,6 +194,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Another agent's spoken reply no longer starts in a pause of a message you are recording for a different agent. A reply still speaks into the silence of its own channel after one second; a reply from another channel now waits until your take seals. Before, an agent on channel 3 began speaking one second into a pause on channel 4, and the microphone stayed deaf until he finished.
 - The conversation composer's editor, clip view and scroll view keep explicit synchronous drawing boundaries, preventing ancestor layer flattening from sending TextKit drawing into the worker/main-thread lock inversion captured during editor resize. Native runtime acceptance remains separate from the source repair.
 - Rerunning the wizard keeps custom mode shortcuts; a preset is written only when you pick one.
+
+<!-- release-notes:0.19.0:start -->
+
+Source history: 3280 commits; [complete inventory](docs/releases/0.19.0-commits.json). Squash headings describe intermediate work and may include later revisions.
+
+<!-- release-boundary: 0.19.0 f5608bf5f5302dff86c1c4d81cfdf06629bec14a -->
+<!-- release-notes:0.19.0:end -->
 
 ## [0.18.0] - 2026-10-20
 

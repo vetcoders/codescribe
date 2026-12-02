@@ -8,7 +8,7 @@
 
 # === Core mode ===
 USE_LOCAL_STT=1
-LOCAL_MODEL=whisper-large-v3-turbo
+LOCAL_MODEL=whisper-large-v3-turbo-mlx-q8
 WHISPER_LANGUAGE=auto
 
 # === Hotkeys ===

@@ -1,5 +1,7 @@
 //! Recognition vocabulary, independent of document correction and PCM identity.
-//! Apple live requests take one bounded snapshot at stream open.
+//! Apple live requests take one bounded snapshot at stream open. Local Whisper
+//! reads the same snapshot as decoder bias terms and, for bounded windows that
+//! opted in, as a short previous-context prompt.
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -8,9 +10,15 @@ use unicode_casefold::UnicodeCaseFold;
 use crate::config::Config;
 use crate::quality::lexicon_gate::ProtectedTerms;
 use crate::quality::overlay_quality::{custom_lexicon_entries, custom_lexicon_entries_read_only};
+use crate::stt::whisper::{Hotword, NAMED_TERM_BOOST, PROTECTED_TERM_BOOST};
 
 /// SFSpeech contextualStrings ceiling, applied after source-priority deduplication.
 pub const APPLE_VOCABULARY_LIMIT: usize = 100;
+/// Character ceiling of the Whisper window prompt. Names and dictionary
+/// entries spell into roughly one subword token per two or three characters,
+/// so this stays under about a hundred of the decoder's 448 positions and
+/// leaves the window its room to transcribe.
+pub const WHISPER_PROMPT_CHAR_LIMIT: usize = 240;
 
 /// Counts of terms retained from each source, after deduplication and budgeting.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -29,7 +37,8 @@ pub struct RecognizerVocabulary {
 
 impl RecognizerVocabulary {
     /// Read the existing production sources. Tests use `from_sources` instead.
-    /// Loading this snapshot does not enable recognition bias.
+    /// Loading this snapshot does not itself bias any recognizer; each engine
+    /// takes what it needs from the accessors below.
     pub fn load() -> Self {
         Self::with_dictionary(custom_lexicon_entries())
     }
@@ -121,6 +130,52 @@ impl RecognizerVocabulary {
     pub fn apple_contextual_strings(&self) -> Option<&[String]> {
         (!self.terms.is_empty()).then_some(self.terms.as_slice())
     }
+
+    /// Terms the user or a live agent session named: active names first, then
+    /// dictionary entries. Protected terms follow them in `terms`.
+    fn named_terms(&self) -> &[String] {
+        let named = self.sources.active_names + self.sources.custom_canonicals;
+        &self.terms[..named.min(self.terms.len())]
+    }
+
+    /// Every term as a Whisper decoder bias, in source-priority order. Names
+    /// and dictionary entries carry the stronger boost; protected terms the
+    /// weaker one.
+    pub fn whisper_hotwords(&self) -> Vec<Hotword> {
+        let named = self.named_terms().len();
+        self.terms
+            .iter()
+            .enumerate()
+            .map(|(index, term)| Hotword {
+                term: term.clone(),
+                boost: if index < named {
+                    NAMED_TERM_BOOST
+                } else {
+                    PROTECTED_TERM_BOOST
+                },
+            })
+            .collect()
+    }
+
+    /// The named terms as a previous-context prompt for one bounded Whisper
+    /// window: a plain comma-separated list, cut at
+    /// [`WHISPER_PROMPT_CHAR_LIMIT`] on a term boundary. Protected terms stay
+    /// out, and so does any lead-in word the decoder could repeat as speech.
+    pub fn whisper_initial_prompt(&self) -> Option<String> {
+        let mut prompt = String::new();
+        let mut length = 0;
+        for term in self.named_terms() {
+            let separator = if prompt.is_empty() { "" } else { ", " };
+            let added = separator.chars().count() + term.chars().count();
+            if length + added > WHISPER_PROMPT_CHAR_LIMIT {
+                break;
+            }
+            prompt.push_str(separator);
+            prompt.push_str(term);
+            length += added;
+        }
+        (!prompt.is_empty()).then_some(prompt)
+    }
 }
 
 #[cfg(test)]
@@ -151,6 +206,62 @@ mod tests {
         assert_eq!(
             vocabulary.sources.protected_terms,
             ProtectedTerms::builtin().len() - 1
+        );
+    }
+
+    #[test]
+    fn whisper_bias_weights_named_terms_above_protected_ones() {
+        let vocabulary = RecognizerVocabulary::from_sources(
+            owned(&["Zoe"]),
+            owned(&["Vibecrafted"]),
+            &ProtectedTerms::builtin(),
+        );
+        let hotwords = vocabulary.whisper_hotwords();
+        assert_eq!(
+            hotwords.len(),
+            vocabulary.apple_contextual_strings().unwrap().len()
+        );
+        assert_eq!(hotwords[0].term, "Zoe");
+        assert_eq!(hotwords[1].term, "Vibecrafted");
+        assert!(
+            hotwords[..2]
+                .iter()
+                .all(|word| word.boost == NAMED_TERM_BOOST)
+        );
+        assert!(
+            hotwords[2..]
+                .iter()
+                .all(|word| word.boost == PROTECTED_TERM_BOOST)
+        );
+    }
+
+    #[test]
+    fn whisper_prompt_lists_named_terms_only_within_its_budget() {
+        let vocabulary = RecognizerVocabulary::from_sources(
+            owned(&["Zoe"]),
+            owned(&["Vibecrafted"]),
+            &ProtectedTerms::builtin(),
+        );
+        assert_eq!(
+            vocabulary.whisper_initial_prompt().as_deref(),
+            Some("Zoe, Vibecrafted")
+        );
+
+        let protected_only =
+            RecognizerVocabulary::from_sources(Vec::new(), Vec::new(), &ProtectedTerms::builtin());
+        assert_eq!(protected_only.whisper_initial_prompt(), None);
+
+        let many = (0..60)
+            .map(|index| format!("Termin{index:02}"))
+            .collect::<Vec<_>>();
+        let prompt =
+            RecognizerVocabulary::from_sources(Vec::new(), many, &ProtectedTerms::default())
+                .whisper_initial_prompt()
+                .unwrap();
+        assert!(prompt.chars().count() <= WHISPER_PROMPT_CHAR_LIMIT);
+        assert!(
+            prompt.ends_with(|last: char| last.is_ascii_digit()),
+            "cut on a term"
         );
     }
 

@@ -184,6 +184,50 @@ impl EngineTuning {
             ..base
         }
     }
+
+    /// Scale live Layer 1 capture window geometry (`window = 3 * step`, staying
+    /// `<= 15 s` so Whisper's encoder executes one 30 s mel block) for models
+    /// deeper than `Turbo` (`4` decoder layers). Keeps `(9 s, 3 s)` unchanged
+    /// for `Turbo` (`<= 6` layers), `(12 s, 4 s)` for `Small`/`Medium` (`7..=26`
+    /// layers), and `(15 s, 5 s)` for `Large v2`/`v3` (`>= 27` layers).
+    pub const fn with_whisper_decoder_layers(mut self, decoder_layers: usize) -> Self {
+        let (window_sec, step_sec) = match decoder_layers {
+            0..=6 => (LIVE_WINDOW_SECS, LIVE_STEP_SECS),
+            7..=26 => (12, 4),
+            _ => (15, 5),
+        };
+        self.live_window_sec = window_sec;
+        self.live_step_sec = step_sec;
+        self
+    }
+
+    /// `(warm_closure_budget, cold_start_closure_budget)` for end-of-session
+    /// Layer 1 drain. When nothing is outstanding, Stop exits immediately; when
+    /// accepted jobs remain in flight, deeper decoders (`Medium` `24L`, `Large`
+    /// `32L`) need proportionally wider caps than 4-layer `Turbo` (`5 s / 20 s`)
+    /// so active tail refinements are not cancelled mid-decode.
+    pub const fn whisper_live_closure_budgets(
+        decoder_layers: usize,
+    ) -> (std::time::Duration, std::time::Duration) {
+        match decoder_layers {
+            0..=6 => (
+                std::time::Duration::from_secs(5),
+                std::time::Duration::from_secs(20),
+            ),
+            7..=16 => (
+                std::time::Duration::from_secs(9),
+                std::time::Duration::from_secs(25),
+            ),
+            17..=26 => (
+                std::time::Duration::from_secs(12),
+                std::time::Duration::from_secs(30),
+            ),
+            _ => (
+                std::time::Duration::from_secs(16),
+                std::time::Duration::from_secs(35),
+            ),
+        }
+    }
 }
 
 /// `from` moved `share` hundredths of the way to `to`.
@@ -319,5 +363,42 @@ mod tests {
             assert!(tuning.whisper_word_speech_near_ms <= previous.whisper_word_speech_near_ms);
             previous = tuning;
         }
+    }
+
+    #[test]
+    fn decoder_layer_schedule_preserves_turbo_and_scales_deeper_models_within_single_mel_block() {
+        let turbo = EngineTuning::DEFAULT.with_whisper_decoder_layers(4);
+        assert_eq!(turbo, EngineTuning::DEFAULT);
+        assert_eq!(
+            EngineTuning::whisper_live_closure_budgets(4),
+            (
+                std::time::Duration::from_secs(5),
+                std::time::Duration::from_secs(20)
+            )
+        );
+
+        let medium = EngineTuning::DEFAULT.with_whisper_decoder_layers(24);
+        assert_eq!((medium.live_window_sec, medium.live_step_sec), (12, 4));
+        assert_eq!(medium.live_window_sec, medium.live_step_sec * 3);
+        assert!(medium.live_window_sec <= 15);
+        assert_eq!(
+            EngineTuning::whisper_live_closure_budgets(24),
+            (
+                std::time::Duration::from_secs(12),
+                std::time::Duration::from_secs(30)
+            )
+        );
+
+        let large = EngineTuning::DEFAULT.with_whisper_decoder_layers(32);
+        assert_eq!((large.live_window_sec, large.live_step_sec), (15, 5));
+        assert_eq!(large.live_window_sec, large.live_step_sec * 3);
+        assert!(large.live_window_sec <= 15);
+        assert_eq!(
+            EngineTuning::whisper_live_closure_budgets(32),
+            (
+                std::time::Duration::from_secs(16),
+                std::time::Duration::from_secs(35)
+            )
+        );
     }
 }
