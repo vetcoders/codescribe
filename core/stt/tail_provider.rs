@@ -75,8 +75,8 @@ pub fn stt_auth_mode(endpoint: &str) -> SttAuthMode {
 
 const SIDECAR_PROTOCOL_VERSION: u8 = 1;
 const SIDECAR_CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
-const SIDECAR_IO_TIMEOUT: Duration = Duration::from_secs(30);
-const REMOTE_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+const SIDECAR_IO_TIMEOUT: Duration = Duration::from_secs(45);
+const REMOTE_REQUEST_TIMEOUT: Duration = Duration::from_secs(45);
 const DEFAULT_LOCAL_REMOTE_ENDPOINT: &str = "http://127.0.0.1:8000/v1/audio/transcriptions";
 const MAX_TAIL_PROVIDER_PCM_BYTES: usize = 32 * 1024 * 1024;
 /// Byte budget for one remote tail response, spent while it is received. The

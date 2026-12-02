@@ -995,6 +995,8 @@ pub struct AcousticLedger {
     named_refusals: BTreeMap<&'static str, usize>,
     /// Capture rate that turns a declared sample range into a duration.
     capture_rate_hz: Option<u32>,
+    /// Session Layer 1 `(window_sec, step_sec)` geometry when moved off `(9, 3)`.
+    live_window_geometry: Option<(u32, u32)>,
     /// Observational admission input, consumed by the disk trail only.
     trail_input: Option<super::trail::TrailAdmission>,
     /// Occurrences whose character rate over the declared range is a clock-lie.
@@ -1013,6 +1015,22 @@ impl AcousticLedger {
     /// Empty ledger.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Bind this capture's Layer 1 `(window_sec, step_sec)` geometry so interior
+    /// publication adjudication matches the active decoder depth (`(9, 3)` for
+    /// `Turbo`, `(12, 4)` for `Medium`, `(15, 5)` for `Large`).
+    pub fn set_live_window_geometry(&mut self, window_sec: u32, step_sec: u32) {
+        let window_sec = window_sec.max(1);
+        let step_sec = step_sec.clamp(1, window_sec);
+        self.live_window_geometry = Some((window_sec, step_sec));
+    }
+
+    pub(super) fn live_window_geometry(&self) -> (u32, u32) {
+        self.live_window_geometry.unwrap_or((
+            crate::pipeline::streaming::layer1_window::LIVE_WINDOW_SECS,
+            crate::pipeline::streaming::layer1_window::LIVE_STEP_SECS,
+        ))
     }
 
     /// Distinct physical occurrences currently held.

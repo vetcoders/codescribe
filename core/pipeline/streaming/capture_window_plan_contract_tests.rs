@@ -4,32 +4,58 @@ use crate::stt::tail_provider::TailSampleRange;
 
 #[test]
 fn interior_band_proof_matches_the_plan_and_refuses_noncanonical_frames() {
-    for rate in [100, 16_000, 48_000] {
-        let mut owner = plan(rate);
-        let head = u64::from(rate) * 18;
-        for frame in collect(&mut owner, head, false) {
-            let proof = CaptureWindowPlan::interior_publication_band(&frame, rate);
-            if frame.sample_start == 0 {
-                assert_eq!(proof, None, "the first frame owns a different band");
-            } else {
-                assert_eq!(proof, Some(owner.publication_band(&frame, head, false)));
-                let mut shifted = frame.clone();
-                shifted.sample_start += 1;
-                shifted.sample_end += 1;
-                assert_eq!(
-                    CaptureWindowPlan::interior_publication_band(&shifted, rate),
-                    None
+    for (window_sec, step_sec) in [(9_u32, 3_u32), (12, 4), (15, 5)] {
+        for rate in [100, 16_000, 48_000] {
+            let mut owner = CaptureWindowPlan::with_geometry(
+                "capture-plan-proof".into(),
+                4,
+                rate,
+                window_sec,
+                step_sec,
+            );
+            assert_eq!(
+                owner.window_samples(),
+                u64::from(rate) * u64::from(window_sec)
+            );
+            let head = u64::from(rate) * u64::from(window_sec) * 2;
+            for frame in collect(&mut owner, head, false) {
+                let proof = CaptureWindowPlan::interior_publication_band_for_geometry(
+                    &frame, rate, window_sec, step_sec,
                 );
-                let mut partial = frame.clone();
-                partial.sample_end -= 1;
-                assert_eq!(
-                    CaptureWindowPlan::interior_publication_band(&partial, rate),
-                    None
-                );
-                assert_eq!(
-                    CaptureWindowPlan::interior_publication_band(&frame, 0),
-                    None
-                );
+                if (window_sec, step_sec) == (9, 3) {
+                    assert_eq!(
+                        proof,
+                        CaptureWindowPlan::interior_publication_band(&frame, rate)
+                    );
+                }
+                if frame.sample_start == 0 {
+                    assert_eq!(proof, None, "the first frame owns a different band");
+                } else {
+                    assert_eq!(proof, Some(owner.publication_band(&frame, head, false)));
+                    let mut shifted = frame.clone();
+                    shifted.sample_start += 1;
+                    shifted.sample_end += 1;
+                    assert_eq!(
+                        CaptureWindowPlan::interior_publication_band_for_geometry(
+                            &shifted, rate, window_sec, step_sec
+                        ),
+                        None
+                    );
+                    let mut partial = frame.clone();
+                    partial.sample_end -= 1;
+                    assert_eq!(
+                        CaptureWindowPlan::interior_publication_band_for_geometry(
+                            &partial, rate, window_sec, step_sec
+                        ),
+                        None
+                    );
+                    assert_eq!(
+                        CaptureWindowPlan::interior_publication_band_for_geometry(
+                            &frame, 0, window_sec, step_sec
+                        ),
+                        None
+                    );
+                }
             }
         }
     }

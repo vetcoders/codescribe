@@ -7335,3 +7335,240 @@ fn forensic_late_measured_recovery_cannot_cross_lexicon_authority() {
         assert_eq!(ledger.conservation().residue(), 0);
     }
 }
+
+#[test]
+fn scaled_15s_window_retains_unrouted_edge_word_and_rejects_oversized_window() {
+    for (decode_end, expected_retained) in [(240_000_u64, true), (256_000_u64, false)] {
+        let session = format!("scaled-15s-edge-retention-{decode_end}");
+        let mut lane = open(&session);
+        lane.state.window_plan = CaptureWindowPlan::with_geometry(session.clone(), 1, RATE, 15, 5);
+        let total = 260_000_u64;
+        let pcm = vec![0.2_f32; total as usize];
+        lane.state.audio.push(&pcm);
+        record_energy(
+            &lane,
+            &pcm.chunks(320).map(<[f32]>::to_vec).collect::<Vec<_>>(),
+        );
+        lane.state.energy_calibration = Some(EnergyCalibration {
+            version: "scaled-15s-edge-retention".into(),
+            min_energy_integral: 1.0,
+            min_valley_samples: 1,
+        });
+        let owner = OccurrenceIdentity::new(&session, 1, 14_592, total);
+        assert!(qualify_owned_occurrence(&lane.state, &owner));
+        assert!(
+            lane.state
+                .acoustic_ledger
+                .lock()
+                .unwrap()
+                .require_text_recovery(&owner)
+        );
+        let routes = lane.state.route_overlap_pins(
+            &lane.tx,
+            AdmitWindow {
+                request_id: 71,
+                sample_start: 0,
+                sample_end: decode_end,
+            },
+            &[(1, owner.clone())],
+            &[word_pin(&session, "Opowiedz", 0, 26_880)],
+            LedgerObservationProducer::Whisper,
+        );
+        assert!(routes[0].exclusive.is_empty());
+        let ledger = lane.state.acoustic_ledger.lock().unwrap();
+        let rejected = ledger
+            .recovery_diagnostic(&owner)
+            .rejected_pins
+            .iter()
+            .any(|pin| pin.sample_start == 0 && pin.sample_end == 26_880);
+        assert_eq!(rejected, expected_retained);
+        assert_eq!(ledger.conservation().residue(), 0);
+    }
+}
+
+#[test]
+fn scaled_15s_window_admits_retained_unowned_word_and_rejects_oversized_window() {
+    for (decode_end, expected_admitted) in [(240_000_u64, true), (256_000_u64, false)] {
+        let session = format!("scaled-15s-unowned-{decode_end}");
+        let mut lane = open(&session);
+        lane.state.window_plan = CaptureWindowPlan::with_geometry(session.clone(), 1, RATE, 15, 5);
+        let total = 260_000_u64;
+        let mut pcm = vec![0.0_f32; total as usize];
+        pcm[20_000..40_000].fill(0.2);
+        lane.state.audio.push(&pcm);
+        record_energy(
+            &lane,
+            &pcm.chunks(320).map(<[f32]>::to_vec).collect::<Vec<_>>(),
+        );
+        record_silero(&mut lane, total, Some((20_000, 40_000)));
+        lane.state.energy_calibration = Some(EnergyCalibration {
+            version: "scaled-15s-unowned".into(),
+            min_energy_integral: 1.0,
+            min_valley_samples: 1,
+        });
+        let payload = TailProviderPayload {
+            identity: TailRequestIdentity {
+                request_id: 1,
+                range: TailSampleRange {
+                    session: session.clone(),
+                    capture_epoch: 1,
+                    sample_start: 0,
+                    sample_end: decode_end,
+                },
+            },
+            text: "Dobrze".into(),
+            segments: vec![word_pin(&session, "Dobrze", 20_000, 40_000)],
+            avg_logprob: Some(-0.2),
+            compression_ratio: Some(1.1),
+            provider_id: TailProviderId::Fake,
+            elapsed_ms: 1,
+            evidence: TailProviderEvidence {
+                segment_grain: TailSegmentGrain::Word,
+                source: TailEvidenceSource::Whisper,
+                revision: Some("scaled-15s-unowned".into()),
+                stability: TailEvidenceStability::Final,
+                timing_quality: TailTimingQuality::ExactSampleRange,
+                avg_logprob: Some(-0.2),
+                vad_selected_samples: None,
+            },
+        };
+        let admitted = admit_retained_unowned_words(&mut lane.state, &lane.tx, &payload, None);
+        assert_eq!(admitted, expected_admitted);
+        let ledger = lane.state.acoustic_ledger.lock().unwrap();
+        let word_owner = OccurrenceIdentity::new(&session, 1, 20_000, 40_000);
+        assert_eq!(
+            ledger.text_of(&word_owner),
+            expected_admitted.then_some("Dobrze")
+        );
+        assert_eq!(ledger.conservation().residue(), 0);
+    }
+}
+
+#[test]
+fn post_pause_dtw_chained_word_and_closure_trailing_word_admit_and_seal() {
+    use crate::audio::chunker::{VadBoundaryEvidence, VadBoundaryKind};
+
+    let session = "take-0c83f474-dtw-valley-and-closure";
+    let mut lane = open(session);
+    // Two utterances separated by a 600ms Silero silence valley [24_000..33_600] (1.50s..2.10s),
+    // with the second utterance closing at 80_000 (5.00s) after 500ms of trailing silence [72_000..80_000].
+    let total = 80_000_u64;
+    let mut pcm = vec![0.2_f32; total as usize];
+    pcm[24_000..33_600].fill(0.05);
+    lane.state.audio.push(&pcm);
+    record_energy(
+        &lane,
+        &pcm.chunks(320).map(<[f32]>::to_vec).collect::<Vec<_>>(),
+    );
+    let mut fusion = SileroIngress::new(RATE, session, 1);
+    assert!(fusion.vad_available());
+    fusion.note_observed_pcm(total, total);
+    fusion.observe_boundaries(&[
+        VadBoundaryEvidence {
+            kind: VadBoundaryKind::SpeechStart,
+            sample: 1_000,
+            speech_probability: 0.9,
+        },
+        VadBoundaryEvidence {
+            kind: VadBoundaryKind::SpeechEnd,
+            sample: 22_000,
+            speech_probability: 0.1,
+        },
+        VadBoundaryEvidence {
+            kind: VadBoundaryKind::SpeechStart,
+            sample: 35_200,
+            speech_probability: 0.9,
+        },
+        VadBoundaryEvidence {
+            kind: VadBoundaryKind::SpeechEnd,
+            sample: 70_400,
+            speech_probability: 0.1,
+        },
+    ]);
+    lane.state.fusion = Some(fusion);
+    lane.state.energy_calibration = Some(EnergyCalibration {
+        version: "dtw-valley-closure".into(),
+        min_energy_integral: 0.01,
+        min_valley_samples: 1,
+    });
+
+    // Previous owner [0..33_600] is already sealed; current owner [33_600..80_000] is open.
+    let owner = OccurrenceIdentity::new(session, 1, 33_600, total);
+    assert!(qualify_owned_occurrence(&lane.state, &owner));
+    {
+        let speech = coverage_speech_evidence(&lane.state);
+        let mut ledger = lane.state.acoustic_ledger.lock().unwrap();
+        ledger.record_speech_evidence(&speech);
+        assert!(ledger.require_text_recovery(&owner));
+    }
+    lane.state.pending_events.insert(
+        2,
+        PendingAppleSeal {
+            occurrence: owner.clone(),
+            raw_text: String::new(),
+            layer1_baseline: String::new(),
+            start_ts: 33_600.0 / RATE as f32,
+            end_ts: total as f32 / RATE as f32,
+            segments: Vec::new(),
+        },
+    );
+    assert!(lane.state.register_whisper_owner(&lane.tx, 2, &owner));
+
+    // Whisper decode [0..80_000] with publication band [33_600..80_000):
+    // - "mierze" [16_000..21_000] in previous utterance
+    // - "po" [21_000..38_400]: DTW chained from "mierze".end = 21_000 across the silence valley,
+    //   so its raw midpoint is 29_700 < band_start (33_600) and < owner.sample_start (33_600),
+    //   while its actual speech after the valley is [34_176..38_400] (midpoint 36_288 >= 33_600).
+    // - "tym," [38_400..48_000]
+    // - "ustaliliśmy," [48_000..79_680]: DTW stretched the last word to 79_680 (20ms before 80_000),
+    //   while Silero speech ended at 70_400 + pad (71_424), well before the 80_000 decode edge.
+    let payload = TailProviderPayload {
+        identity: TailRequestIdentity {
+            request_id: 42,
+            range: TailSampleRange {
+                session: session.into(),
+                capture_epoch: 1,
+                sample_start: 0,
+                sample_end: total,
+            },
+        },
+        text: "mierze po tym, ustaliliśmy,".into(),
+        segments: vec![
+            word_pin(session, "mierze", 16_000, 21_000),
+            word_pin(session, "po", 21_000, 38_400),
+            word_pin(session, "tym,", 38_400, 48_000),
+            word_pin(session, "ustaliliśmy,", 48_000, 79_680),
+        ],
+        avg_logprob: Some(-0.2),
+        compression_ratio: Some(1.1),
+        provider_id: TailProviderId::Fake,
+        elapsed_ms: 1,
+        evidence: TailProviderEvidence {
+            segment_grain: TailSegmentGrain::Word,
+            source: TailEvidenceSource::Whisper,
+            revision: Some("dtw-valley-closure".into()),
+            stability: TailEvidenceStability::Final,
+            timing_quality: TailTimingQuality::ExactSampleRange,
+            avg_logprob: Some(-0.2),
+            vad_selected_samples: None,
+        },
+    };
+
+    lane.state
+        .admit_window_publication(&lane.tx, &payload, true, (33_600, total), false);
+    lane.state
+        .return_outstanding_whisper_without_label(&lane.tx);
+    lane.state.close_admission_horizon(&lane.tx, total);
+
+    let ledger = lane.state.acoustic_ledger.lock().unwrap();
+    assert_eq!(
+        ledger.text_of(&owner),
+        Some("po tym, ustaliliśmy,"),
+        "post-pause utterance-initial word and trailing-silence closure word must both be admitted"
+    );
+    assert!(!ledger.text_recovery_pending(&owner));
+    assert!(
+        ledger.is_sealed(&owner),
+        "owner must seal without false live_edge_cut_pending debt on trailing silence"
+    );
+}
