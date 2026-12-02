@@ -718,7 +718,10 @@ pub trait CsWhisperDownloadListener: Send + Sync {
 /// Snapshot Whisper availability without constructing a dictation session.
 #[uniffi::export]
 pub fn whisper_model_status() -> CsWhisperModelStatus {
-    CsWhisperModelStatus::from(codescribe_core::config::models::whisper_model_status())
+    let configured = codescribe_core::stt::whisper::singleton::configured_model_reference();
+    CsWhisperModelStatus::from(codescribe_core::config::models::whisper_model_status_for(
+        Some(&configured),
+    ))
 }
 
 #[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
@@ -740,11 +743,13 @@ pub struct CsWhisperModelOption {
     pub label: String,
     /// Resolved on-disk directory this option loads from.
     pub path: String,
-    /// `models_dir` | `hf_cache` | `configured_path` | `env_override`.
+    /// `models_dir` | `hf_cache` | `configured_path` | `env_override` |
+    /// `catalog` (a downloadable catalog entry with no bundle on disk yet).
     pub source: String,
     /// The runtime loader accepts this bundle.
     pub usable: bool,
-    /// Short refusal/incompleteness reason when not selectable.
+    /// Short refusal/incompleteness reason when not selectable; nil for a
+    /// `catalog` row.
     pub reason: Option<String>,
     /// The current runtime resolution lands on this row.
     pub active: bool,
@@ -806,10 +811,14 @@ fn whisper_selection_override_kind() -> Option<&'static str> {
 /// No Rust caller edge is expected for this UniFFI product entry point.
 #[uniffi::export]
 pub fn whisper_model_catalog() -> CsWhisperModelCatalog {
-    let configured = codescribe_core::stt::whisper::singleton::configured_model_reference();
-    let inventory = codescribe_core::config::models::whisper_model_options(Some(&configured));
+    let raw_configured = codescribe_core::stt::whisper::singleton::configured_model_reference();
+    let inventory = codescribe_core::config::models::whisper_model_options(Some(&raw_configured));
+    let configured = codescribe_core::config::models::canonical_whisper_selection(
+        &raw_configured,
+        &inventory.options,
+    );
     let resolved_path =
-        codescribe_core::config::models::resolve_runtime_whisper_model_path(Some(&configured))
+        codescribe_core::config::models::resolve_runtime_whisper_model_path(Some(&raw_configured))
             .ok()
             .map(|path| path.display().to_string());
     let loaded = codescribe_core::stt::whisper::singleton::loaded_model_identity()
@@ -844,6 +853,11 @@ pub fn whisper_model_catalog() -> CsWhisperModelCatalog {
 /// router (`LOCAL_MODEL` → settings.json). While a take owns the engine the
 /// switch is deferred to the recording-idle hook; an env/embedded override is
 /// reported via the catalog, never silently removed.
+///
+/// A `catalog` row has no bundle yet. Choosing it saves the selection, which
+/// is what [`download_whisper_model`] then fetches, and reports neither
+/// `applied` nor `pending`: the runtime keeps resolving the model it already
+/// has until the download completes and switches it.
 #[uniffi::export]
 pub async fn set_local_whisper_model(reference: String) -> Result<CsWhisperModelSwitch, CsError> {
     application_runtime::run(async move {
@@ -856,7 +870,8 @@ pub async fn set_local_whisper_model(reference: String) -> Result<CsWhisperModel
                 msg: format!("unknown local Whisper model: {reference}"),
             });
         };
-        if !option.usable {
+        let awaits_download = option.source == "catalog";
+        if !option.usable && !awaits_download {
             let reason = option
                 .reason
                 .clone()
@@ -865,14 +880,17 @@ pub async fn set_local_whisper_model(reference: String) -> Result<CsWhisperModel
                 msg: format!("{reference} cannot be selected: {reason}"),
             });
         }
-        // Discovery may return a cached row while another root is unavailable.
-        // Revalidate the chosen bundle before persisting any configuration.
-        codescribe_core::config::models::validate_whisper_model_bundle(std::path::Path::new(
-            &option.path,
-        ))
-        .map_err(|error| CsError::Config {
-            msg: format!("{reference} cannot be selected: {error:#}"),
-        })?;
+        if !awaits_download {
+            // Discovery may return a cached row while another root is
+            // unavailable. Revalidate the chosen bundle before persisting any
+            // configuration.
+            codescribe_core::config::models::validate_whisper_model_bundle(std::path::Path::new(
+                &option.path,
+            ))
+            .map_err(|error| CsError::Config {
+                msg: format!("{reference} cannot be selected: {error:#}"),
+            })?;
+        }
         if codescribe_core::stt::whisper::embedded::is_embedded_available() {
             return Err(CsError::Config {
                 msg: "this build embeds Whisper; the on-disk model selection has no effect"
@@ -888,8 +906,9 @@ pub async fn set_local_whisper_model(reference: String) -> Result<CsWhisperModel
 
         // An env override shadows the persisted value at resolution time. The
         // selection is still saved (it applies once the override is lifted),
-        // but nothing about the running process is promised.
-        if whisper_selection_override_kind().is_some() {
+        // but nothing about the running process is promised. The same holds
+        // for a catalog entry until its download has put a bundle on disk.
+        if awaits_download || whisper_selection_override_kind().is_some() {
             return Ok(CsWhisperModelSwitch {
                 applied: false,
                 pending: false,
@@ -972,18 +991,24 @@ pub fn remove_model_directory(name: String) -> Result<(), CsError> {
         })
 }
 
-/// Download the default Whisper model (idempotent if already complete).
+/// Download the catalog model the saved `LOCAL_MODEL` selection names, or the
+/// default model when the selection names no catalog entry (idempotent if
+/// already complete).
 ///
-/// The listener both reports progress and answers whether the transfer should
-/// stop; a cancelled download fails with the core cancellation message and
-/// leaves no partial file behind.
+/// The target is the configured reference, read here once: Settings saves the
+/// chosen catalog entry first, so the model fetched is the model the runtime
+/// resolves afterwards. The listener both reports progress and answers whether
+/// the transfer should stop; a cancelled download fails with the core
+/// cancellation message and leaves no partial file behind.
 #[uniffi::export]
 pub async fn download_whisper_model(
     listener: Option<Arc<dyn CsWhisperDownloadListener>>,
 ) -> Result<CsWhisperModelStatus, CsError> {
     application_runtime::run(async move {
-        tokio::task::spawn_blocking(move || {
-            let path = codescribe_core::config::models::download_default_whisper_model(
+        let status = tokio::task::spawn_blocking(move || {
+            let configured = codescribe_core::stt::whisper::singleton::configured_model_reference();
+            let path = codescribe_core::config::models::download_whisper_model(
+                Some(&configured),
                 |file, done, total| {
                     if let Some(ref listener) = listener {
                         listener.on_progress(
@@ -1003,14 +1028,31 @@ pub async fn download_whisper_model(
             if let Some(ref listener) = listener {
                 listener.on_complete(path.display().to_string());
             }
-            Ok(CsWhisperModelStatus::from(
-                codescribe_core::config::models::whisper_model_status(),
+            Ok::<_, CsError>(CsWhisperModelStatus::from(
+                codescribe_core::config::models::whisper_model_status_for(Some(&configured)),
             ))
         })
         .await
         .map_err(|e| CsError::Recording {
             msg: format!("download_whisper_model join error: {e}"),
-        })?
+        })??;
+
+        // The saved selection may only now resolve to its own bundle. Resident
+        // weights of the model used until then follow it at the same safe
+        // boundary a picker selection uses; nothing changes when they match.
+        if whisper_selection_override_kind().is_none() {
+            if crate::hotkeys::shared_recording_in_progress().await {
+                codescribe_core::stt::whisper::singleton::mark_model_switch_pending();
+            } else if let Err(error) =
+                codescribe_core::stt::whisper::singleton::apply_model_switch()
+            {
+                tracing::warn!(
+                    error = %format!("{error:#}"),
+                    "Whisper model switch after download failed"
+                );
+            }
+        }
+        Ok::<_, CsError>(status)
     })
     .await?
 }

@@ -19,6 +19,8 @@ mod data {
     pub static TOKENIZER: &[u8] = &[];
     /// Empty mel filterbank stand-in for the daily (non-fat) build.
     pub static MEL_FILTERS: &[u8] = &[];
+    /// Empty generation-config stand-in for the daily (non-fat) build.
+    pub static GENERATION_CONFIG: &[u8] = &[];
     /// Empty weights stand-in; runtime resolves models from disk/HF instead.
     pub static WEIGHTS: &[u8] = &[];
 }
@@ -39,6 +41,7 @@ pub fn get_embedded_data() -> Option<EmbeddedModel> {
         config: data::CONFIG,
         tokenizer: data::TOKENIZER,
         mel_filters: data::MEL_FILTERS,
+        generation_config: data::GENERATION_CONFIG,
         weights: data::WEIGHTS,
     })
 }
@@ -51,6 +54,9 @@ pub struct EmbeddedModel {
     pub tokenizer: &'static [u8],
     /// Precomputed mel filterbank used by the feature extractor.
     pub mel_filters: &'static [u8],
+    /// `generation_config.json` of a Transformers bundle, which names the
+    /// alignment heads. Empty for an MLX bundle, whose weights carry them.
+    pub generation_config: &'static [u8],
     /// Model weights (`model.safetensors`).
     pub weights: &'static [u8],
 }
@@ -58,7 +64,11 @@ pub struct EmbeddedModel {
 impl EmbeddedModel {
     /// Total size in bytes
     pub fn total_size(&self) -> usize {
-        self.config.len() + self.tokenizer.len() + self.mel_filters.len() + self.weights.len()
+        self.config.len()
+            + self.tokenizer.len()
+            + self.mel_filters.len()
+            + self.generation_config.len()
+            + self.weights.len()
     }
 }
 
@@ -78,6 +88,16 @@ mod tests {
         assert!(!model.mel_filters.is_empty());
         assert!(!model.weights.is_empty());
         assert!(model.total_size() > 0);
+    }
+
+    /// The payload the build script baked in is one the engine loads, in
+    /// whichever layout the embedded bundle was published.
+    #[test]
+    #[cfg(embed_model)]
+    fn embedded_payload_loads_through_the_engine() {
+        let model = get_embedded_data().expect("embedded payload must exist");
+        crate::stt::whisper::LocalWhisperEngine::from_embedded(&model)
+            .expect("the embedded Whisper payload must load");
     }
 
     /// Daily builds leave the payload empty so `get_embedded_data` is None.

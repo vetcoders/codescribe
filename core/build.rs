@@ -43,11 +43,12 @@ use license_key_contract::{
 };
 
 /// Default Whisper model to embed
-const DEFAULT_MODEL_NAME: &str = "whisper-large-v3-turbo";
+const DEFAULT_MODEL_NAME: &str = "whisper-large-v3-turbo-mlx-q8";
 /// Hugging Face repo id for the default Whisper snapshot (HF cache + download hints).
-/// The repo ships only config + fp16 weights; `make download-model` composes
-/// the official OpenAI tokenizer and pinned mel filters into the runtime dir.
-const DEFAULT_WHISPER_REPO: &str = "mlx-community/whisper-large-v3-turbo";
+/// One repository holds config, tokenizer and MLX Q8 weights; `make
+/// download-model` puts it in the Hugging Face cache. The mel filterbank is
+/// the pinned one in `whisper_weights`.
+const DEFAULT_WHISPER_REPO: &str = "LibraxisAI/whisper-large-v3-turbo-mlx-q8";
 
 /// Default TTS model to embed
 const DEFAULT_TTS_MODEL_NAME: &str = "csm-1b";
@@ -108,21 +109,38 @@ fn main() {
             let model_path =
                 resolve_whisper_embed_model_path(&manifest_dir, &embed_model, DEFAULT_WHISPER_REPO);
             let model_exists = whisper_weights::validate_whisper_model_bundle(&model_path).is_ok();
-            let weights_path = model_exists
+            let architecture = model_exists
                 .then(|| {
                     let config = std::fs::read_to_string(model_path.join("config.json")).ok()?;
-                    let architecture = whisper_weights::parse_whisper_config(
+                    whisper_weights::parse_whisper_config(
                         &config,
                         &model_path.join("config.json").display().to_string(),
-                    )
-                    .ok()?;
-                    whisper_weights::resolve_compatible_whisper_weights_path(
-                        &model_path,
-                        architecture,
                     )
                     .ok()
                 })
                 .flatten();
+            let weights_path = architecture.and_then(|architecture| {
+                whisper_weights::resolve_compatible_whisper_weights_path(&model_path, architecture)
+                    .ok()
+            });
+            // An MLX bundle keeps its alignment heads in the weights and may
+            // ship a mel filterbank; a Transformers bundle ships neither, and
+            // its heads are in its generation config. Validation only admits a
+            // shipped filterbank that is the pinned one, so the pinned bytes
+            // are what gets embedded for both layouts, written out here so
+            // they can be included.
+            let transformers = architecture.is_some_and(|architecture| {
+                architecture.layout == whisper_weights::WhisperLayout::Transformers
+            });
+            let mel_filters_path = Path::new(&out_dir).join("whisper_mel_filters.npz");
+            fs::write(
+                &mel_filters_path,
+                whisper_weights::pinned_mel_filters()
+                    .expect("the pinned Whisper mel filterbank matches its checksum"),
+            )
+            .expect("Failed to write the pinned Whisper mel filterbank");
+            let generation_config_path = Some(model_path.join("generation_config.json"))
+                .filter(|path| transformers && path.is_file());
             if model_exists {
                 let weights_path = weights_path.as_ref().expect("validated Whisper weights");
                 println!(
@@ -133,10 +151,9 @@ fn main() {
                     "cargo:rerun-if-changed={}",
                     model_path.join("tokenizer.json").display()
                 );
-                println!(
-                    "cargo:rerun-if-changed={}",
-                    model_path.join("mel_filters.npz").display()
-                );
+                if let Some(generation_config) = &generation_config_path {
+                    println!("cargo:rerun-if-changed={}", generation_config.display());
+                }
                 println!("cargo:rerun-if-changed={}", weights_path.display());
             }
 
@@ -157,12 +174,19 @@ fn main() {
                 pub static TOKENIZER: &[u8] = include_bytes!(r"{}");
                 /// Embedded Whisper mel filter bank (mel_filters.npz).
                 pub static MEL_FILTERS: &[u8] = include_bytes!(r"{}");
+                /// Embedded generation_config.json of a Transformers bundle;
+                /// empty for an MLX bundle.
+                pub static GENERATION_CONFIG: &[u8] = {};
                 /// Embedded Whisper model weights (safetensors).
                 pub static WEIGHTS: &[u8] = include_bytes!(r"{}");
                 "#,
                     model_path.join("config.json").display(),
                     model_path.join("tokenizer.json").display(),
-                    model_path.join("mel_filters.npz").display(),
+                    mel_filters_path.display(),
+                    generation_config_path.as_ref().map_or_else(
+                        || "&[]".to_string(),
+                        |path| format!("include_bytes!(r\"{}\")", path.display())
+                    ),
                     weights_path.display(),
                 );
                 fs::write(&whisper_dest_path, whisper_content)
@@ -171,9 +195,10 @@ fn main() {
             } else {
                 panic!(
                     "CODESCRIBE_EMBED_WHISPER=1 but no complete Whisper snapshot at {}. \
-Need config.json + tokenizer.json + mel_filters.npz + weights/model.safetensors. \
-The HF repo {} is weights-only; compose it with `make download-model` into \
-~/.codescribe/models/{}, or set CODESCRIBE_MODEL_PATH to that directory.",
+Need config.json + tokenizer.json + safetensors weights, in the \
+Transformers or the MLX layout. `make download-model` puts {} in the \
+Hugging Face cache; a bundle in ~/.codescribe/models/{} or a directory named by \
+CODESCRIBE_MODEL_PATH is accepted too.",
                     model_path.display(),
                     DEFAULT_WHISPER_REPO,
                     DEFAULT_MODEL_NAME
@@ -477,21 +502,19 @@ fn expand_tilde_path(value: &str) -> PathBuf {
     PathBuf::from(value)
 }
 
-/// True when a directory can be baked into the fat SKU.
-///
-/// The default HF Whisper repo is weights-only. `make download-model` composes
-/// tokenizer + mel into `~/.codescribe/models/<name>`. Incomplete snapshots
-/// must not win over that composed tree.
+/// True when a directory can be baked into the fat SKU: the runtime's own
+/// validator accepts it, in either layout.
 fn whisper_dir_complete(path: &Path) -> bool {
     whisper_weights::validate_whisper_model_bundle(path).is_ok()
 }
 
 /// Locate the Whisper snapshot to embed.
 ///
-/// `CODESCRIBE_MODEL_PATH` wins when it is a complete snapshot. The composed
-/// `CODESCRIBE_MODELS_DIR` or `~/.codescribe/models` tree is next — that is
-/// what `make download-model` writes. An HF cache hit is used only when its
-/// complete bundle passes the same validator used by runtime.
+/// The order mirrors the runtime resolver. `CODESCRIBE_MODEL_PATH` wins when
+/// it is a complete snapshot. For the default model the Hugging Face cache is
+/// next, which is where `make download-model` puts it, then the
+/// `CODESCRIBE_MODELS_DIR` or `~/.codescribe/models` tree. A cache hit is used
+/// only when its bundle passes the same validator used by runtime.
 fn resolve_whisper_embed_model_path(
     manifest_dir: &str,
     embed_model: &str,
@@ -503,7 +526,13 @@ fn resolve_whisper_embed_model_path(
             return p;
         }
     }
-    let composed_name = if embed_model == default_repo || embed_model == DEFAULT_MODEL_NAME {
+    let is_default = embed_model == default_repo || embed_model == DEFAULT_MODEL_NAME;
+    if is_default
+        && let Some(snapshot) = find_hf_snapshot_matching(default_repo, whisper_dir_complete)
+    {
+        return snapshot;
+    }
+    let composed_name = if is_default {
         DEFAULT_MODEL_NAME
     } else {
         embed_model
@@ -532,12 +561,9 @@ fn resolve_whisper_embed_model_path(
             }
         }
     }
-    if embed_model.contains('/') {
-        if let Some(snapshot) = find_hf_snapshot_matching(embed_model, whisper_dir_complete) {
-            return snapshot;
-        }
-    } else if embed_model == DEFAULT_MODEL_NAME
-        && let Some(snapshot) = find_hf_snapshot_matching(default_repo, whisper_dir_complete)
+    if !is_default
+        && embed_model.contains('/')
+        && let Some(snapshot) = find_hf_snapshot_matching(embed_model, whisper_dir_complete)
     {
         return snapshot;
     }

@@ -21,6 +21,9 @@ pub struct DecodingParams {
     /// Initial prompt to guide the decoder (helps with vocabulary/formatting)
     /// Can contain domain-specific terms to improve accuracy
     pub initial_prompt: Option<String>,
+    /// Vocabulary terms whose subword spellings the decoder favours while it
+    /// is inside them (see `hotwords`). Empty means an unbiased decode.
+    pub hotwords: Vec<super::hotwords::Hotword>,
     /// Emit native Whisper timestamp tokens and parse them into transcript segments.
     pub emit_timestamps: bool,
 }
@@ -35,6 +38,7 @@ impl Default for DecodingParams {
             compression_ratio_threshold: 2.2,
             logprob_threshold: -1.0, // mlx_whisper default
             initial_prompt: None,    // no prompt by default
+            hotwords: Vec::new(),    // no vocabulary bias by default
             // Enabled so streaming can perform timestamp-aware overlap dedup where
             // segment metadata is available. Callers without timestamp tokens keep
             // the existing text-only fallback (`segments = []`).

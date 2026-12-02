@@ -63,6 +63,8 @@ pub mod embedded;
 pub mod embedder;
 /// HuggingFace cache lookup for locally downloaded model snapshots.
 mod hf_cache;
+/// Downloads repository files into a Hugging Face hub cache.
+mod hf_hub_download;
 /// Message types shared across the app's process boundaries.
 pub mod ipc;
 /// Local-first CSK1 license verification and entitlement state.

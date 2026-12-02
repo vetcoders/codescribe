@@ -18,8 +18,11 @@
 pub mod active_names;
 /// Apple SpeechAnalyzer live STT bridge (letter-level canvas; live lane only).
 pub mod apple_stt;
+/// Recognizer-view DC/60 Hz high-pass/quiet-gain conditioning and Whisper
+/// hallucination evidence (never capture evidence, never a deletion authority).
+pub mod audio_conditioning;
 pub mod lanes;
-/// Shared vocabulary builder; recognizer wiring awaits bias validation.
+/// Shared vocabulary builder for Apple contextual strings and Whisper bias.
 pub mod recognizer_vocabulary;
 /// Explicit cloud/loopback STT topic token. Client-owned; never from audio.
 pub mod request_vocabulary;

@@ -33,9 +33,9 @@ use crate::pipeline::contracts::{
     TranscriptionEngineMode, TranscriptionEngineVerdict, TranscriptionSource, TranscriptionVerdict,
     VadVerdict,
 };
-use crate::safe_path;
 
 use super::embedded::EmbeddedModel;
+use super::hotwords::{Hotword, HotwordLogitProcessor};
 use super::params::DecodingParams;
 use crate::stt::tail_provider::TailExecutionObservation;
 
@@ -110,6 +110,12 @@ const WHISPER_INITIAL_PROMPT_TOKEN_BUDGET: usize = 224;
 /// to transcribe.
 const WHISPER_START_OF_PREVIOUS_TOKEN: &str = "<|startofprev|>";
 
+const GREEDY_CYCLE_MIN_REPEATS: usize = 16;
+const GREEDY_CYCLE_MAX_PERIOD: usize = 8;
+const MAX_GREEDY_CYCLE_RETRIES: usize = 4;
+const GREEDY_CYCLE_WORD_REWIND_CAP: usize = 6;
+const GREEDY_CYCLE_MAX_WORD_FORBIDS_BEFORE_TS_ESCALATION: usize = 2;
+
 /// Token budget for the in-loop runaway watchdog given the chunk audio length.
 ///
 /// Derived from the decoder's words-per-second cap times tokens-per-word and a
@@ -122,6 +128,107 @@ fn runaway_token_budget(audio_sec: f32) -> usize {
         * RUNAWAY_BUDGET_MARGIN)
         .ceil();
     (raw as usize).max(RUNAWAY_MIN_BUDGET)
+}
+
+/// Detect whether `tokens` ends in a contiguous periodic repetition of pure
+/// text tokens (`< text_limit`) of period `1..=GREEDY_CYCLE_MAX_PERIOD` repeating
+/// at least `GREEDY_CYCLE_MIN_REPEATS` times.
+///
+/// Returns `Some((cycle_start, period))` rewound to the earliest token index
+/// of that contiguous periodic run. Timestamps and control tokens
+/// (`>= text_limit`) break any candidate cycle so cross-segment speech is never
+/// conflated with degenerate subword looping.
+fn detect_periodic_token_cycle(tokens: &[u32], text_limit: u32) -> Option<(usize, usize)> {
+    for period in 1..=GREEDY_CYCLE_MAX_PERIOD {
+        let min_len = GREEDY_CYCLE_MIN_REPEATS * period;
+        if tokens.len() < min_len {
+            continue;
+        }
+        let pattern = &tokens[tokens.len() - period..];
+        if !pattern.iter().all(|&tok| tok < text_limit) {
+            continue;
+        }
+        let all_match = (1..GREEDY_CYCLE_MIN_REPEATS).all(|copy| {
+            let end = tokens.len() - copy * period;
+            &tokens[end - period..end] == pattern
+        });
+        if !all_match {
+            continue;
+        }
+        let mut cycle_start = tokens.len() - min_len;
+        while cycle_start >= period && &tokens[cycle_start - period..cycle_start] == pattern {
+            cycle_start -= period;
+        }
+        return Some((cycle_start, period));
+    }
+    None
+}
+
+/// Choose the branch step `(step_idx, forbidden_token)` to mask before
+/// retrying a greedy periodic token loop on the cached encoder output.
+///
+/// Rewinds across contiguous non-whitespace BPE continuation subwords inside the
+/// current timestamp segment so `" bla" + "bla"*16` branches at `" bla"`,
+/// preserving valid preceding words in the window. If multiple retries at that
+/// segment's text start still loop, escalates left to the segment's opening
+/// timestamp token so the decoder can jump to later speech or `<|endoftext|>`.
+fn select_greedy_retry_branch(
+    all_tokens: &[u32],
+    cycle_start: usize,
+    tokenizer: &Tokenizer,
+    text_limit: u32,
+    ts_range: Option<&TimestampRange>,
+    prior_forbids: &[(usize, u32)],
+) -> (usize, u32) {
+    let seg_text_start = ts_range
+        .and_then(|range| {
+            all_tokens[..cycle_start]
+                .iter()
+                .rposition(|&tok| range.is_timestamp(tok))
+                .map(|idx| idx + 1)
+        })
+        .unwrap_or(0);
+
+    let mut word_start = cycle_start.max(seg_text_start);
+    for _ in 0..GREEDY_CYCLE_WORD_REWIND_CAP {
+        if word_start <= seg_text_start {
+            break;
+        }
+        let tok = all_tokens[word_start];
+        if tok >= text_limit {
+            break;
+        }
+        let starts_word = tokenizer
+            .decode(&[tok], false)
+            .map(|piece| piece.starts_with(char::is_whitespace))
+            .unwrap_or(false);
+        if starts_word {
+            break;
+        }
+        word_start -= 1;
+    }
+
+    let word_forbid_count = prior_forbids
+        .iter()
+        .filter(|&&(step_idx, _)| step_idx == word_start)
+        .count();
+
+    let branch_idx = if word_forbid_count >= GREEDY_CYCLE_MAX_WORD_FORBIDS_BEFORE_TS_ESCALATION
+        && word_start == seg_text_start
+        && seg_text_start > 0
+        && ts_range.is_some_and(|range| range.is_timestamp(all_tokens[seg_text_start - 1]))
+    {
+        seg_text_start - 1
+    } else {
+        word_start
+    };
+
+    let candidate = (branch_idx, all_tokens[branch_idx]);
+    if prior_forbids.contains(&candidate) {
+        (cycle_start, all_tokens[cycle_start])
+    } else {
+        candidate
+    }
 }
 
 /// Splice an initial prompt in front of the decode prefix and report how many
@@ -156,6 +263,22 @@ fn prepend_initial_prompt_tokens(
 
 fn prompt_token_ids_fit_vocab(tokens: &[u32], vocab_size: usize) -> bool {
     tokens.iter().all(|token| (*token as usize) < vocab_size)
+}
+
+/// How many leading logit rows the tokenizer names.
+///
+/// A fine-tune's config may declare a few vocabulary rows above its tokenizer
+/// (the validator allows a bounded number). Those rows have no text, so the
+/// decoder must never sample them; everything from this index up is masked.
+fn named_vocab_len(tokenizer: &Tokenizer, vocab_size: usize) -> usize {
+    (0..vocab_size)
+        .rev()
+        .find(|id| {
+            u32::try_from(*id)
+                .ok()
+                .is_some_and(|id| tokenizer.id_to_token(id).is_some())
+        })
+        .map_or(vocab_size, |id| id + 1)
 }
 
 /// Record that a requested final pass was skipped, with the reason.
@@ -390,6 +513,7 @@ pub struct LocalWhisperEngine {
 struct EngineRequest<'a> {
     engine: &'a mut LocalWhisperEngine,
     previous_prompt: Option<String>,
+    previous_hotwords: Vec<Hotword>,
 }
 
 struct WhisperEncoderExecutionReceipt<'a> {
@@ -501,6 +625,7 @@ fn sample_duration_ms(samples: usize, sample_rate: u32) -> f64 {
 impl Drop for EngineRequest<'_> {
     fn drop(&mut self) {
         self.engine.decoding_params.initial_prompt = self.previous_prompt.take();
+        self.engine.decoding_params.hotwords = std::mem::take(&mut self.previous_hotwords);
         self.engine.clear_execution_cache();
     }
 }
@@ -527,30 +652,36 @@ impl LocalWhisperEngine {
     }
 
     /// One cleanup corridor for public file calls and controlled local repair.
-    /// Restores prompt and cache on success, cancellation, error, and unwind.
+    /// Installs the request's prompt and vocabulary bias and restores both, and
+    /// the cache, on success, cancellation, error, and unwind.
     pub(crate) fn with_request<R>(
         &mut self,
         initial_prompt: Option<String>,
+        hotwords: Vec<Hotword>,
         work: impl FnOnce(&mut Self) -> Result<R>,
     ) -> Result<R> {
         let previous_prompt =
             std::mem::replace(&mut self.decoding_params.initial_prompt, initial_prompt);
+        let previous_hotwords = std::mem::replace(&mut self.decoding_params.hotwords, hotwords);
         let request = EngineRequest {
             engine: self,
             previous_prompt,
+            previous_hotwords,
         };
         work(&mut *request.engine)
     }
 
     /// Load a model from a directory (development / external models).
     ///
-    /// Expects `config.json` plus `weights.safetensors` or `model.safetensors`.
-    /// Quantized MLX weights are refused. Runtime Whisper is fp16/fp32 only;
-    /// this keeps q8 dequantization off every product path.
+    /// Expects `config.json` plus `weights.safetensors` or `model.safetensors`:
+    /// fp16/fp32 weights, or a complete MLX affine bundle (4- or 8-bit) whose
+    /// packed projections stay packed on the device and are decoded inside the
+    /// fused matmul kernels. Nothing is dequantized at load time.
     ///
     /// # Errors
-    /// Missing config or weights, an unreadable tokenizer, a quantized payload,
-    /// or tensor shapes the fp16 loader cannot reconcile.
+    /// Missing config or weights, an unreadable tokenizer, an unsupported or
+    /// incomplete quantized payload, or tensor shapes the loader cannot
+    /// reconcile.
     pub fn new(model_path: &Path) -> Result<Self> {
         let config_path = model_path.join("config.json");
         if !config_path.is_file() {
@@ -565,7 +696,6 @@ impl LocalWhisperEngine {
             );
         }
         let tokenizer_path = model_path.join("tokenizer.json");
-        let mel_filters_path = model_path.join("mel_filters.npz");
         crate::whisper_weights::validate_whisper_model_bundle(model_path)
             .context("validate complete Whisper model bundle")?;
         let architecture = crate::whisper_weights::load_whisper_architecture(&config_path)?;
@@ -594,14 +724,26 @@ impl LocalWhisperEngine {
         let read_secs;
         let plain_secs;
 
-        let mut alignment_heads = Vec::new();
+        let transformers =
+            architecture.layout == crate::whisper_weights::WhisperLayout::Transformers;
+        // An MLX bundle carries alignment heads as a tensor, read below. A
+        // Transformers bundle keeps them in generation_config.json.
+        let mut alignment_heads = if transformers {
+            crate::whisper_weights::load_transformers_alignment_heads(model_path, architecture)?
+        } else {
+            Vec::new()
+        };
         let vb = unsafe {
             let tensors = candle_core::safetensors::MmapedSafetensors::new(&weights_path)?;
             let mut raw_tensors: HashMap<String, Tensor> = HashMap::new();
 
-            // Load the verified unquantized tensors on CPU before device transfer.
+            // Upload mapped weights directly in their stored dtype. Packed U32
+            // words remain packed; only alignment metadata is read on CPU.
             let read_started = std::time::Instant::now();
             for (name, view) in tensors.tensors() {
+                if transformers && crate::whisper_weights::is_unread_transformers_tensor(&name) {
+                    continue;
+                }
                 if name == "alignment_heads" {
                     let loaded = view.load(&Device::Cpu)?;
                     alignment_heads = parse_alignment_heads(
@@ -611,7 +753,7 @@ impl LocalWhisperEngine {
                     )?;
                     continue;
                 }
-                let loaded = view.load(&Device::Cpu)?;
+                let loaded = view.load(&device)?;
                 raw_tensors.insert(name.to_string(), loaded);
             }
             read_secs = read_started.elapsed().as_secs_f64();
@@ -623,7 +765,8 @@ impl LocalWhisperEngine {
         };
 
         let build_started = std::time::Instant::now();
-        let model = Model::load(&vb, config.clone()).context("Failed to create Whisper Model")?;
+        let model = Model::load(&vb, config.clone(), architecture.quantization)
+            .context("Failed to create Whisper Model")?;
         tracing::info!(
             "whisper_cold_load_phases total={:.2}s read={:.2}s plain_tensors={:.2}s build_model={:.2}s",
             load_started.elapsed().as_secs_f64(),
@@ -632,17 +775,12 @@ impl LocalWhisperEngine {
             build_started.elapsed().as_secs_f64()
         );
 
-        // Load mel filters
-        if !mel_filters_path.exists() {
-            return Err(anyhow!(
-                "mel_filters.npz not found at {}. Please download it from OpenAI assets.",
-                mel_filters_path.display()
-            ));
-        }
-
-        let n_mels = config.num_mel_bins;
-        let mel_filters =
-            load_mel_filters(&mel_filters_path, n_mels).context("Failed to load mel filters")?;
+        // The pinned official filterbank holds both bin counts (80 and 128).
+        // A Transformers bundle never ships the file and an MLX bundle may
+        // omit it; one that ships it was verified above to be these bytes.
+        let pinned = crate::whisper_weights::pinned_mel_filters()?;
+        let mel_filters = load_mel_filters_from_bytes(&pinned, config.num_mel_bins)
+            .context("Failed to load the pinned mel filters")?;
 
         let ts_range = TimestampRange::from_tokenizer(&tokenizer, config.vocab_size)?;
 
@@ -688,17 +826,32 @@ impl LocalWhisperEngine {
         // Load weights directly from bytes - NO DISK I/O!
         let mut raw_tensors = candle_core::safetensors::load_buffer(embedded.weights, &Device::Cpu)
             .context("Failed to deserialize embedded weights")?;
-        let alignment_heads = match raw_tensors.remove("alignment_heads") {
-            Some(tensor) => parse_alignment_heads(
-                &tensor,
-                config.decoder_layers,
-                config.decoder_attention_heads,
-            )?,
-            None => Vec::new(),
-        };
+        // The same two readings as the disk loader: an MLX bundle carries its
+        // alignment heads as a tensor, a Transformers bundle in its
+        // generation config, beside two tensors the model does not read.
+        let alignment_heads =
+            if architecture.layout == crate::whisper_weights::WhisperLayout::Transformers {
+                raw_tensors
+                    .retain(|name, _| !crate::whisper_weights::is_unread_transformers_tensor(name));
+                crate::whisper_weights::parse_transformers_alignment_heads(
+                    embedded.generation_config,
+                    "embedded generation_config.json",
+                    architecture,
+                )?
+            } else {
+                match raw_tensors.remove("alignment_heads") {
+                    Some(tensor) => parse_alignment_heads(
+                        &tensor,
+                        config.decoder_layers,
+                        config.decoder_attention_heads,
+                    )?,
+                    None => Vec::new(),
+                }
+            };
 
         let vb = build_varbuilder_from_tensors(raw_tensors, &device)?;
-        let model = Model::load(&vb, config.clone()).context("Failed to create Whisper Model")?;
+        let model = Model::load(&vb, config.clone(), architecture.quantization)
+            .context("Failed to create Whisper Model")?;
 
         // Load tokenizer from bytes
         let tokenizer = Tokenizer::from_bytes(embedded.tokenizer)
@@ -935,6 +1088,7 @@ impl LocalWhisperEngine {
             tracing::debug!("Skipping transcription: empty audio after resampling");
             return Ok(RawTranscript::default());
         }
+        let samples = crate::stt::audio_conditioning::condition_speech_pcm(&samples, 16_000);
         let debug_tokens = env::var("CODESCRIBE_DEBUG_TOKENS")
             .map(|v| v != "0" && v.to_lowercase() != "false")
             .unwrap_or(false);
@@ -1055,26 +1209,49 @@ impl LocalWhisperEngine {
             tracing::debug!("Skipping long transcription: empty audio after resampling");
             return Ok(RawTranscript::default());
         }
+        let samples = crate::stt::audio_conditioning::condition_speech_pcm(&samples, 16_000);
         let debug_tokens = env::var("CODESCRIBE_DEBUG_TOKENS")
             .map(|v| v != "0" && v.to_lowercase() != "false")
             .unwrap_or(false);
 
+        let (silence_spans, speech_probabilities) = vad_timeline;
+        let vad_threshold = crate::vad::VadConfig::default().threshold;
         let detected_lang;
         let language = match language {
             Some(l) => Some(l),
             None => {
-                detected_lang = self.detect_language_16k_controlled(&samples, control)?;
+                // Anchor automatic language detection at the first Silero-active
+                // window rather than leading ambient room silence.
+                let first_speech_sample = speech_probabilities
+                    .iter()
+                    .position(|&p| p >= vad_threshold)
+                    .map(|idx| (idx * crate::vad::CHUNK_SIZE).min(samples.len()))
+                    .filter(|&offset| offset < samples.len())
+                    .unwrap_or(0);
+                detected_lang =
+                    self.detect_language_16k_controlled(&samples[first_speech_sample..], control)?;
                 tracing::info!("Detected language: {}", detected_lang);
                 Some(detected_lang.as_str())
             }
         };
 
         let total_secs = samples.len() as f32 / 16_000.0;
-        let (silence_spans, speech_probabilities) = vad_timeline;
-        let windows = plan_vad_aligned_windows(silence_spans, total_secs, speech_probabilities);
+        let planned_total_secs =
+            vad_speech_horizon_secs(speech_probabilities, vad_threshold, total_secs);
+        if planned_total_secs < total_secs {
+            tracing::info!(
+                total_secs,
+                planned_total_secs,
+                trimmed_silence_secs = total_secs - planned_total_secs,
+                "long_file_trailing_silence_trimmed"
+            );
+        }
+        let windows =
+            plan_vad_aligned_windows(silence_spans, planned_total_secs, speech_probabilities);
         tracing::debug!(
             window_count = windows.len(),
             silence_span_count = silence_spans.len(),
+            planned_total_secs,
             "planned VAD-aligned long-file decode windows"
         );
 
@@ -1110,6 +1287,36 @@ impl LocalWhisperEngine {
             let start = ((start_sec * 16_000.0).round() as usize).min(samples.len());
             let end = ((end_sec * 16_000.0).round() as usize).min(samples.len());
             if end <= start {
+                continue;
+            }
+            let uncovered_start_sec = covered_until_secs.max(start_sec);
+            if !vad_window_has_speech(
+                speech_probabilities,
+                vad_threshold,
+                uncovered_start_sec,
+                end_sec,
+            ) {
+                tracing::info!(
+                    window_start = start_sec,
+                    window_end = end_sec,
+                    uncovered_start_sec,
+                    "long_file_window_skipped_no_speech: Silero measured no speech in uncovered span"
+                );
+                let unsettled_start = pending
+                    .iter()
+                    .map(|&(start, _, _)| start)
+                    .min_by(f32::total_cmp)
+                    .unwrap_or(f32::INFINITY);
+                let settled_segments = merged.segments[emitted_segments..]
+                    .iter()
+                    .take_while(|segment| segment.end_ts <= unsettled_start)
+                    .count();
+                if settled_segments > 0 {
+                    let settled_end = emitted_segments + settled_segments;
+                    on_segments(&merged.segments[emitted_segments..settled_end])?;
+                    emitted_segments = settled_end;
+                }
+                covered_until_secs = covered_until_secs.max(end_sec);
                 continue;
             }
             let chunk = &samples[start..end];
@@ -1499,6 +1706,15 @@ impl LocalWhisperEngine {
             .ok_or_else(|| anyhow!("Tokenizer missing <|endoftext|>"))?;
         let nospeech_token = self.tokenizer.token_to_id("<|nospeech|>");
         let no_timestamps_token = self.tokenizer.token_to_id("<|notimestamps|>");
+        let named_vocab = named_vocab_len(&self.tokenizer, self.config.vocab_size);
+        // Text tokens sit below end-of-text and below the timestamp block;
+        // the vocabulary bias matches and boosts nothing else.
+        let text_limit = self
+            .ts_range
+            .as_ref()
+            .map_or(eot_token, |range| eot_token.min(range.begin));
+        let hotword_bias =
+            HotwordLogitProcessor::new(&self.tokenizer, &self.decoding_params.hotwords, text_limit);
         let start_of_previous_token = self.tokenizer.token_to_id(WHISPER_START_OF_PREVIOUS_TOKEN);
         let space_tokens = if self.decoding_params.suppress_blank {
             self.tokenizer
@@ -1588,133 +1804,256 @@ impl LocalWhisperEngine {
         // decode bails early instead of grinding to max_new_tokens at O(n^2) cost.
         let audio_sec = samples_16k.len() as f32 / whisper::SAMPLE_RATE as f32;
         let runaway_budget = runaway_token_budget(audio_sec);
+        let initial_prefix_len = tokens.len();
+        let mut forbidden_step_tokens: Vec<(usize, u32)> = Vec::new();
         let mut sum_logprob = 0.0f32;
         let mut token_count = 0usize;
 
-        for step in 0..max_new_tokens {
-            control.checkpoint(crate::stt::LocalExecutionBoundary::Token)?;
-            if all_tokens.len() >= runaway_budget {
-                tracing::warn!(
-                    "Runaway watchdog tripped: {} tokens for {:.2}s audio (budget {})",
-                    all_tokens.len(),
-                    audio_sec,
-                    runaway_budget
-                );
-                break;
-            }
-            let token_tensor = Tensor::new(tokens.as_slice(), &self.device)?.unsqueeze(0)?;
-            let last_logits = self
-                .model
-                .decoder
-                .next_token_logits(&token_tensor, &encoder_output, step == 0)?
-                .squeeze(0)?;
-            let mut logits_vec = last_logits.to_vec1::<f32>()?;
-            control.check()?;
-
-            if self.decoding_params.suppress_blank {
-                apply_initial_blank_suppression(
-                    &mut logits_vec,
-                    all_tokens.len(),
-                    &space_tokens,
-                    eot_token,
-                );
+        for attempt in 0..=MAX_GREEDY_CYCLE_RETRIES {
+            if attempt > 0 {
+                self.model.reset_kv_cache();
+                tokens.truncate(initial_prefix_len);
+                all_tokens.clear();
+                token_logprobs.clear();
+                sum_logprob = 0.0;
+                token_count = 0;
             }
 
-            if timestamps_enabled && let Some(range) = self.ts_range.as_ref() {
-                apply_timestamp_rules(
-                    &mut logits_vec,
-                    &all_tokens,
-                    eot_token,
-                    no_timestamps_token,
-                    range,
-                );
-            }
-
-            // Avoid terminating immediately when nothing has been emitted yet
-            let suppress_tokens = should_suppress_decoder_control_tokens(all_tokens.len());
-            if suppress_tokens {
-                if (eot_token as usize) < logits_vec.len() {
-                    logits_vec[eot_token as usize] = f32::NEG_INFINITY;
+            let mut retry_requested = false;
+            for step in 0..max_new_tokens {
+                control.checkpoint(crate::stt::LocalExecutionBoundary::Token)?;
+                if all_tokens.len() >= runaway_budget {
+                    tracing::warn!(
+                        "Runaway watchdog tripped: {} tokens for {:.2}s audio (budget {})",
+                        all_tokens.len(),
+                        audio_sec,
+                        runaway_budget
+                    );
+                    break;
                 }
-                if let Some(nos) = nospeech_token
-                    && (nos as usize) < logits_vec.len()
-                {
-                    logits_vec[nos as usize] = f32::NEG_INFINITY;
+                let token_tensor = Tensor::new(tokens.as_slice(), &self.device)?.unsqueeze(0)?;
+                let last_logits = self
+                    .model
+                    .decoder
+                    .next_token_logits(&token_tensor, &encoder_output, step == 0)?
+                    .squeeze(0)?;
+                let mut logits_vec = last_logits.to_vec1::<f32>()?;
+                control.check()?;
+
+                if let Some(unnamed) = logits_vec.get_mut(named_vocab..) {
+                    unnamed.fill(f32::NEG_INFINITY);
                 }
-            }
 
-            // Select token (greedy or sampling)
-            let (best_token, best_val) = if self.decoding_params.temperature > 0.0 {
-                // Apply temperature scaling
-                let temp = self.decoding_params.temperature;
-                let scaled: Vec<f32> = logits_vec.iter().map(|&x| x / temp).collect();
-
-                // Softmax
-                let max_val = scaled.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
-                let exp_sum: f32 = scaled.iter().map(|&x| (x - max_val).exp()).sum();
-                let probs: Vec<f32> = scaled
-                    .iter()
-                    .map(|&x| (x - max_val).exp() / exp_sum)
-                    .collect();
-
-                // Sample from distribution
-                let mut rng = rand::rng();
-                let r: f32 = rng.random();
-                let mut cumsum = 0.0;
-                let mut selected = 0u32;
-                for (idx, &p) in probs.iter().enumerate() {
-                    cumsum += p;
-                    if r < cumsum {
-                        selected = idx as u32;
-                        break;
-                    }
-                }
-                let val = logits_vec[selected as usize];
-                (selected, val)
-            } else {
-                // Greedy (default)
-                let mut best_token = eot_token;
-                let mut best_val = f32::NEG_INFINITY;
-                for (idx, &val) in logits_vec.iter().enumerate() {
-                    if val > best_val {
-                        best_val = val;
-                        best_token = idx as u32;
-                    }
-                }
-                (best_token, best_val)
-            };
-
-            // Track logprobs (5. Logprob Threshold)
-            let step_logprob = {
-                let max_val = logits_vec.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
-                let exp_sum: f32 = logits_vec.iter().map(|&x| (x - max_val).exp()).sum();
-                let token_prob = (logits_vec[best_token as usize] - max_val).exp() / exp_sum;
-                sum_logprob += token_prob.ln();
-                token_count += 1;
-                token_prob.ln()
-            };
-
-            if debug_tokens && step < 16 {
-                if let Some(tok) = self.tokenizer.id_to_token(best_token) {
-                    tracing::debug!(step, best_token, best_val, token = %tok, "decoder step");
-                } else {
-                    tracing::debug!(
-                        step,
-                        best_token,
-                        best_val,
-                        "decoder step (token decode failed)"
+                if self.decoding_params.suppress_blank {
+                    apply_initial_blank_suppression(
+                        &mut logits_vec,
+                        all_tokens.len(),
+                        &space_tokens,
+                        eot_token,
                     );
                 }
+
+                if timestamps_enabled && let Some(range) = self.ts_range.as_ref() {
+                    apply_timestamp_rules(
+                        &mut logits_vec,
+                        &all_tokens,
+                        eot_token,
+                        no_timestamps_token,
+                        range,
+                    );
+                }
+
+                // Avoid terminating immediately when nothing has been emitted yet
+                let suppress_tokens = should_suppress_decoder_control_tokens(all_tokens.len());
+                if suppress_tokens {
+                    if (eot_token as usize) < logits_vec.len() {
+                        logits_vec[eot_token as usize] = f32::NEG_INFINITY;
+                    }
+                    if let Some(nos) = nospeech_token
+                        && (nos as usize) < logits_vec.len()
+                    {
+                        logits_vec[nos as usize] = f32::NEG_INFINITY;
+                    }
+                }
+
+                let has_step_forbid = forbidden_step_tokens
+                    .iter()
+                    .any(|&(forbid_step, _)| forbid_step == all_tokens.len());
+                // Keep unmodified post-rule logits so retrying off a greedy
+                // loop branch and applying hotwords never inflate confidence.
+                let unscored_base_logits = if hotword_bias.is_some() || has_step_forbid {
+                    Some(logits_vec.clone())
+                } else {
+                    None
+                };
+
+                if has_step_forbid {
+                    for &(forbid_step, forbid_tok) in &forbidden_step_tokens {
+                        if forbid_step == all_tokens.len()
+                            && let Some(slot) = logits_vec.get_mut(forbid_tok as usize)
+                        {
+                            *slot = f32::NEG_INFINITY;
+                        }
+                    }
+                }
+
+                // Vocabulary bias goes on last, after every mask, and changes
+                // only which token is chosen. The logits as the model scored them
+                // are kept for the per-token logprob below: word confidence is
+                // acoustic evidence and must not rise because a term was boosted.
+                if let Some(bias) = hotword_bias.as_ref() {
+                    bias.apply(&all_tokens, &mut logits_vec);
+                }
+
+                // Select token (greedy or sampling)
+                let (best_token, best_val) = if self.decoding_params.temperature > 0.0 {
+                    // Apply temperature scaling
+                    let temp = self.decoding_params.temperature;
+                    let scaled: Vec<f32> = logits_vec.iter().map(|&x| x / temp).collect();
+
+                    // Softmax
+                    let max_val = scaled.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+                    let exp_sum: f32 = scaled.iter().map(|&x| (x - max_val).exp()).sum();
+                    let probs: Vec<f32> = scaled
+                        .iter()
+                        .map(|&x| (x - max_val).exp() / exp_sum)
+                        .collect();
+
+                    // Sample from distribution
+                    let mut rng = rand::rng();
+                    let r: f32 = rng.random();
+                    let mut cumsum = 0.0;
+                    let mut selected = 0u32;
+                    for (idx, &p) in probs.iter().enumerate() {
+                        cumsum += p;
+                        if r < cumsum {
+                            selected = idx as u32;
+                            break;
+                        }
+                    }
+                    let val = logits_vec[selected as usize];
+                    (selected, val)
+                } else {
+                    // Greedy (default)
+                    let mut best_token = eot_token;
+                    let mut best_val = f32::NEG_INFINITY;
+                    for (idx, &val) in logits_vec.iter().enumerate() {
+                        if val > best_val {
+                            best_val = val;
+                            best_token = idx as u32;
+                        }
+                    }
+                    (best_token, best_val)
+                };
+
+                // Track logprobs (5. Logprob Threshold)
+                let step_logprob = {
+                    let scored = unscored_base_logits
+                        .as_deref()
+                        .unwrap_or(logits_vec.as_slice());
+                    let max_val = scored.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+                    let exp_sum: f32 = scored.iter().map(|&x| (x - max_val).exp()).sum();
+                    let logprob = if max_val.is_finite()
+                        && exp_sum > 0.0
+                        && scored
+                            .get(best_token as usize)
+                            .is_some_and(|val| val.is_finite())
+                    {
+                        let token_prob = (scored[best_token as usize] - max_val).exp() / exp_sum;
+                        token_prob.ln()
+                    } else {
+                        f32::NEG_INFINITY
+                    };
+                    if logprob.is_finite() {
+                        sum_logprob += logprob;
+                    }
+                    token_count += 1;
+                    logprob
+                };
+
+                if debug_tokens && step < 16 {
+                    if let Some(tok) = self.tokenizer.id_to_token(best_token) {
+                        tracing::debug!(step, best_token, best_val, token = %tok, "decoder step");
+                    } else {
+                        tracing::debug!(
+                            step,
+                            best_token,
+                            best_val,
+                            "decoder step (token decode failed)"
+                        );
+                    }
+                }
+
+                if best_token == eot_token {
+                    break;
+                }
+
+                tokens.push(best_token);
+                all_tokens.push(best_token);
+                // Parallel to `all_tokens`; the EOT step above never lands here.
+                token_logprobs.push(step_logprob);
+
+                if self.decoding_params.temperature <= 0.0
+                    && let Some((cycle_start, period)) =
+                        detect_periodic_token_cycle(&all_tokens, text_limit)
+                {
+                    let ts_opt = self.ts_range.as_ref().filter(|_| timestamps_enabled);
+                    let (branch_idx, bad_tok) = select_greedy_retry_branch(
+                        &all_tokens,
+                        cycle_start,
+                        &self.tokenizer,
+                        text_limit,
+                        ts_opt,
+                        &forbidden_step_tokens,
+                    );
+                    if attempt < MAX_GREEDY_CYCLE_RETRIES {
+                        tracing::warn!(
+                            attempt,
+                            cycle_start,
+                            period,
+                            branch_idx,
+                            bad_tok,
+                            "Greedy Whisper periodic token cycle detected; retrying on cached encoder output"
+                        );
+                        forbidden_step_tokens.push((branch_idx, bad_tok));
+                        retry_requested = true;
+                        break;
+                    }
+                    tracing::warn!(
+                        cycle_start,
+                        branch_idx,
+                        "Greedy Whisper periodic token cycle persisted across retries; truncating looping suffix"
+                    );
+                    all_tokens.truncate(branch_idx);
+                    token_logprobs.truncate(branch_idx);
+                    if timestamps_enabled
+                        && let Some(range) = self.ts_range.as_ref()
+                        && all_tokens
+                            .last()
+                            .is_some_and(|tok| range.is_timestamp(*tok))
+                        && all_tokens
+                            .iter()
+                            .filter(|tok| range.is_timestamp(**tok))
+                            .count()
+                            % 2
+                            == 1
+                    {
+                        all_tokens.pop();
+                        token_logprobs.pop();
+                    }
+                    sum_logprob = token_logprobs
+                        .iter()
+                        .copied()
+                        .filter(|p| p.is_finite())
+                        .sum();
+                    token_count = token_logprobs.len();
+                    break;
+                }
             }
 
-            if best_token == eot_token {
+            if !retry_requested {
                 break;
             }
-
-            tokens.push(best_token);
-            all_tokens.push(best_token);
-            // Parallel to `all_tokens`; the EOT step above never lands here.
-            token_logprobs.push(step_logprob);
         }
 
         let (text, segments) = if timestamps_enabled {
@@ -1798,6 +2137,7 @@ impl LocalWhisperEngine {
         if samples.is_empty() {
             return Ok((RawTranscript::default(), None));
         }
+        let samples = crate::stt::audio_conditioning::condition_speech_pcm(&samples, 16_000);
         // Keep this encoder-inclusive boundary: the metric covers tail
         // inference after resampling through raw decode, including language
         // selection when needed.
@@ -2090,24 +2430,10 @@ fn file_level_log_mel(config: &Config, samples: &[f32], mel_filters: &[f32]) -> 
     out
 }
 
-/// Load mel filters from an `.npz` on disk, opened through `safe_path`.
-fn load_mel_filters(path: &Path, n_mels: usize) -> Result<Vec<f32>> {
-    let file = safe_path::safe_open(path)?;
-    load_mel_filters_from_reader(file, n_mels)
-}
-
-/// Load mel filters from bytes (for embedded model)
+/// Read the `mel_<n_mels>` filterbank out of `.npz` bytes: the pinned
+/// filterbank, or the one compiled in beside embedded weights.
 fn load_mel_filters_from_bytes(data: &[u8], n_mels: usize) -> Result<Vec<f32>> {
-    let cursor = Cursor::new(data);
-    load_mel_filters_from_reader(cursor, n_mels)
-}
-
-/// Common mel filter loading logic
-fn load_mel_filters_from_reader<R: Read + std::io::Seek>(
-    reader: R,
-    n_mels: usize,
-) -> Result<Vec<f32>> {
-    let mut zip = zip::ZipArchive::new(reader)?;
+    let mut zip = zip::ZipArchive::new(Cursor::new(data))?;
 
     let key = format!("mel_{}", n_mels);
     let candidates = [format!("{}.npy", key), key.clone()];
@@ -2177,32 +2503,71 @@ fn parse_alignment_heads(
     Ok(heads)
 }
 
-/// Build a VarBuilder from verified unquantized tensors.
-fn is_supported_runtime_tensor(name: &str, tensor: &Tensor) -> bool {
+/// How the runtime places one verified tensor on the device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RuntimeTensorRole {
+    /// Integer metadata (`alignment_heads`), not a weight.
+    Metadata,
+    /// A float weight, converted to the runtime dtype.
+    Float,
+    /// MLX affine packed words (`U32`), moved to the device unchanged.
+    PackedWeight,
+    /// `scales` / `biases` of a packed weight, converted to the runtime dtype.
+    AffineCompanion,
+}
+
+/// The role of `name`, or `None` for a tensor the runtime cannot load. Packed
+/// words and their companions are admitted only as a complete triple.
+fn runtime_tensor_role(
+    name: &str,
+    tensor: &Tensor,
+    tensors: &HashMap<String, Tensor>,
+) -> Option<RuntimeTensorRole> {
     if name == "alignment_heads" {
-        return tensor.dtype() == DType::I64;
+        return (tensor.dtype() == DType::I64).then_some(RuntimeTensorRole::Metadata);
+    }
+    let sibling = |suffix: &str, accept: &dyn Fn(DType) -> bool| {
+        let stem = name
+            .strip_suffix(".weight")
+            .or_else(|| name.strip_suffix(".scales"))
+            .or_else(|| name.strip_suffix(".biases"))?;
+        let sibling = tensors.get(&format!("{stem}.{suffix}"))?;
+        accept(sibling.dtype()).then_some(())
+    };
+    let float = |dtype: DType| matches!(dtype, DType::F16 | DType::BF16 | DType::F32);
+    let packed = |dtype: DType| dtype == DType::U32;
+    if name.ends_with(".weight") && tensor.dtype() == DType::U32 {
+        sibling("scales", &float)?;
+        sibling("biases", &float)?;
+        return Some(RuntimeTensorRole::PackedWeight);
     }
     if name.ends_with(".scales") || name.ends_with(".biases") {
-        return false;
+        sibling("weight", &packed)?;
+        return float(tensor.dtype()).then_some(RuntimeTensorRole::AffineCompanion);
     }
-    matches!(tensor.dtype(), DType::F16 | DType::F32)
+    matches!(tensor.dtype(), DType::F16 | DType::F32).then_some(RuntimeTensorRole::Float)
 }
 
 fn build_varbuilder_from_tensors(
     raw_tensors: HashMap<String, Tensor>,
     device: &Device,
 ) -> Result<candle_nn::VarBuilder<'static>> {
-    if raw_tensors
-        .iter()
-        .any(|(name, tensor)| !is_supported_runtime_tensor(name, tensor))
-    {
-        anyhow::bail!("Unsupported Whisper tensor payload refused; fp16 weights are required");
+    let mut roles = HashMap::with_capacity(raw_tensors.len());
+    for (name, tensor) in &raw_tensors {
+        let Some(role) = runtime_tensor_role(name, tensor, &raw_tensors) else {
+            anyhow::bail!(
+                "Unsupported Whisper tensor payload refused: {name} ({:?}) is neither a float weight nor part of a complete MLX affine triple",
+                tensor.dtype()
+            );
+        };
+        roles.insert(name.as_str(), role);
     }
     crate::whisper_weights::validate_mapped_tensor_name_uniqueness(
         raw_tensors.keys().map(String::as_str),
     )?;
     let mut tensor_map = HashMap::new();
-    // Keep unquantized half weights on Metal. CPU retains single precision.
+    // Half precision on Metal, where the fused kernels run; CPU retains single
+    // precision. Packed affine words keep their U32 form on both.
     let dtype = if device.is_metal() {
         DType::F16
     } else {
@@ -2212,12 +2577,13 @@ fn build_varbuilder_from_tensors(
     // alignment_heads is integer metadata used by upstream timestamp tooling,
     // not a model weight consumed by Candle's Whisper loader.
     for (name, tensor) in raw_tensors.iter() {
-        if name == "alignment_heads" {
+        let role = roles[name.as_str()];
+        if role == RuntimeTensorRole::Metadata {
             continue;
         }
         let mapped_name = crate::whisper_weights::map_whisper_tensor_name(name);
         let mut t = tensor.clone();
-        if t.dtype() != dtype {
+        if role != RuntimeTensorRole::PackedWeight && t.dtype() != dtype {
             t = t.to_dtype(dtype)?;
         }
 
@@ -2259,6 +2625,60 @@ mod model_payload_tests {
             vb.get((2, 4), "model.decoder.embed_tokens.weight")?.dtype(),
             DType::F16
         );
+        Ok(())
+    }
+
+    #[test]
+    fn affine_mmap_cold_load_keeps_packed_weights_and_builds_model() -> Result<()> {
+        let device = Device::new_metal(0)?;
+        for bits in [4, 8] {
+            let temp = TempDir::new()?;
+            let architecture =
+                crate::whisper_weights::affine_tests::write_bundle(temp.path(), bits, 64);
+            let start = std::time::Instant::now();
+            crate::whisper_weights::validate_whisper_model_bundle(temp.path())?;
+            // Same mmap/upload/builder route as LocalWhisperEngine::new; this
+            // receipt excludes one-time GPU device startup and shader compilation.
+            let mmap = unsafe {
+                candle_core::safetensors::MmapedSafetensors::new(
+                    temp.path().join("weights.safetensors"),
+                )?
+            };
+            let tensors = mmap
+                .tensors()
+                .into_iter()
+                .map(|(name, view)| Ok((name, view.load(&device)?)))
+                .collect::<candle_core::Result<HashMap<_, _>>>()?;
+            assert_eq!(
+                tensors["decoder.token_embedding.weight"].dtype(),
+                DType::U32
+            );
+            assert_eq!(
+                tensors["decoder.token_embedding.weight"].dims(),
+                &[4, 128 * bits / 32]
+            );
+            let vb = build_varbuilder_from_tensors(tensors, &device)?;
+            let config = candle_config(architecture);
+            let mut model = Model::load(&vb, config.clone(), architecture.quantization)?;
+            device.synchronize()?;
+            let millis = start.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "CUT02 synthetic cold_load bits={bits} bytes={} ms={millis:.6}",
+                fs::metadata(temp.path().join("weights.safetensors"))?.len()
+            );
+            let logits = model.decoder.next_token_logits(
+                &Tensor::new(&[[1_u32, 2]], &device)?,
+                &Tensor::zeros((1, 5, 128), DType::F16, &device)?,
+                true,
+            )?;
+            assert_eq!(logits.dims(), &[1, 4]);
+            let full_start = std::time::Instant::now();
+            let _engine = LocalWhisperEngine::new(temp.path())?;
+            println!(
+                "CUT02 synthetic engine_constructor bits={bits} ms={:.6}",
+                full_start.elapsed().as_secs_f64() * 1000.0
+            );
+        }
         Ok(())
     }
 
@@ -2499,6 +2919,39 @@ mod model_payload_tests {
         );
     }
 
+    /// A Transformers bundle embeds as it is published: the mel filterbank is
+    /// the pinned one and the alignment heads come from the generation config.
+    #[test]
+    fn embedded_loader_reads_a_transformers_bundle() {
+        let temp = TempDir::new().unwrap();
+        let architecture = crate::whisper_weights::write_transformers_bundle(temp.path());
+        assert_eq!(
+            architecture.layout,
+            crate::whisper_weights::WhisperLayout::Transformers
+        );
+        let leak = |bytes: Vec<u8>| -> &'static [u8] { Box::leak(bytes.into_boxed_slice()) };
+        let embedded = EmbeddedModel {
+            config: leak(fs::read(temp.path().join("config.json")).unwrap()),
+            tokenizer: leak(fs::read(temp.path().join("tokenizer.json")).unwrap()),
+            mel_filters: leak(crate::whisper_weights::pinned_mel_filters().unwrap()),
+            generation_config: leak(br#"{"alignment_heads": [[0, 0]]}"#.to_vec()),
+            weights: leak(fs::read(temp.path().join("model.safetensors")).unwrap()),
+        };
+
+        let engine = LocalWhisperEngine::from_embedded(&embedded)
+            .expect("an embedded Transformers bundle must load");
+        assert_eq!(engine.alignment_heads, vec![(0, 0)]);
+
+        // The same bundle loads from disk, where no mel file exists either.
+        fs::write(
+            temp.path().join("generation_config.json"),
+            embedded.generation_config,
+        )
+        .unwrap();
+        let from_disk = LocalWhisperEngine::new(temp.path()).expect("the bundle loads from disk");
+        assert_eq!(from_disk.alignment_heads, engine.alignment_heads);
+    }
+
     #[test]
     fn local_loader_uses_valid_alternative_after_invalid_primary() {
         let temp = TempDir::new().unwrap();
@@ -2692,6 +3145,107 @@ mod dedup_tests {
         apply_initial_blank_suppression(&mut logits, 0, &[1, u32::MAX], 8);
         assert_eq!(logits, vec![1.0, f32::NEG_INFINITY, 1.0]);
         apply_initial_blank_suppression(&mut [], 0, &[1], 8);
+    }
+
+    #[test]
+    fn periodic_token_cycle_detects_period_one_and_multi_token_cycles() {
+        let text_limit = 500;
+        let mut tokens = vec![10_u32, 20, 30];
+        tokens.extend(std::iter::repeat_n(42_u32, GREEDY_CYCLE_MIN_REPEATS + 3));
+        assert_eq!(
+            detect_periodic_token_cycle(&tokens, text_limit),
+            Some((3, 1))
+        );
+
+        let mut period_three = vec![500, 1, 2];
+        for _ in 0..GREEDY_CYCLE_MIN_REPEATS {
+            period_three.extend_from_slice(&[7, 8, 9]);
+        }
+        assert_eq!(
+            detect_periodic_token_cycle(&period_three, text_limit),
+            Some((3, 3))
+        );
+    }
+
+    #[test]
+    fn periodic_token_cycle_preserves_intentional_repeats_and_timestamps() {
+        let text_limit = 500;
+        // 5x two-token word ("I", "wo") and 7x two-token word ("tak", ",") stay untouched.
+        let five_iwo: Vec<u32> = std::iter::repeat_n([11_u32, 12], 5).flatten().collect();
+        assert_eq!(detect_periodic_token_cycle(&five_iwo, text_limit), None);
+
+        let seven_tak: Vec<u32> = std::iter::repeat_n([21_u32, 22], 7).flatten().collect();
+        assert_eq!(detect_periodic_token_cycle(&seven_tak, text_limit), None);
+
+        // One below threshold stays untouched.
+        let below_threshold: Vec<u32> =
+            std::iter::repeat_n(42_u32, GREEDY_CYCLE_MIN_REPEATS - 1).collect();
+        assert_eq!(
+            detect_periodic_token_cycle(&below_threshold, text_limit),
+            None
+        );
+
+        // Timestamp / control tokens (>= text_limit) never match as text loops.
+        let ts_tokens: Vec<u32> = std::iter::repeat_n(500_u32, GREEDY_CYCLE_MIN_REPEATS).collect();
+        assert_eq!(detect_periodic_token_cycle(&ts_tokens, text_limit), None);
+    }
+
+    #[test]
+    fn retry_branch_rewinds_to_word_start_and_escalates_to_segment_timestamp() {
+        let vocab = [
+            (" Nie".to_string(), 0_u32),
+            (" no".to_string(), 1_u32),
+            (" bla".to_string(), 2_u32),
+            ("bla".to_string(), 3_u32),
+            ("<|0.00|>".to_string(), 1000_u32),
+            ("<|0.56|>".to_string(), 1028_u32),
+        ]
+        .into_iter()
+        .collect();
+        let wordlevel = tokenizers::models::wordlevel::WordLevel::builder()
+            .vocab(vocab)
+            .unk_token("bla".to_string())
+            .build()
+            .expect("wordlevel tokenizer");
+        let tokenizer = Tokenizer::new(wordlevel);
+        let ts_range = TimestampRange {
+            begin: 1000,
+            end_inclusive: 2500,
+        };
+
+        // Case 1: valid words " Nie", " no" before " bla" + "bla"*16 -> branch on " bla" (idx 3).
+        let mut prefixed = vec![1000_u32, 0, 1, 2];
+        prefixed.extend(std::iter::repeat_n(3_u32, GREEDY_CYCLE_MIN_REPEATS));
+        let (cycle_start, _) = detect_periodic_token_cycle(&prefixed, 1000).expect("cycle");
+        assert_eq!(cycle_start, 4);
+        assert_eq!(
+            select_greedy_retry_branch(
+                &prefixed,
+                cycle_start,
+                &tokenizer,
+                1000,
+                Some(&ts_range),
+                &[]
+            ),
+            (3, 2)
+        );
+
+        // Case 2: " bla" at seg_text_start already failed twice -> escalate to opening <|0.56|>.
+        let mut seg_start_loop = vec![1028_u32, 2];
+        seg_start_loop.extend(std::iter::repeat_n(3_u32, GREEDY_CYCLE_MIN_REPEATS));
+        let (seg_cycle_start, _) =
+            detect_periodic_token_cycle(&seg_start_loop, 1000).expect("cycle");
+        assert_eq!(
+            select_greedy_retry_branch(
+                &seg_start_loop,
+                seg_cycle_start,
+                &tokenizer,
+                1000,
+                Some(&ts_range),
+                &[(1, 2), (1, 99)],
+            ),
+            (0, 1028)
+        );
     }
 
     /// Embedded lexicon cleanup reports Changed with rewrite counts.
@@ -2926,6 +3480,86 @@ pub(crate) fn silence_spans_from_vad_probabilities(
         }
     }
     spans
+}
+
+const VAD_WINDOW_SPEECH_PAD_SECS: f32 = 1.0;
+const VAD_TRAILING_SILENCE_PAD_SECS: f32 = 1.5;
+const VAD_TRAILING_SILENCE_MIN_TRIM_SECS: f32 = 3.0;
+
+/// Cap long-file window planning after sustained trailing silence once Silero
+/// has positively anchored speech earlier in the file. Keeps at least
+/// [`VAD_WINDOW_MIN_SECS`] and [`VAD_TRAILING_SILENCE_PAD_SECS`] after the last
+/// speech bin so quiet phrase endings are never clipped; leaves `total_secs`
+/// untouched when the VAD timeline is absent or has no positive bin.
+pub(crate) fn vad_speech_horizon_secs(
+    probabilities: &[f32],
+    threshold: f32,
+    total_secs: f32,
+) -> f32 {
+    if probabilities.is_empty()
+        || !threshold.is_finite()
+        || !total_secs.is_finite()
+        || total_secs <= 0.0
+    {
+        return total_secs;
+    }
+    let Some(first_idx) = probabilities
+        .iter()
+        .position(|&p| p.is_finite() && p >= threshold)
+    else {
+        return total_secs;
+    };
+    let Some(last_idx) = probabilities
+        .iter()
+        .rposition(|&p| p.is_finite() && p >= threshold)
+    else {
+        return total_secs;
+    };
+    let hop = crate::vad::DISCRIMINATOR_WINDOW_MS as f32 / 1000.0;
+    let first_speech_start = first_idx as f32 * hop;
+    let last_speech_end = ((last_idx + 1) as f32 * hop).min(total_secs);
+    let padded_end = (last_speech_end + VAD_TRAILING_SILENCE_PAD_SECS)
+        .max(first_speech_start + VAD_WINDOW_MIN_SECS)
+        .max(VAD_WINDOW_MIN_SECS)
+        .min(total_secs);
+    if total_secs - padded_end >= VAD_TRAILING_SILENCE_MIN_TRIM_SECS {
+        padded_end
+    } else {
+        total_secs
+    }
+}
+
+/// Whether a long-file span (padded by [`VAD_WINDOW_SPEECH_PAD_SECS`]) touches
+/// at least one Silero-active bin. Unmeasured timelines or energy-fallback takes
+/// with zero positive Silero bins return `true` so unknown never skips speech.
+pub(crate) fn vad_window_has_speech(
+    probabilities: &[f32],
+    threshold: f32,
+    lo_secs: f32,
+    hi_secs: f32,
+) -> bool {
+    if probabilities.is_empty()
+        || !threshold.is_finite()
+        || !probabilities
+            .iter()
+            .any(|&p| p.is_finite() && p >= threshold)
+    {
+        return true;
+    }
+    let hop = crate::vad::DISCRIMINATOR_WINDOW_MS as f32 / 1000.0;
+    let padded_lo = (lo_secs - VAD_WINDOW_SPEECH_PAD_SECS).max(0.0);
+    let padded_hi = hi_secs + VAD_WINDOW_SPEECH_PAD_SECS;
+    probabilities
+        .iter()
+        .enumerate()
+        .any(|(index, &probability)| {
+            let begin = index as f32 * hop;
+            let end = (index + 1) as f32 * hop;
+            probability.is_finite()
+                && probability >= threshold
+                && end > padded_lo
+                && begin < padded_hi
+        })
 }
 
 /// How many times a long-file window may be halved after decoding words
@@ -3245,6 +3879,25 @@ mod stt_live_first_v2_red {
     fn vad_probabilities_coalesce_into_silence_spans() {
         let spans = silence_spans_from_vad_probabilities(&[0.9, 0.2, 0.1, 0.8, 0.3, 0.7], 0.5, 3.0);
         assert_eq!(spans, vec![(0.5, 1.5), (2.0, 2.5)]);
+    }
+
+    #[test]
+    fn trailing_silence_horizon_trims_long_dead_tail_while_preserving_short_or_unmeasured() {
+        // Speech in 0..10s (20 bins @ 0.5s), then 50s of pure silence (100 bins):
+        // horizon trims to 10.0 + 1.5 = 11.5s instead of feeding 50s of room noise.
+        let mut probs = vec![0.9_f32; 20];
+        probs.extend(std::iter::repeat_n(0.05_f32, 100));
+        assert_eq!(vad_speech_horizon_secs(&probs, 0.5, 60.0), 11.5);
+        assert!(vad_window_has_speech(&probs, 0.5, 0.0, 12.0));
+        assert!(!vad_window_has_speech(&probs, 0.5, 15.0, 40.0));
+        assert!(!vad_window_has_speech(&probs, 0.5, 40.0, 60.0));
+
+        // Unmeasured or energy-fallback (zero positive Silero bins) never skips or trims.
+        assert_eq!(vad_speech_horizon_secs(&[], 0.5, 60.0), 60.0);
+        assert!(vad_window_has_speech(&[], 0.5, 40.0, 60.0));
+        let sub_threshold = vec![0.2_f32; 120];
+        assert_eq!(vad_speech_horizon_secs(&sub_threshold, 0.5, 60.0), 60.0);
+        assert!(vad_window_has_speech(&sub_threshold, 0.5, 40.0, 60.0));
     }
 
     /// The seam judge drops next-window segments that re-describe the overlap
@@ -3701,7 +4354,7 @@ mod local_execution_control_tests {
         };
         let device = Device::Cpu;
         let vb = candle_nn::VarBuilder::zeros(candle_core::DType::F32, &device);
-        let model = Model::load(&vb, config.clone()).unwrap();
+        let model = Model::load(&vb, config.clone(), None).unwrap();
         let wordlevel = tokenizers::models::wordlevel::WordLevel::builder()
             .vocab(
                 [
@@ -3748,7 +4401,7 @@ mod local_execution_control_tests {
         ] {
             let mut engine = engine();
             let control = LocalExecutionControl::cancelling_at(boundary);
-            let result = engine.with_request(Some("hello".into()), |engine| {
+            let result = engine.with_request(Some("hello".into()), Vec::new(), |engine| {
                 engine.transcribe_long_with_language_segments_using_silences(
                     &[0.25; 3200],
                     16_000,
@@ -3770,7 +4423,7 @@ mod local_execution_control_tests {
             // An independent successor still executes the same decoder. It
             // cannot inherit the prior request's cancellation or prompt.
             let successor = engine
-                .with_request(None, |engine| {
+                .with_request(None, Vec::new(), |engine| {
                     engine.transcribe_samples_16k_raw(
                         &[0.25; 3200],
                         Some("en"),
@@ -3790,7 +4443,7 @@ mod local_execution_control_tests {
     #[test]
     fn request_scope_restores_prompt_after_error_and_unwind() {
         let mut engine = engine();
-        let failed: Result<()> = engine.with_request(Some("temporary".into()), |_| {
+        let failed: Result<()> = engine.with_request(Some("temporary".into()), Vec::new(), |_| {
             Err(anyhow!("injected decoder failure"))
         });
         assert!(failed.is_err());
@@ -3799,7 +4452,8 @@ mod local_execution_control_tests {
             Some("previous")
         );
         let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _: Result<()> = engine.with_request(None, |_| panic!("native worker panic"));
+            let _: Result<()> =
+                engine.with_request(None, Vec::new(), |_| panic!("native worker panic"));
         }));
         assert!(unwind.is_err());
         assert_eq!(
@@ -3807,4 +4461,81 @@ mod local_execution_control_tests {
             Some("previous")
         );
     }
+
+    #[test]
+    fn greedy_decoder_cycle_retries_on_cached_encoder_and_truncates_looping_tail() {
+        let config = Config {
+            num_mel_bins: 80,
+            max_source_positions: 1500,
+            d_model: 4,
+            encoder_attention_heads: 1,
+            encoder_layers: 1,
+            vocab_size: 5,
+            max_target_positions: 32,
+            decoder_attention_heads: 1,
+            decoder_layers: 1,
+            suppress_tokens: Vec::new(),
+        };
+        let device = Device::Cpu;
+        let vb = candle_nn::VarBuilder::zeros(candle_core::DType::F32, &device);
+        let model = Model::load(&vb, config.clone(), None).unwrap();
+        let wordlevel = tokenizers::models::wordlevel::WordLevel::builder()
+            .vocab(
+                [
+                    (" bla".to_string(), 0),
+                    (" ok".to_string(), 1),
+                    ("<|endoftext|>".to_string(), 2),
+                    ("<|startoftranscript|>".to_string(), 3),
+                    ("<|transcribe|>".to_string(), 4),
+                ]
+                .into_iter()
+                .collect(),
+            )
+            .unk_token(" bla".into())
+            .build()
+            .unwrap();
+        let mut engine = LocalWhisperEngine {
+            model,
+            tokenizer: Tokenizer::new(wordlevel),
+            device,
+            config,
+            mel_filters: vec![0.0; 80 * 201],
+            ts_range: None,
+            engine_provenance: TranscriptionEngineVerdict::whisper(
+                TranscriptionEngineMode::RuntimeFallback,
+            ),
+            decoding_params: DecodingParams {
+                suppress_blank: false,
+                emit_timestamps: false,
+                ..DecodingParams::default()
+            },
+            alignment_heads: Vec::new(),
+            capture_word_alignment: true,
+            captured_tokens: Vec::new(),
+            captured_token_logprobs: Vec::new(),
+            captured_encoder: None,
+            captured_sample_len: 0,
+        };
+
+        let raw = engine
+            .transcribe_samples_16k_raw(
+                &[0.25; 16_000],
+                Some("en"),
+                false,
+                &LocalExecutionControl::default(),
+            )
+            .unwrap();
+        assert!(
+            !raw.text.contains("bla"),
+            "unexpected cycle text: {:?}",
+            raw.text
+        );
+        assert_eq!(engine.captured_tokens, vec![1, 1, 1, 1]);
+        assert_eq!(engine.captured_token_logprobs.len(), 4);
+        assert_eq!(raw.text, "ok  ok  ok  ok");
+    }
 }
+
+#[cfg(test)]
+#[path = "engine_profile_tests.rs"]
+mod profile_tests;
