@@ -643,7 +643,17 @@ class NativeQueueTests(unittest.TestCase):
                          [(index * 1000, (index + 1) * 1000) for index in range(5)])
 
     def test_public_help_names_installed_command_and_default_bell(self):
-        help_text = subprocess.check_output([sys.executable, SPEC.origin, "--help"], text=True)
+        # Python 3.14 argparse colours its help when FORCE_COLOR or
+        # CLICOLOR_FORCE is exported; the wording is the contract, not the ink.
+        environment = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in ("FORCE_COLOR", "CLICOLOR_FORCE", "PYTHON_COLORS")
+        }
+        environment["NO_COLOR"] = "1"
+        help_text = subprocess.check_output(
+            [sys.executable, SPEC.origin, "--help"], text=True, env=environment
+        )
         self.assertTrue(help_text.startswith("usage: cs-bus"), help_text)
         self.assertNotIn("bus-demux.py", help_text)
         self.assertIn("default", help_text)
