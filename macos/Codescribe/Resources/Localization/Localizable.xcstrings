@@ -8245,6 +8245,17 @@
         }
       }
     },
+    "Download %@" : {
+      "comment" : "Whisper tab row title. Placeholder: a model name such as Large v3",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobierz %@"
+          }
+        }
+      }
+    },
     "Download Whisper" : {
       "localizations" : {
         "pl" : {
@@ -10435,6 +10446,61 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Język, wygląd, uprawnienia i formatowanie."
+          }
+        }
+      }
+    },
+    "Large v3 MLX GPTQ Hessian Q4 · 32 decoder layers · compact high accuracy · 974 MB download" : {
+      "comment" : "Whisper catalog model description",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large v3 MLX GPTQ Hessian Q4 · 32 warstwy dekodera · kompaktowy, wysoka dokładność · 974 MB do pobrania"
+          }
+        }
+      }
+    },
+    "Large v3 MLX Q8 · 32 decoder layers · highest accuracy · 1.7 GB download" : {
+      "comment" : "Whisper catalog model description",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large v3 MLX Q8 · 32 warstwy dekodera · najwyższa dokładność · 1,7 GB do pobrania"
+          }
+        }
+      }
+    },
+    "Large v3 Turbo MLX Q8 · 4 decoder layers · lowest latency · 914 MB download" : {
+      "comment" : "Whisper catalog model description",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large v3 Turbo MLX Q8 · 4 warstwy dekodera · najmniejsze opóźnienie · 914 MB do pobrania"
+          }
+        }
+      }
+    },
+    "Large v3 Turbo · 4 decoder layers · lowest latency · 1.6 GB download" : {
+      "comment" : "Whisper catalog model description",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large v3 Turbo · 4 warstwy dekodera · najmniejsze opóźnienie · 1,6 GB do pobrania"
+          }
+        }
+      }
+    },
+    "Large v3 · 32 decoder layers · highest accuracy · 3.1 GB download" : {
+      "comment" : "Whisper catalog model description",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large v3 · 32 warstwy dekodera · najwyższa dokładność · 3,1 GB do pobrania"
           }
         }
       }
@@ -13320,6 +13386,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie określono"
+          }
+        }
+      }
+    },
+    "Not downloaded" : {
+      "comment" : "Whisper tab status: the selected catalog model is not on disk",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niepobrany"
+          }
+        }
+      }
+    },
+    "Not downloaded · recordings use %@" : {
+      "comment" : "Whisper tab status: the selected model is not on disk yet. Placeholder: the model used meanwhile",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niepobrany · nagrania używają modelu %@"
           }
         }
       }
@@ -17448,6 +17536,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zapisano · po zakończeniu bieżącego nagrania"
+          }
+        }
+      }
+    },
+    "Saved · download the model to use it" : {
+      "comment" : "Whisper model picker: a catalog model that is not on disk yet was selected",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisano · pobierz model, aby go używać"
           }
         }
       }
@@ -25290,6 +25389,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "brak mowy"
+          }
+        }
+      }
+    },
+    "not downloaded" : {
+      "comment" : "Model source: a catalog model not on disk",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "niepobrany"
           }
         }
       }
