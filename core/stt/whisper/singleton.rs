@@ -54,8 +54,10 @@ use crate::config::models::resolve_runtime_whisper_model_path;
 use crate::config::{Config, UserSettings};
 use crate::pipeline::contracts::{FileTranscriptionOptions, RawTranscript, TranscriptionVerdict};
 use crate::stt::LocalExecutionControl;
+use crate::stt::recognizer_vocabulary::RecognizerVocabulary;
 
 use super::engine::LocalWhisperEngine;
+use super::hotwords::Hotword;
 use super::params::DecodingParams;
 
 /// Default model name (for dev/fallback mode)
@@ -626,16 +628,18 @@ fn with_engine_controlled<R>(
     result
 }
 
-/// Run `f` with a per-call Whisper initial prompt installed on the engine.
+/// Run `f` with a per-call Whisper initial prompt and the current vocabulary
+/// bias installed on the engine.
 ///
-/// The engine is shared, so the previous `initial_prompt` is captured and
-/// restored afterwards — including when `f` fails — leaving no prompt bleed into
-/// the next caller.
+/// The engine is shared, so the previous request state is captured and
+/// restored afterwards — including when `f` fails — leaving no prompt or bias
+/// bleed into the next caller.
 fn with_engine_initial_prompt<R>(
     initial_prompt: Option<String>,
     f: impl FnOnce(&mut LocalWhisperEngine) -> Result<R>,
 ) -> Result<R> {
-    with_engine(|engine| engine.with_request(initial_prompt, f))
+    let hotwords = request_vocabulary().hotwords;
+    with_engine(|engine| engine.with_request(initial_prompt, hotwords, f))
 }
 
 /// Full-file decoding is deliberately prompt-free. The live A/B measured a
@@ -643,6 +647,77 @@ fn with_engine_initial_prompt<R>(
 /// bounded tail/utterance windows only.
 fn file_transcription_initial_prompt() -> Option<String> {
     None
+}
+
+/// What one decode request takes from the recognizer vocabulary.
+#[derive(Clone, Default)]
+struct RequestVocabulary {
+    hotwords: Vec<Hotword>,
+    prompt: Option<String>,
+}
+
+/// How long one vocabulary snapshot serves decode requests. Live dictation
+/// decodes a window every few seconds; reading the dictionary, the protected
+/// terms and the agent leases for each of them would put disk work on the
+/// decode path, and a dictionary edit reaching the decoder ten seconds later
+/// is not noticeable.
+const REQUEST_VOCABULARY_TTL: Duration = Duration::from_secs(10);
+
+/// The recognizer vocabulary as decode requests use it, re-read at most once
+/// per [`REQUEST_VOCABULARY_TTL`].
+fn request_vocabulary() -> RequestVocabulary {
+    static SNAPSHOT: Mutex<Option<(Instant, RequestVocabulary)>> = Mutex::new(None);
+    let mut snapshot = SNAPSHOT
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((read_at, vocabulary)) = snapshot.as_ref()
+        && read_at.elapsed() < REQUEST_VOCABULARY_TTL
+    {
+        return vocabulary.clone();
+    }
+    let source = RecognizerVocabulary::load_read_only();
+    let vocabulary = RequestVocabulary {
+        hotwords: if hotword_bias_enabled() {
+            source.whisper_hotwords()
+        } else {
+            Vec::new()
+        },
+        prompt: source.whisper_initial_prompt(),
+    };
+    *snapshot = Some((Instant::now(), vocabulary.clone()));
+    vocabulary
+}
+
+/// The decoder bias is on unless `CODESCRIBE_WHISPER_HOTWORD_BIAS` turns it
+/// off, which is how an unbiased bench or A/B run is taken.
+fn hotword_bias_enabled() -> bool {
+    !std::env::var("CODESCRIBE_WHISPER_HOTWORD_BIAS").is_ok_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "0" | "false" | "no" | "off" | "disabled"
+        )
+    })
+}
+
+/// Whether bounded windows may carry the vocabulary as a previous-context
+/// prompt. Off unless the user opted in: the process environment decides
+/// first, then the persisted setting.
+fn window_prompt_enabled() -> bool {
+    match std::env::var("CODESCRIBE_STT_INITIAL_PROMPT_ENABLED") {
+        Ok(value) => matches!(value.trim(), "1" | "true" | "yes" | "on" | "enabled"),
+        Err(_) => UserSettings::load()
+            .stt_initial_prompt_enabled
+            .unwrap_or(false),
+    }
+}
+
+/// Prompt and bias for one bounded window. A prompt the caller supplies wins;
+/// otherwise the vocabulary prompt applies only when the user opted in. The
+/// bias terms apply either way.
+fn window_request(initial_prompt: Option<String>) -> (Option<String>, Vec<Hotword>) {
+    let RequestVocabulary { hotwords, prompt } = request_vocabulary();
+    let prompt = initial_prompt.or_else(|| prompt.filter(|_| window_prompt_enabled()));
+    (prompt, hotwords)
 }
 
 /// Initialize the global engine (call once at startup).
@@ -715,8 +790,9 @@ pub(crate) fn transcribe_controlled(
     initial_prompt: Option<String>,
     control: &LocalExecutionControl,
 ) -> Result<RawTranscript> {
+    let (initial_prompt, hotwords) = window_request(initial_prompt);
     with_engine_controlled(control, |engine| {
-        engine.with_request(initial_prompt, |engine| {
+        engine.with_request(initial_prompt, hotwords, |engine| {
             engine.transcribe_long_controlled(samples, sample_rate, language, control)
         })
     })
@@ -734,8 +810,9 @@ pub(crate) fn transcribe_tail_window(
     RawTranscript,
     Option<Vec<crate::pipeline::contracts::TranscriptSegment>>,
 )> {
+    let (initial_prompt, hotwords) = window_request(initial_prompt);
     with_engine_controlled(control, |engine| {
-        engine.with_request(initial_prompt, |engine| {
+        engine.with_request(initial_prompt, hotwords, |engine| {
             engine.transcribe_tail_window(samples, sample_rate, language, control)
         })
     })

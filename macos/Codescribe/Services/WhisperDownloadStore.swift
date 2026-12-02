@@ -7,10 +7,10 @@ extension CsWhisperModelStatus {
     available: false,
     embedded: false,
     path: nil,
-    modelsDir: "~/.codescribe/models",
-    modelId: "whisper-large-v3-turbo",
-    repo: "mlx-community/whisper-large-v3-turbo",
-    sizeHint: "~1.6 GB"
+    modelsDir: "~/.cache/huggingface/hub",
+    modelId: "whisper-large-v3-turbo-mlx-q8",
+    repo: "LibraxisAI/whisper-large-v3-turbo-mlx-q8",
+    sizeHint: "~0.9 GB"
   )
 }
 
@@ -68,7 +68,7 @@ final class WhisperDownloadProgressSink: CsWhisperDownloadListener, Sendable {
 
   func isCancelled() -> Bool { cancellation.isCancelled }
 
-  /// Ask the running transfer to stop. Rust clears the partial file and fails
+  /// Ask the running transfer to stop. Rust clears its unfinished file and fails
   /// the call; the store turns that failure into the cancelled state.
   func requestCancel() { cancellation.cancel() }
 
@@ -166,8 +166,7 @@ final class WhisperDownloadStore: ObservableObject {
       repeat {
         statusReadStale = false
         let revision = statusRevision
-        let provider = statusProvider
-        let observed = await Task.detached(priority: .userInitiated) { provider() }.value
+        let observed = await probeStatus()
         // A transfer owns the status while it runs and when it ends.
         if !inFlight, revision == statusRevision { apply(observed) }
       } while statusReadStale && !inFlight
@@ -184,12 +183,27 @@ final class WhisperDownloadStore: ObservableObject {
 
   }
 
+  private func probeStatus() async -> CsWhisperModelStatus {
+    let provider = statusProvider
+    return await Task.detached(priority: .userInitiated) { provider() }.value
+  }
+
+  /// Download the default model when no local model is usable.
   func start() {
     guard !inFlight else { return }
-    // An explicit Download click reads the model where it stands before it
-    // claims a generation; this one read may hold the click briefly.
-    apply(statusProvider())
-    guard !status.available else { return }
+    transfer(selection: nil)
+  }
+
+  /// Download the catalog model the saved selection names. `status` describes
+  /// whichever model recordings can load today, so another usable model on
+  /// disk does not stop this transfer; the bridge returns at once when the
+  /// selected one is already complete. `label` is the name shown when it ends.
+  func startSelected(label: String) {
+    guard !inFlight else { return }
+    transfer(selection: label)
+  }
+
+  private func transfer(selection: String?) {
     // Claim the generation before enqueuing either task, so simultaneous
     // Download clicks from Settings and onboarding cannot start two transfers.
     inFlight = true
@@ -235,6 +249,24 @@ final class WhisperDownloadStore: ObservableObject {
       }
     }
     downloadTask = Task { @MainActor [self] in
+      defer {
+        inFlight = false
+        cancelling = false
+        self.sink = nil
+        rateSamples.removeAll()
+        sampledFile = nil
+        downloadTask = nil
+      }
+      if selection == nil {
+        apply(await probeStatus())
+        if status.available || cancelling {
+          sink.finish()
+          await events.value
+          detail = nil
+          interruption = status.available ? nil : .cancelled
+          return
+        }
+      }
       let result: Result<CsWhisperModelStatus, Error>
       do {
         result = .success(try await download(sink))
@@ -248,7 +280,10 @@ final class WhisperDownloadStore: ObservableObject {
       switch result {
       case .success(let installed):
         apply(installed)
-        let location = installed.path ?? installed.modelId
+        // After a selected download, `installed` still describes the model
+        // recordings resolve, which an override can keep on another bundle;
+        // the name of what was fetched is the true thing to show.
+        let location = selection ?? installed.path ?? installed.modelId
         detail =
           installed.available
           ? String(localized: "Ready · \(location)", comment: "Whisper is ready; model path or id")
@@ -262,7 +297,7 @@ final class WhisperDownloadStore: ObservableObject {
         // A stop is not a failure: Rust removed the partial file, so the step
         // goes back to offering the download instead of reporting an error.
         // It is still not an install: `interruption` keeps that visible.
-        apply(statusProvider())
+        apply(await probeStatus())
         detail = nil
         fraction = nil
         error = nil
@@ -273,12 +308,6 @@ final class WhisperDownloadStore: ObservableObject {
         fraction = nil
         interruption = .failed
       }
-      inFlight = false
-      cancelling = false
-      self.sink = nil
-      rateSamples.removeAll()
-      sampledFile = nil
-      downloadTask = nil
     }
   }
 

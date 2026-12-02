@@ -7,6 +7,11 @@
 //! streaming decoder can invalidate cross-attention state when it moves to a new
 //! audio window instead of rebuilding the whole model.
 //!
+//! Projections, the token table and attention execute through `backend.rs`,
+//! which decides how each primitive runs (fused Metal kernels for half
+//! precision, MLX affine packed weights kept packed). This file owns the graph:
+//! layer order, residuals, norms and the attention caches.
+//!
 //! Each struct keeps a permalink to the corresponding block in OpenAI's
 //! `whisper/model.py`; those comments are the reference for layer shapes and
 //! weight names, and should survive any refactor here.
@@ -14,24 +19,12 @@
 //! Weights are named for the HuggingFace Transformers layout (`q_proj`, `fc1`,
 //! `embed_positions.weight`, …), not OpenAI's original checkpoint names.
 
+use crate::whisper_weights::AffineQuantization;
 use candle_core::{D, DType, Device, IndexOp, Result, Tensor};
-use candle_nn::Linear;
-use candle_nn::{Conv1d, Conv1dConfig, Embedding, LayerNorm, Module, VarBuilder, embedding};
+use candle_nn::{Conv1d, Conv1dConfig, LayerNorm, Module, VarBuilder};
 use candle_transformers::models::whisper::Config;
 
-/// Load a bias-carrying projection from `weight` + `bias` under `vb`.
-fn linear(in_dim: usize, out_dim: usize, vb: VarBuilder) -> Result<Linear> {
-    let weight = vb.get((out_dim, in_dim), "weight")?;
-    let bias = vb.get(out_dim, "bias")?;
-    Ok(Linear::new(weight, Some(bias)))
-}
-
-/// Load a projection that has no bias term. Whisper's key projection is the
-/// only attention projection trained without one, so it cannot share [`linear`].
-fn linear_no_bias(in_dim: usize, out_dim: usize, vb: VarBuilder) -> Result<Linear> {
-    let weight = vb.get((out_dim, in_dim), "weight")?;
-    Ok(Linear::new(weight, None))
-}
+use super::backend::{self, AttentionMask, AttentionSpans, WhisperEmbedding, WhisperLinear};
 
 /// Load one of the encoder's two front-end convolutions from `vb`.
 fn conv1d(
@@ -53,40 +46,140 @@ fn layer_norm(size: usize, vb: VarBuilder) -> Result<LayerNorm> {
     Ok(LayerNorm::new(weight, bias, 1e-5))
 }
 
+/// Decoder self-attention K/V rows for every position of the current decode,
+/// written in place into storage allocated once.
+///
+/// The two buffers are `(batch, capacity, n_state)` with `capacity =
+/// max_target_positions`. Each step writes its new rows at `len` with
+/// `slice_set` and attention reads `narrow(1, 0, len)` views of the same
+/// storage, so a decode step allocates no K/V memory. [`Self::reset`] starts a
+/// new decode by rewinding `len`; the storage is reallocated only when the
+/// batch, width, dtype or device of the incoming rows changes.
+#[derive(Debug)]
+struct KvCache {
+    buffers: Option<(Tensor, Tensor)>,
+    len: usize,
+    capacity: usize,
+}
+
+impl Clone for KvCache {
+    fn clone(&self) -> Self {
+        Self::new(self.capacity)
+    }
+}
+
+impl KvCache {
+    fn new(capacity: usize) -> Self {
+        Self {
+            buffers: None,
+            len: 0,
+            capacity,
+        }
+    }
+
+    /// Positions written for the current decode.
+    fn len(&self) -> usize {
+        self.len
+    }
+
+    /// Forget the current decode; the storage stays for the next one.
+    fn reset(&mut self) {
+        self.len = 0;
+    }
+
+    /// Write `k`, `v` `(batch, rows, n_state)` after the rows already held and
+    /// return views over everything written for this decode.
+    fn append(&mut self, k: &Tensor, v: &Tensor) -> Result<(Tensor, Tensor)> {
+        let (batch, rows, n_state) = k.dims3()?;
+        if v.dims() != k.dims() || v.dtype() != k.dtype() {
+            candle_core::bail!(
+                "decoder K/V rows disagree: k {:?} {:?}, v {:?} {:?}",
+                k.dims(),
+                k.dtype(),
+                v.dims(),
+                v.dtype()
+            );
+        }
+        let fits = self.buffers.as_ref().is_some_and(|(keys, _)| {
+            keys.dims() == [batch, self.capacity, n_state]
+                && keys.dtype() == k.dtype()
+                && keys.device().same_device(k.device())
+        });
+        if !fits {
+            if self.len != 0 {
+                candle_core::bail!(
+                    "decoder K/V rows changed shape or dtype in the middle of a decode"
+                );
+            }
+            // Two allocations: K and V must not share storage.
+            let shape = (batch, self.capacity, n_state);
+            self.buffers = Some((
+                Tensor::zeros(shape, k.dtype(), k.device())?,
+                Tensor::zeros(shape, k.dtype(), k.device())?,
+            ));
+        }
+        let end = self
+            .len
+            .checked_add(rows)
+            .ok_or_else(|| candle_core::Error::Msg("decoder K/V length overflow".into()))?;
+        if end > self.capacity {
+            candle_core::bail!(
+                "decoder context of {} positions exceeded ({} held, {rows} new)",
+                self.capacity,
+                self.len
+            );
+        }
+        let Some((keys, values)) = &self.buffers else {
+            candle_core::bail!("decoder K/V storage is missing");
+        };
+        keys.slice_set(&k.contiguous()?, 1, self.len)?;
+        values.slice_set(&v.contiguous()?, 1, self.len)?;
+        self.len = end;
+        Ok((keys.narrow(1, 0, self.len)?, values.narrow(1, 0, self.len)?))
+    }
+}
+
 /// Multi-head attention serving both self- and cross-attention.
 ///
-/// Cross-attention caches the fixed audio projection. Incremental decoder
-/// self-attention appends new token projections to its own cache. Encoder and
-/// alignment passes use the full sequence without appending. Both caches are
-/// cleared when a new audio window starts.
+/// Cross-attention caches the fixed audio projection in `kv_cache`.
+/// Incremental decoder self-attention writes new token projections into the
+/// preallocated `self_kv`. Encoder and alignment passes use the full sequence
+/// without caching. Both caches are cleared when a new audio window starts.
 ///
-/// The `tracing` spans are permanent instrumentation: they are how the Metal vs
-/// CPU cost split (softmax vs matmul) is measured.
+/// The `tracing` spans are permanent instrumentation: they are how the fused
+/// kernel and the composed softmax/matmul path are measured.
 // https://github.com/openai/whisper/blob/f572f2161ba831bae131364c3bffdead7af6d210/whisper/model.py#L62
 #[derive(Debug, Clone)]
 pub struct MultiHeadAttention {
-    query: Linear,
-    key: Linear,
-    value: Linear,
-    out: Linear,
+    query: WhisperLinear,
+    key: WhisperLinear,
+    value: WhisperLinear,
+    out: WhisperLinear,
     n_head: usize,
     span: tracing::Span,
-    softmax_span: tracing::Span,
-    matmul_span: tracing::Span,
+    spans: AttentionSpans,
     kv_cache: Option<(Tensor, Tensor)>,
+    self_kv: KvCache,
 }
 
 impl MultiHeadAttention {
     /// Load the four projections (`q/k/v/out_proj`) for one attention module.
-    /// Starts with an empty KV cache.
-    pub fn load(n_state: usize, n_head: usize, vb: VarBuilder) -> Result<Self> {
+    /// The key projection is the only one trained without a bias.
+    /// `kv_capacity` is the decoder context the self-attention cache can hold
+    /// (`0` for modules that never decode incrementally). Starts with empty
+    /// caches.
+    pub fn load(
+        n_state: usize,
+        n_head: usize,
+        kv_capacity: usize,
+        vb: VarBuilder,
+        quantization: Option<AffineQuantization>,
+    ) -> Result<Self> {
         let span = tracing::span!(tracing::Level::TRACE, "multi-head-attn");
-        let softmax_span = tracing::span!(tracing::Level::TRACE, "multi-head-attn-softmax");
-        let matmul_span = tracing::span!(tracing::Level::TRACE, "multi-head-attn-matmul");
-        let query = linear(n_state, n_state, vb.pp("q_proj"))?;
-        let value = linear(n_state, n_state, vb.pp("v_proj"))?;
-        let key = linear_no_bias(n_state, n_state, vb.pp("k_proj"))?;
-        let out = linear(n_state, n_state, vb.pp("out_proj"))?;
+        let query = WhisperLinear::load(n_state, n_state, true, vb.pp("q_proj"), quantization)?;
+        let value = WhisperLinear::load(n_state, n_state, true, vb.pp("v_proj"), quantization)?;
+        let key = WhisperLinear::load(n_state, n_state, false, vb.pp("k_proj"), quantization)?;
+        let out = WhisperLinear::load(n_state, n_state, true, vb.pp("out_proj"), quantization)?;
         Ok(Self {
             query,
             key,
@@ -94,9 +187,9 @@ impl MultiHeadAttention {
             out,
             n_head,
             span,
-            softmax_span,
-            matmul_span,
+            spans: AttentionSpans::default(),
             kv_cache: None,
+            self_kv: KvCache::new(kv_capacity),
         })
     }
 
@@ -111,98 +204,67 @@ impl MultiHeadAttention {
         &mut self,
         x: &Tensor,
         xa: Option<&Tensor>,
-        mask: Option<&Tensor>,
+        mask: AttentionMask,
         flush_cache: bool,
     ) -> Result<Tensor> {
-        let _enter = self.span.enter();
+        let _enter = self.span.clone().entered();
+        if flush_cache {
+            self.reset_kv_cache();
+        }
         let q = self.query.forward(x)?;
         let (k, v) = match xa {
-            None => {
-                let k = self.key.forward(x)?;
-                let v = self.value.forward(x)?;
-                (k, v)
-            }
-            Some(x) => {
-                if flush_cache {
-                    self.kv_cache = None;
-                }
-                if let Some((k, v)) = &self.kv_cache {
-                    (k.clone(), v.clone())
-                } else {
-                    let k = self.key.forward(x)?;
-                    let v = self.value.forward(x)?;
-                    self.kv_cache = Some((k.clone(), v.clone()));
-                    (k, v)
-                }
-            }
+            None => (self.key.forward(x)?, self.value.forward(x)?),
+            Some(xa) => self.cross_kv(xa, flush_cache)?,
         };
-        let wv = self.qkv_attention(&q, &k, &v, mask, 0)?;
-        let out = self.out.forward(&wv)?;
-        Ok(out)
-    }
-
-    fn forward_incremental(&mut self, x: &Tensor, mask: &Tensor, offset: usize) -> Result<Tensor> {
-        let q = self.query.forward(x)?;
-        let k = self.key.forward(x)?;
-        let v = self.value.forward(x)?;
-        let (k, v) = match &self.kv_cache {
-            Some((past_k, past_v)) => (
-                Tensor::cat(&[past_k, &k], 1)?,
-                Tensor::cat(&[past_v, &v], 1)?,
-            ),
-            None => (k, v),
-        };
-        self.kv_cache = Some((k.clone(), v.clone()));
-        let wv = self.qkv_attention(&q, &k, &v, Some(mask), offset)?;
+        let wv = backend::scaled_dot_product_attention(&q, &k, &v, self.n_head, mask, &self.spans)?;
         self.out.forward(&wv)
     }
 
-    /// Split the model dimension into `n_head` heads: `(B, T, D)` → `(B, H, T, D/H)`.
-    fn reshape_head(&self, x: &Tensor) -> Result<Tensor> {
-        let (n_batch, n_ctx, n_state) = x.dims3()?;
-        let target_dims = &[n_batch, n_ctx, self.n_head, n_state / self.n_head];
-        x.reshape(target_dims)?.transpose(1, 2)
+    /// Decoder self-attention for the rows at positions `offset..`.
+    ///
+    /// `offset == 0` starts a new decode (new window, temperature retry, tail
+    /// pass): the cache is rewound before the rows are written, so nothing of
+    /// a previous attempt is attended to. Any other offset must equal the rows
+    /// already cached.
+    fn forward_incremental(&mut self, x: &Tensor, offset: usize) -> Result<Tensor> {
+        let _enter = self.span.clone().entered();
+        let q = self.query.forward(x)?;
+        let k = self.key.forward(x)?;
+        let v = self.value.forward(x)?;
+        if offset == 0 {
+            self.self_kv.reset();
+        }
+        if self.self_kv.len() != offset {
+            candle_core::bail!(
+                "decoder self-attention holds {} positions, the step starts at {offset}",
+                self.self_kv.len()
+            );
+        }
+        let (k, v) = self.self_kv.append(&k, &v)?;
+        let wv = backend::scaled_dot_product_attention(
+            &q,
+            &k,
+            &v,
+            self.n_head,
+            AttentionMask::Causal { offset },
+            &self.spans,
+        )?;
+        self.out.forward(&wv)
     }
 
-    /// Scaled dot-product attention with an optional causal `mask`.
-    ///
-    /// The `(D/H)^-0.25` scale is folded into *both* Q and K before the matmul
-    /// rather than applied once afterwards — the product is the same `1/sqrt(D/H)`
-    /// but the intermediate magnitudes stay smaller, which matters in reduced
-    /// precision.
-    fn qkv_attention(
-        &self,
-        q: &Tensor,
-        k: &Tensor,
-        v: &Tensor,
-        mask: Option<&Tensor>,
-        offset: usize,
-    ) -> Result<Tensor> {
-        let (_, n_ctx, n_state) = q.dims3()?;
-        let n_keys = k.dim(1)?;
-        let scale = ((n_state / self.n_head) as f64).powf(-0.25);
-        let q = (self.reshape_head(q)? * scale)?;
-        let k = (self.reshape_head(k)?.transpose(2, 3)? * scale)?;
-        let v = self.reshape_head(v)?.contiguous()?;
-        let mut qk = {
-            let _enter = self.matmul_span.enter();
-            q.matmul(&k)?.to_dtype(DType::F32)?
-        };
-        if let Some(mask) = mask {
-            let mask = mask.i((offset..offset + n_ctx, 0..n_keys))?;
-            qk = qk.broadcast_add(&mask)?
+    /// The encoder projection for cross-attention, computed once per audio
+    /// window. `flush_cache` drops the cached projection first.
+    fn cross_kv(&mut self, xa: &Tensor, flush_cache: bool) -> Result<(Tensor, Tensor)> {
+        if flush_cache {
+            self.kv_cache = None;
         }
-        let w = {
-            let _enter = self.softmax_span.enter();
-            candle_nn::ops::softmax_last_dim(&qk)?.to_dtype(v.dtype())?
-        };
-        let wv = {
-            let _enter = self.matmul_span.enter();
-            w.matmul(&v)?
+        if let Some((k, v)) = &self.kv_cache {
+            return Ok((k.clone(), v.clone()));
         }
-        .transpose(1, 2)?
-        .flatten_from(2)?;
-        Ok(wv)
+        let k = self.key.forward(xa)?;
+        let v = self.value.forward(xa)?;
+        self.kv_cache = Some((k.clone(), v.clone()));
+        Ok((k, v))
     }
 
     /// Cross-attention output plus pre-softmax QK `(batch, heads, tokens, frames)`.
@@ -217,43 +279,16 @@ impl MultiHeadAttention {
         flush_cache: bool,
     ) -> Result<(Tensor, Tensor)> {
         let q = self.query.forward(x)?;
-        if flush_cache {
-            self.kv_cache = None;
-        }
-        let (k, v) = if let Some((k, v)) = &self.kv_cache {
-            (k.clone(), v.clone())
-        } else {
-            let k = self.key.forward(xa)?;
-            let v = self.value.forward(xa)?;
-            self.kv_cache = Some((k.clone(), v.clone()));
-            (k, v)
-        };
-        let (_, _n_ctx, n_state) = q.dims3()?;
-        let scale = ((n_state / self.n_head) as f64).powf(-0.25);
-        let q = (self.reshape_head(&q)? * scale)?;
-        let k = (self.reshape_head(&k)?.transpose(2, 3)? * scale)?;
-        let v = self.reshape_head(&v)?.contiguous()?;
-        let qk = {
-            let _enter = self.matmul_span.enter();
-            q.matmul(&k)?.to_dtype(DType::F32)?
-        };
-        let w = {
-            let _enter = self.softmax_span.enter();
-            candle_nn::ops::softmax_last_dim(&qk)?.to_dtype(v.dtype())?
-        };
-        let wv = {
-            let _enter = self.matmul_span.enter();
-            w.matmul(&v)?
-        }
-        .transpose(1, 2)?
-        .flatten_from(2)?;
+        let (k, v) = self.cross_kv(xa, flush_cache)?;
+        let (wv, qk) = backend::attention_with_scores(&q, &k, &v, self.n_head, &self.spans)?;
         let out = self.out.forward(&wv)?;
         Ok((out, qk))
     }
 
-    /// Drop the cached cross-attention K/V.
+    /// Drop the cached cross-attention K/V and rewind the self-attention cache.
     fn reset_kv_cache(&mut self) {
         self.kv_cache = None;
+        self.self_kv.reset();
     }
 }
 
@@ -268,29 +303,44 @@ struct ResidualAttentionBlock {
     attn: MultiHeadAttention,
     attn_ln: LayerNorm,
     cross_attn: Option<(MultiHeadAttention, LayerNorm)>,
-    mlp_linear1: Linear,
-    mlp_linear2: Linear,
+    mlp_linear1: WhisperLinear,
+    mlp_linear2: WhisperLinear,
     mlp_ln: LayerNorm,
     span: tracing::Span,
 }
 
 impl ResidualAttentionBlock {
     /// Load one block. `ca` requests the cross-attention sub-layer (decoder only);
-    /// the MLP hidden size is Whisper's fixed `4 * n_state`.
-    fn load(n_state: usize, n_head: usize, ca: bool, vb: VarBuilder) -> Result<Self> {
+    /// the MLP hidden size is Whisper's fixed `4 * n_state`. `kv_capacity` sizes
+    /// the self-attention cache (decoder context, `0` in the encoder).
+    fn load(
+        n_state: usize,
+        n_head: usize,
+        ca: bool,
+        kv_capacity: usize,
+        vb: VarBuilder,
+        quantization: Option<AffineQuantization>,
+    ) -> Result<Self> {
         let span = tracing::span!(tracing::Level::TRACE, "residual-attn");
-        let attn = MultiHeadAttention::load(n_state, n_head, vb.pp("self_attn"))?;
+        let attn = MultiHeadAttention::load(
+            n_state,
+            n_head,
+            kv_capacity,
+            vb.pp("self_attn"),
+            quantization,
+        )?;
         let attn_ln = layer_norm(n_state, vb.pp("self_attn_layer_norm"))?;
         let cross_attn = if ca {
-            let cross_attn = MultiHeadAttention::load(n_state, n_head, vb.pp("encoder_attn"))?;
+            let cross_attn =
+                MultiHeadAttention::load(n_state, n_head, 0, vb.pp("encoder_attn"), quantization)?;
             let cross_attn_ln = layer_norm(n_state, vb.pp("encoder_attn_layer_norm"))?;
             Some((cross_attn, cross_attn_ln))
         } else {
             None
         };
         let n_mlp = n_state * 4;
-        let mlp_linear1 = linear(n_state, n_mlp, vb.pp("fc1"))?;
-        let mlp_linear2 = linear(n_mlp, n_state, vb.pp("fc2"))?;
+        let mlp_linear1 = WhisperLinear::load(n_state, n_mlp, true, vb.pp("fc1"), quantization)?;
+        let mlp_linear2 = WhisperLinear::load(n_mlp, n_state, true, vb.pp("fc2"), quantization)?;
         let mlp_ln = layer_norm(n_state, vb.pp("final_layer_norm"))?;
         Ok(Self {
             attn,
@@ -303,6 +353,12 @@ impl ResidualAttentionBlock {
         })
     }
 
+    /// The GELU MLP sub-layer, added residually.
+    fn mlp(&self, x: &Tensor) -> Result<Tensor> {
+        let hidden = self.mlp_linear1.forward(&self.mlp_ln.forward(x)?)?.gelu()?;
+        x + self.mlp_linear2.forward(&hidden)?
+    }
+
     /// Run the block. `xa` is the encoder output (ignored when this block has no
     /// cross-attention); `flush_kv_cache` is forwarded to the cross-attention
     /// module so a new audio window starts from a clean cache.
@@ -310,47 +366,30 @@ impl ResidualAttentionBlock {
         &mut self,
         x: &Tensor,
         xa: Option<&Tensor>,
-        mask: Option<&Tensor>,
+        mask: AttentionMask,
         flush_kv_cache: bool,
     ) -> Result<Tensor> {
-        let _enter = self.span.enter();
+        let _enter = self.span.clone().entered();
         let attn = self
             .attn
             .forward(&self.attn_ln.forward(x)?, None, mask, flush_kv_cache)?;
         let mut x = (x + attn)?;
         if let Some((attn, ln)) = &mut self.cross_attn {
-            x = (&x + attn.forward(&ln.forward(&x)?, xa, None, flush_kv_cache)?)?;
+            x = (&x + attn.forward(&ln.forward(&x)?, xa, AttentionMask::None, flush_kv_cache)?)?;
         }
-        let mlp = self.mlp_linear2.forward(
-            &self
-                .mlp_linear1
-                .forward(&self.mlp_ln.forward(&x)?)?
-                .gelu()?,
-        )?;
-        x + mlp
+        self.mlp(&x)
     }
 
-    fn forward_incremental(
-        &mut self,
-        x: &Tensor,
-        xa: &Tensor,
-        mask: &Tensor,
-        offset: usize,
-    ) -> Result<Tensor> {
+    fn forward_incremental(&mut self, x: &Tensor, xa: &Tensor, offset: usize) -> Result<Tensor> {
+        let _enter = self.span.clone().entered();
         let attn = self
             .attn
-            .forward_incremental(&self.attn_ln.forward(x)?, mask, offset)?;
+            .forward_incremental(&self.attn_ln.forward(x)?, offset)?;
         let mut x = (x + attn)?;
         if let Some((attn, ln)) = &mut self.cross_attn {
-            x = (&x + attn.forward(&ln.forward(&x)?, Some(xa), None, false)?)?;
+            x = (&x + attn.forward(&ln.forward(&x)?, Some(xa), AttentionMask::None, false)?)?;
         }
-        let mlp = self.mlp_linear2.forward(
-            &self
-                .mlp_linear1
-                .forward(&self.mlp_ln.forward(&x)?)?
-                .gelu()?,
-        )?;
-        x + mlp
+        self.mlp(&x)
     }
 
     /// Same block as [`Self::forward`], also returning pre-softmax cross-attention
@@ -360,11 +399,11 @@ impl ResidualAttentionBlock {
         &mut self,
         x: &Tensor,
         xa: &Tensor,
-        mask: Option<&Tensor>,
+        mask: AttentionMask,
         flush_kv_cache: bool,
         heads: &[usize],
     ) -> Result<(Tensor, Vec<Vec<Vec<f32>>>)> {
-        let _enter = self.span.enter();
+        let _enter = self.span.clone().entered();
         let attn = self
             .attn
             .forward(&self.attn_ln.forward(x)?, None, mask, flush_kv_cache)?;
@@ -377,13 +416,7 @@ impl ResidualAttentionBlock {
             }
             x = (&x + cross)?;
         }
-        let mlp = self.mlp_linear2.forward(
-            &self
-                .mlp_linear1
-                .forward(&self.mlp_ln.forward(&x)?)?
-                .gelu()?,
-        )?;
-        Ok(((x + mlp)?, captured))
+        Ok((self.mlp(&x)?, captured))
     }
 
     /// Clear both attention caches in this block.
@@ -437,7 +470,11 @@ pub struct AudioEncoder {
 impl AudioEncoder {
     /// Load the convolutions, the generated positional table, and
     /// `cfg.encoder_layers` cross-attention-free blocks.
-    pub fn load(vb: VarBuilder, cfg: &Config) -> Result<Self> {
+    pub fn load(
+        vb: VarBuilder,
+        cfg: &Config,
+        quantization: Option<AffineQuantization>,
+    ) -> Result<Self> {
         let span = tracing::span!(tracing::Level::TRACE, "audio-encoder");
         let conv1_span = tracing::span!(tracing::Level::TRACE, "conv1");
         let conv2_span = tracing::span!(tracing::Level::TRACE, "conv2");
@@ -463,7 +500,14 @@ impl AudioEncoder {
         let positional_embedding = sinusoids(n_ctx, n_state, vb.device())?.to_dtype(vb.dtype())?;
         let blocks = (0..cfg.encoder_layers)
             .map(|i| {
-                ResidualAttentionBlock::load(n_state, n_head, false, vb.pp(format!("layers.{i}")))
+                ResidualAttentionBlock::load(
+                    n_state,
+                    n_head,
+                    false,
+                    0,
+                    vb.pp(format!("layers.{i}")),
+                    quantization,
+                )
             })
             .collect::<Result<Vec<_>>>()?;
         let ln_post = layer_norm(n_state, vb.pp("layer_norm"))?;
@@ -487,7 +531,7 @@ impl AudioEncoder {
     /// input narrowed to match, so an over-long mel window loses its tail instead
     /// of failing the broadcast add.
     pub fn forward(&mut self, x: &Tensor, flush_kv_cache: bool) -> Result<Tensor> {
-        let _enter = self.span.enter();
+        let _enter = self.span.clone().entered();
         let x = {
             let _enter = self.conv1_span.enter();
             self.conv1.forward(x)?.gelu()?
@@ -504,7 +548,7 @@ impl AudioEncoder {
         let positional_embedding = self.positional_embedding.narrow(0, 0, seq_len)?;
         let mut x = x.broadcast_add(&positional_embedding)?;
         for block in self.blocks.iter_mut() {
-            x = block.forward(&x, None, None, flush_kv_cache)?
+            x = block.forward(&x, None, AttentionMask::None, flush_kv_cache)?
         }
         let x = self.ln_post.forward(&x)?;
         Ok(x)
@@ -513,57 +557,81 @@ impl AudioEncoder {
 
 /// Autoregressive text decoder over the encoder's audio embedding.
 ///
-/// `mask` is the causal mask, materialised once at load time for the full
-/// `max_target_positions` context and sliced per step. Unlike the encoder, the
-/// positional table here is a **trained** tensor read from the checkpoint.
+/// Self-attention is causal: query position `i` sees token positions `<= i`.
+/// Unlike the encoder, the positional table here is a **trained** tensor read
+/// from the checkpoint.
 // https://github.com/openai/whisper/blob/f572f2161ba831bae131364c3bffdead7af6d210/whisper/model.py#L176
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct TextDecoder {
-    token_embedding: Embedding,
+    token_embedding: WhisperEmbedding,
     positional_embedding: Tensor,
     blocks: Vec<ResidualAttentionBlock>,
     ln: LayerNorm,
-    mask: Tensor,
     span: tracing::Span,
     span_final: tracing::Span,
     cached_token_count: usize,
 }
 
+impl Clone for TextDecoder {
+    fn clone(&self) -> Self {
+        let mut decoder = Self {
+            token_embedding: self.token_embedding.clone(),
+            positional_embedding: self.positional_embedding.clone(),
+            blocks: self.blocks.clone(),
+            ln: self.ln.clone(),
+            span: self.span.clone(),
+            span_final: self.span_final.clone(),
+            cached_token_count: 0,
+        };
+        decoder.reset_kv_cache();
+        decoder
+    }
+}
+
 impl TextDecoder {
-    /// Load the token/positional embeddings, `cfg.decoder_layers` cross-attending
-    /// blocks, and precompute the causal mask.
-    pub fn load(vb: VarBuilder, cfg: &Config) -> Result<Self> {
+    /// Load the token/positional embeddings and `cfg.decoder_layers`
+    /// cross-attending blocks whose self-attention caches hold the full
+    /// `max_target_positions` context.
+    pub fn load(
+        vb: VarBuilder,
+        cfg: &Config,
+        quantization: Option<AffineQuantization>,
+    ) -> Result<Self> {
         let span = tracing::span!(tracing::Level::TRACE, "text-decoder");
         let span_final = tracing::span!(tracing::Level::TRACE, "text-decoder-final");
         let n_state = cfg.d_model;
         let n_head = cfg.decoder_attention_heads;
         let n_ctx = cfg.max_target_positions;
-        let token_embedding = embedding(cfg.vocab_size, n_state, vb.pp("embed_tokens"))?;
+        let token_embedding =
+            WhisperEmbedding::load(cfg.vocab_size, n_state, vb.pp("embed_tokens"), quantization)?;
         let positional_embedding = vb.get((n_ctx, n_state), "embed_positions.weight")?;
         let blocks = (0..cfg.decoder_layers)
             .map(|i| {
-                ResidualAttentionBlock::load(n_state, n_head, true, vb.pp(format!("layers.{i}")))
+                ResidualAttentionBlock::load(
+                    n_state,
+                    n_head,
+                    true,
+                    n_ctx,
+                    vb.pp(format!("layers.{i}")),
+                    quantization,
+                )
             })
             .collect::<Result<Vec<_>>>()?;
         let ln = layer_norm(n_state, vb.pp("layer_norm"))?;
-        let mask: Vec<_> = (0..n_ctx)
-            .flat_map(|i| (0..n_ctx).map(move |j| if j > i { f32::NEG_INFINITY } else { 0f32 }))
-            .collect();
-        let mask = Tensor::from_vec(mask, (n_ctx, n_ctx), vb.device())?;
         Ok(Self {
             token_embedding,
             positional_embedding,
             blocks,
             ln,
-            mask,
             span,
             span_final,
             cached_token_count: 0,
         })
     }
 
+    /// Activation dtype of the decoder (and of the whole model).
     pub fn dtype(&self) -> DType {
-        self.token_embedding.embeddings().dtype()
+        self.token_embedding.dtype()
     }
 
     /// Prefill once per audio window, then process only the newly appended
@@ -577,7 +645,7 @@ impl TextDecoder {
         if new_window {
             self.reset_kv_cache();
         }
-        let _enter = self.span.enter();
+        let _enter = self.span.clone().entered();
         let total = tokens.dim(1)?;
         if total == 0 || (self.cached_token_count > 0 && total != self.cached_token_count + 1) {
             candle_core::bail!("decoder token prefix must extend the current window by one token");
@@ -590,7 +658,7 @@ impl TextDecoder {
             .narrow(0, offset, total - offset)?;
         let mut hidden = embedding.broadcast_add(&positions)?;
         for block in self.blocks.iter_mut() {
-            hidden = block.forward_incremental(&hidden, xa, &self.mask, offset)?;
+            hidden = block.forward_incremental(&hidden, xa, offset)?;
         }
         hidden = self.ln.forward(&hidden)?;
         self.cached_token_count = total;
@@ -602,13 +670,21 @@ impl TextDecoder {
     /// states — call [`TextDecoder::final_linear`] to turn them into logits.
     #[cfg(test)]
     pub fn forward(&mut self, x: &Tensor, xa: &Tensor, flush_kv_cache: bool) -> Result<Tensor> {
-        let _enter = self.span.enter();
+        if flush_kv_cache {
+            self.reset_kv_cache();
+        }
+        let _enter = self.span.clone().entered();
         let last = x.dim(D::Minus1)?;
         let token_embedding = self.token_embedding.forward(x)?;
         let positional_embedding = self.positional_embedding.narrow(0, 0, last)?;
         let mut x = token_embedding.broadcast_add(&positional_embedding)?;
         for block in self.blocks.iter_mut() {
-            x = block.forward(&x, Some(xa), Some(&self.mask), flush_kv_cache)?;
+            x = block.forward(
+                &x,
+                Some(xa),
+                AttentionMask::Causal { offset: 0 },
+                flush_kv_cache,
+            )?;
         }
         self.ln.forward(&x)
     }
@@ -624,6 +700,8 @@ impl TextDecoder {
         xa: &Tensor,
         heads: &[(usize, usize)],
     ) -> Result<Vec<Vec<Vec<f32>>>> {
+        self.reset_kv_cache();
+        let causal = AttentionMask::Causal { offset: 0 };
         let last = tokens.dim(D::Minus1)?;
         let token_embedding = self.token_embedding.forward(tokens)?;
         let positional_embedding = self.positional_embedding.narrow(0, 0, last)?;
@@ -637,12 +715,12 @@ impl TextDecoder {
                 .map(|(slot, (_, head))| (slot, *head))
                 .collect::<Vec<_>>();
             if selected.is_empty() {
-                x = block.forward(&x, Some(xa), Some(&self.mask), true)?;
+                x = block.forward(&x, Some(xa), causal, true)?;
                 continue;
             }
             let head_ids = selected.iter().map(|(_, head)| *head).collect::<Vec<_>>();
             let (next, captured) =
-                block.forward_capturing_heads(&x, xa, Some(&self.mask), true, &head_ids)?;
+                block.forward_capturing_heads(&x, xa, causal, true, &head_ids)?;
             x = next;
             for ((slot, _), matrix) in selected.iter().zip(captured) {
                 found[*slot] = Some(matrix);
@@ -666,15 +744,10 @@ impl TextDecoder {
     /// Project hidden states to vocabulary logits.
     ///
     /// Whisper ties the output projection to the token embedding matrix, so this
-    /// reuses those weights transposed instead of holding a separate head.
+    /// reuses those weights instead of holding a separate head.
     pub fn final_linear(&self, x: &Tensor) -> Result<Tensor> {
-        let b_size = x.dim(0)?;
-        let w = self.token_embedding.embeddings().broadcast_left(b_size)?;
-        let logits = {
-            let _enter = self.span_final.enter();
-            x.matmul(&w.t()?)?
-        };
-        Ok(logits)
+        let _enter = self.span_final.enter();
+        self.token_embedding.project_logits(x)
     }
 
     /// Clear every decoder block's attention cache.
@@ -699,9 +772,13 @@ pub struct Whisper {
 
 impl Whisper {
     /// Load both halves from a checkpoint rooted at `model.encoder` / `model.decoder`.
-    pub fn load(vb: &VarBuilder, config: Config) -> Result<Self> {
-        let encoder = AudioEncoder::load(vb.pp("model.encoder"), &config)?;
-        let decoder = TextDecoder::load(vb.pp("model.decoder"), &config)?;
+    pub fn load(
+        vb: &VarBuilder,
+        config: Config,
+        quantization: Option<AffineQuantization>,
+    ) -> Result<Self> {
+        let encoder = AudioEncoder::load(vb.pp("model.encoder"), &config, quantization)?;
+        let decoder = TextDecoder::load(vb.pp("model.decoder"), &config, quantization)?;
         Ok(Self { encoder, decoder })
     }
 
@@ -745,10 +822,14 @@ mod incremental_decode_tests {
     use candle_nn::VarMap;
 
     fn decoder(device: &Device, dtype: DType) -> Result<TextDecoder> {
+        decoder_width(device, dtype, 8)
+    }
+
+    fn decoder_width(device: &Device, dtype: DType, width: usize) -> Result<TextDecoder> {
         let cfg = Config {
             num_mel_bins: 4,
             max_source_positions: 12,
-            d_model: 8,
+            d_model: width,
             encoder_attention_heads: 2,
             encoder_layers: 2,
             vocab_size: 17,
@@ -758,7 +839,7 @@ mod incremental_decode_tests {
             suppress_tokens: Vec::new(),
         };
         let vars = VarMap::new();
-        let decoder = TextDecoder::load(VarBuilder::from_varmap(&vars, dtype, device), &cfg)?;
+        let decoder = TextDecoder::load(VarBuilder::from_varmap(&vars, dtype, device), &cfg, None)?;
         // Nonzero deterministic parameters make stale audio and wrong positions
         // observable. Zero weights would let every cache mistake pass.
         for (name, var) in vars.data().lock().unwrap().iter() {
@@ -769,7 +850,7 @@ mod incremental_decode_tests {
                     if name.contains("layer_norm") && name.ends_with("weight") {
                         1.0 + wave * 0.1
                     } else {
-                        wave * 0.2
+                        wave * 0.2 * (8.0 / width as f32).sqrt()
                     }
                 })
                 .collect();
@@ -831,7 +912,7 @@ mod incremental_decode_tests {
             assert_logits(&actual, &reference(&mut full, &prefix, &audio)?, tolerance)?;
             assert_eq!(actual.dims(), &[1, 17]);
             for (layer, block) in cached.blocks.iter().enumerate() {
-                assert_eq!(block.attn.kv_cache.as_ref().unwrap().0.dim(1)?, length);
+                assert_eq!(block.attn.self_kv.len(), length);
                 let cross_id = block
                     .cross_attn
                     .as_ref()
@@ -910,7 +991,7 @@ mod incremental_decode_tests {
         cached.reset_kv_cache();
         assert_eq!(cached.cached_token_count, 0);
         for block in &cached.blocks {
-            assert!(block.attn.kv_cache.is_none());
+            assert_eq!(block.attn.self_kv.len(), 0);
             assert!(block.cross_attn.as_ref().unwrap().0.kv_cache.is_none());
         }
         Ok(())
@@ -943,5 +1024,140 @@ mod incremental_decode_tests {
         assert!(heads[0].iter().flatten().all(|v| v.is_finite()));
         let resumed = half.next_token_logits(&prefix, &half_audio, true)?;
         assert_logits(&resumed, &actual, 0.02)
+    }
+    #[test]
+    fn cache_clone_retry_batch_and_word_pins_remain_independent() -> Result<()> {
+        for (device, dtype, tolerance) in [
+            (Device::Cpu, DType::F32, 1e-5),
+            (Device::new_metal(0)?, DType::F16, 5e-3),
+        ] {
+            let mut cached = decoder_width(&device, dtype, 128)?;
+            let mut full = decoder_width(&device, dtype, 128)?;
+            let audio = Tensor::from_vec(
+                (0..32 * 128)
+                    .map(|i| (i as f32 * 0.31).sin())
+                    .collect::<Vec<_>>(),
+                (1, 32, 128),
+                &device,
+            )?
+            .to_dtype(dtype)?;
+            let mut ids = vec![1_u32, 4, 7];
+            for step in 0..5 {
+                let prefix = Tensor::new(ids.as_slice(), &device)?.unsqueeze(0)?;
+                let actual = cached.next_token_logits(&prefix, &audio, step == 0)?;
+                let expected = reference(&mut full, &prefix, &audio)?;
+                assert_logits(&actual, &expected, tolerance)?;
+                if step == 0 {
+                    let snapshot = cached.blocks[0]
+                        .attn
+                        .self_kv
+                        .buffers
+                        .as_ref()
+                        .unwrap()
+                        .0
+                        .to_dtype(DType::F32)?
+                        .to_vec3::<f32>()?;
+                    let mut cloned = cached.clone();
+                    assert_eq!(cloned.cached_token_count, 0);
+                    assert!(cloned.blocks[0].attn.self_kv.buffers.is_none());
+                    cloned.next_token_logits(&tokens(&device, 6)?, &(&audio * 0.7)?, false)?;
+                    assert_eq!(
+                        snapshot,
+                        cached.blocks[0]
+                            .attn
+                            .self_kv
+                            .buffers
+                            .as_ref()
+                            .unwrap()
+                            .0
+                            .to_dtype(DType::F32)?
+                            .to_vec3::<f32>()?
+                    );
+                }
+                let next = actual.argmax(1)?.to_vec1::<u32>()?[0];
+                ids.push(next);
+            }
+            let buffer_id = cached.blocks[0]
+                .attn
+                .self_kv
+                .buffers
+                .as_ref()
+                .unwrap()
+                .0
+                .id();
+            let prefix = tokens(&device, 7)?;
+            let expected_heads = full.alignment_qk(&prefix, &audio, &[(0, 0), (1, 1)])?;
+            let actual_heads = cached.alignment_qk(&prefix, &audio, &[(0, 0), (1, 1)])?;
+            assert_eq!(actual_heads, expected_heads);
+            let pin = |heads: &[Vec<Vec<f32>>]| {
+                super::super::word_pins::align_measured_words(
+                    heads,
+                    1,
+                    &[1, 1, 1, 1],
+                    &[" one", " two", " three", " four"],
+                    32,
+                )
+            };
+            let expected_pins = pin(&expected_heads);
+            assert!(
+                expected_pins.is_some(),
+                "nonzero attention must exercise word pins"
+            );
+            assert_eq!(pin(&actual_heads), expected_pins);
+            for reset in [false, true] {
+                if reset {
+                    cached.reset_kv_cache();
+                }
+                let actual = cached.next_token_logits(&tokens(&device, 3)?, &audio, true)?;
+                assert_logits(
+                    &actual,
+                    &reference(&mut full, &tokens(&device, 3)?, &audio)?,
+                    tolerance,
+                )?;
+                assert_eq!(
+                    buffer_id,
+                    cached.blocks[0]
+                        .attn
+                        .self_kv
+                        .buffers
+                        .as_ref()
+                        .unwrap()
+                        .0
+                        .id()
+                );
+            }
+            let batched_audio = audio.repeat((2, 1, 1))?;
+            let batched_tokens = tokens(&device, 4)?.repeat((2, 1))?;
+            let actual = cached.next_token_logits(&batched_tokens, &batched_audio, true)?;
+            assert_logits(
+                &actual,
+                &reference(&mut full, &batched_tokens, &batched_audio)?,
+                tolerance,
+            )?;
+            assert_eq!(
+                cached.blocks[0]
+                    .attn
+                    .self_kv
+                    .buffers
+                    .as_ref()
+                    .unwrap()
+                    .0
+                    .dims(),
+                &[2, 32, 128]
+            );
+            // Direct zero offset rewinds a populated attention cache without a window reset.
+            let mut attn = cached.blocks[0].attn.clone();
+            attn.forward_incremental(&batched_audio.narrow(1, 0, 5)?, 0)?;
+            attn.forward_incremental(&batched_audio.narrow(1, 0, 2)?, 0)?;
+            assert_eq!(attn.self_kv.len(), 2);
+            attn.forward(
+                &batched_audio.narrow(1, 0, 2)?,
+                None,
+                AttentionMask::None,
+                true,
+            )?;
+            assert_eq!(attn.self_kv.len(), 0);
+        }
+        Ok(())
     }
 }

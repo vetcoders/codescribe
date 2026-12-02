@@ -1,6 +1,7 @@
 #!/bin/bash
-# Ensure required models are present in HF cache for embedding.
-# - Whisper (mlx-community fp16 weights + official OpenAI tokenizer and mel filters)
+# Ensure required models are present for embedding.
+# - Whisper (default: LibraxisAI/whisper-large-v3-turbo-mlx-q8 in the HF cache; an existing
+#   bundle in the models directory counts too, as the runtime resolver decides)
 # - Embedder (default: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
 
 set -euo pipefail
@@ -11,10 +12,6 @@ TILDE_PREFIX="$(printf '\176/')"
 EMBED_MODEL_VALUE="${CODESCRIBE_EMBED_MODEL:-}"
 if [[ "$EMBED_MODEL_VALUE" == "$TILDE_PREFIX"* ]]; then
   EMBED_MODEL_VALUE="$HOME/${EMBED_MODEL_VALUE:2}"
-fi
-MODELS_DIR_VALUE="${CODESCRIBE_MODELS_DIR:-$HOME/.codescribe/models}"
-if [[ "$MODELS_DIR_VALUE" == "$TILDE_PREFIX"* ]]; then
-  MODELS_DIR_VALUE="$HOME/${MODELS_DIR_VALUE:2}"
 fi
 
 valid_whisper_bundle() {
@@ -133,7 +130,8 @@ ensure_repo() {
   fi
 }
 
-WHISPER_REPO="mlx-community/whisper-large-v3-turbo"
+DEFAULT_WHISPER_REPO="LibraxisAI/whisper-large-v3-turbo-mlx-q8"
+WHISPER_REPO="$DEFAULT_WHISPER_REPO"
 if [[ -n "$EMBED_MODEL_VALUE" ]] && is_hf_repo_id "$EMBED_MODEL_VALUE"; then
   WHISPER_REPO="$EMBED_MODEL_VALUE"
 fi
@@ -141,17 +139,18 @@ EMBEDDER_REPO="${CODESCRIBE_EMBEDDER_REPO:-sentence-transformers/paraphrase-mult
 
 # If CODESCRIBE_MODEL_PATH already satisfied, skip Whisper cache check
 if [[ "${WHISPER_OK:-0}" -ne 1 ]]; then
-  if [[ "$WHISPER_REPO" == "mlx-community/whisper-large-v3-turbo" ]]; then
-    COMPOSED_MODEL="$MODELS_DIR_VALUE/whisper-large-v3-turbo"
-    if valid_whisper_bundle "$COMPOSED_MODEL"; then
-      echo "✓ Whisper fp16 composed ($COMPOSED_MODEL)"
+  if [[ "$WHISPER_REPO" == "$DEFAULT_WHISPER_REPO" ]]; then
+    # The runtime resolver is the one judge of "the default model is ready":
+    # the HF cache first, then the models directory.
+    if RESOLVED_MODEL=$(CODESCRIBE_MODEL_PATH="" "$WHISPER_VALIDATOR" --resolve 2>/dev/null); then
+      echo "✓ Whisper ready ($RESOLVED_MODEL)"
     else
-      echo "▶ Whisper fp16 runtime directory missing or invalid; composing it..."
+      echo "▶ Whisper not found; downloading it into the HF cache..."
       "$ROOT_DIR/scripts/download-model.sh"
-      valid_whisper_bundle "$COMPOSED_MODEL"
+      CODESCRIBE_MODEL_PATH="" "$WHISPER_VALIDATOR" --resolve >/dev/null
     fi
   else
-    ensure_repo "Whisper" "$WHISPER_REPO" config.json tokenizer.json mel_filters.npz __ANY_SAFETENSORS__
+    ensure_repo "Whisper" "$WHISPER_REPO" config.json tokenizer.json __ANY_SAFETENSORS__
   fi
 fi
 

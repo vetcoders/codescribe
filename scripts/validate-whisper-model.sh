@@ -1,10 +1,12 @@
 #!/bin/bash
-# Run the runtime-owned Whisper bundle validator or resolver for shell clients.
+# Run the runtime-owned Whisper bundle validator, resolver or downloader for
+# shell clients. --download fetches the default model into the Hugging Face
+# cache and prints where it is; progress goes to stderr.
 
 set -euo pipefail
 
 if [[ "$#" -ne 1 ]]; then
-  echo "usage: $0 <model-directory>|--resolve" >&2
+  echo "usage: $0 <model-directory>|--resolve|--download" >&2
   exit 2
 fi
 
