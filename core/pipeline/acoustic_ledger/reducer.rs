@@ -2550,13 +2550,15 @@ impl AcousticLedger {
                 (start < end).then_some((start, end))
             }));
         }
-        if let Some(anchors) = self.speech_anchors.as_ref().filter(|anchors| {
-            anchors.identity.matches(&pin.session, pin.capture_epoch)
-                && anchors
-                    .availability
-                    .observed_samples()
-                    .is_some_and(|end| end >= pin.sample_end)
-        }) {
+        if active_spans.is_empty()
+            && let Some(anchors) = self.speech_anchors.as_ref().filter(|anchors| {
+                anchors.identity.matches(&pin.session, pin.capture_epoch)
+                    && anchors
+                        .availability
+                        .observed_samples()
+                        .is_some_and(|end| end >= pin.sample_end)
+            })
+        {
             active_spans.extend(anchors.anchors.iter().filter_map(|anchor| {
                 let start = anchor.range.sample_start.max(pin.sample_start);
                 let end = anchor.range.sample_end.min(pin.sample_end);

@@ -1227,9 +1227,10 @@ impl AcousticLedger {
             return false;
         };
         let raw = &publication.decoded_words[index];
+        let (window_sec, step_sec) = self.live_window_geometry();
         !publication.terminal_tail
-            && crate::pipeline::streaming::layer1_window::CaptureWindowPlan::interior_publication_band(
-                request, rate,
+            && crate::pipeline::streaming::layer1_window::CaptureWindowPlan::interior_publication_band_for_geometry(
+                request, rate, window_sec, step_sec,
             ) == Some((publication.sample_start, publication.sample_end))
             && !raw.surface_rewritten
             && raw.surface == source.surface
@@ -1346,6 +1347,16 @@ impl AcousticLedger {
                     pin.sample_start,
                     pin.sample_end,
                 );
+            let window = OccurrenceIdentity::new(&owner.session, owner.capture_epoch, start, end);
+            let silero_trailing_quiet = pin.sample_end < end
+                && self.measured_speech_for(&window).is_some_and(|speech| {
+                    speech.producer()
+                        == crate::pipeline::streaming::silero_fusion::SILERO_BOUNDARIES_PRODUCER
+                        && !speech.ranges().iter().any(|r| {
+                            r.sample_start < pin.sample_end
+                                && r.sample_end.saturating_add(quiet) >= end
+                        })
+                });
             let cut = fence_components
                 .iter()
                 .zip(&fence_extents)
@@ -1370,7 +1381,8 @@ impl AcousticLedger {
                         || (pin_index == 0
                             && range.sample_start <= start
                             && pin.sample_start <= start.saturating_add(quiet))
-                        || (pin_index + 1 == words.len()
+                        || (!silero_trailing_quiet
+                            && pin_index + 1 == words.len()
                             && range.sample_end >= end
                             && pin.sample_end.saturating_add(quiet) >= end);
                     owns_open_edge

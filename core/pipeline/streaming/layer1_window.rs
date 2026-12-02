@@ -37,11 +37,29 @@ pub(crate) struct CaptureWindowPlan {
 
 impl CaptureWindowPlan {
     pub(crate) fn new(session: String, capture_epoch: u64, sample_rate: u32) -> Self {
+        Self::with_geometry(
+            session,
+            capture_epoch,
+            sample_rate,
+            LIVE_WINDOW_SECS,
+            LIVE_STEP_SECS,
+        )
+    }
+
+    pub(crate) fn with_geometry(
+        session: String,
+        capture_epoch: u64,
+        sample_rate: u32,
+        window_secs: u32,
+        step_secs: u32,
+    ) -> Self {
+        let window_secs = window_secs.max(1);
+        let step_secs = step_secs.clamp(1, window_secs);
         Self {
             session,
             capture_epoch,
-            window_samples: u64::from(sample_rate) * u64::from(LIVE_WINDOW_SECS),
-            step_samples: u64::from(sample_rate) * u64::from(LIVE_STEP_SECS),
+            window_samples: u64::from(sample_rate) * u64::from(window_secs),
+            step_samples: u64::from(sample_rate) * u64::from(step_secs),
             capture_end: 0,
             eof: None,
             next_start: 0,
@@ -49,6 +67,10 @@ impl CaptureWindowPlan {
             offered: None,
             finished: sample_rate == 0,
         }
+    }
+
+    pub(crate) fn window_samples(&self) -> u64 {
+        self.window_samples
     }
 
     /// Raw decoder chunks own disjoint capture PCM. Without word admission,
@@ -77,14 +99,31 @@ impl CaptureWindowPlan {
     /// Reconstruct only the middle band of a full overlapping live frame.
     /// First, partial, off-grid and invalid-rate frames supply no such proof.
     /// The caller must also reject terminal-tail and disjoint publications.
+    #[cfg(test)]
     pub(crate) fn interior_publication_band(
         range: &TailSampleRange,
         sample_rate: u32,
     ) -> Option<(u64, u64)> {
-        let step_samples = u64::from(sample_rate) * u64::from(LIVE_STEP_SECS);
-        let window_samples = u64::from(sample_rate) * u64::from(LIVE_WINDOW_SECS);
-        if sample_rate == 0
-            || range.sample_start == 0
+        Self::interior_publication_band_for_geometry(
+            range,
+            sample_rate,
+            LIVE_WINDOW_SECS,
+            LIVE_STEP_SECS,
+        )
+    }
+
+    pub(crate) fn interior_publication_band_for_geometry(
+        range: &TailSampleRange,
+        sample_rate: u32,
+        window_secs: u32,
+        step_secs: u32,
+    ) -> Option<(u64, u64)> {
+        if sample_rate == 0 || window_secs == 0 || step_secs == 0 || step_secs > window_secs {
+            return None;
+        }
+        let step_samples = u64::from(sample_rate) * u64::from(step_secs);
+        let window_samples = u64::from(sample_rate) * u64::from(window_secs);
+        if range.sample_start == 0
             || !range.sample_start.is_multiple_of(step_samples)
             || range.sample_start.checked_add(window_samples) != Some(range.sample_end)
         {
