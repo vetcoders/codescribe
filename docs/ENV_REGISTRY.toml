@@ -492,11 +492,11 @@ category = "stt"
 description = "Use local Whisper model (vs cloud)"
 
 [vars.LOCAL_MODEL]
-default = "whisper-large-v3-turbo"
+default = "whisper-large-v3-turbo-mlx-q8"
 type = "string"
 reload = "restart"
 category = "stt"
-description = "Local Whisper model id (HF cache / embedded lookup)"
+description = "Local Whisper model: the default alias (HF cache, then ~/.codescribe/models), an HF repo id, or a path"
 
 [vars.WHISPER_MODEL]
 default = "mlx-community/whisper-large-v3-mlx"
@@ -553,6 +553,13 @@ type = "bool"
 reload = "hot"
 category = "stt"
 description = "Opt-in gate for Candle Whisper runtime-lexicon initial_prompt. Default OFF after W2-F measured a 100% WER regression with the active prompt."
+
+[vars.CODESCRIBE_WHISPER_HOTWORD_BIAS]
+default = "1"
+type = "bool"
+reload = "hot"
+category = "stt"
+description = "Decoder bias of local Whisper toward the recognizer vocabulary (active agent names, Dictionary, protected terms). On by default; 0/false/no/off/disabled turns it off for unbiased benches and A/B runs. Read when the vocabulary snapshot is refreshed, at most every 10 s."
 
 [vars.CODESCRIBE_WORD_CONFIDENCE_WHISPER_LOGPROB]
 default = "-1.0"

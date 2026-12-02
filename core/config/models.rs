@@ -16,17 +16,118 @@ use std::time::{Duration, Instant};
 use crate::hf_cache;
 
 /// Default Whisper model name used for runtime fallback lookup.
-pub const DEFAULT_MODEL: &str = "whisper-large-v3-turbo";
-/// Hugging Face repo backing [`DEFAULT_MODEL`], used for cache lookup and for
-/// the Settings → Dictation download. fp16 weights: no q8→F32 dequantization
-/// on load, at the cost of a larger download than the q8 repo.
-pub const DEFAULT_WHISPER_REPO: &str = "mlx-community/whisper-large-v3-turbo";
-/// Official Transformers tokenizer paired with Whisper large-v3-turbo.
-pub(crate) const TOKENIZER_WHISPER_REPO: &str = "openai/whisper-large-v3-turbo";
-/// Pinned OpenAI Whisper asset. The checksum is asserted by the installer.
-pub(crate) const MEL_FILTERS_URL: &str = "https://raw.githubusercontent.com/openai/whisper/5f86d1d86363843179951550570367b37c5d6f78/whisper/assets/mel_filters.npz";
-/// Files that must all be present for a directory to count as a usable model.
-const REQUIRED_MODEL_FILES: [&str; 3] = ["config.json", "tokenizer.json", "mel_filters.npz"];
+pub const DEFAULT_MODEL: &str = "whisper-large-v3-turbo-mlx-q8";
+/// Hugging Face repo backing the default MLX Q8 model. Used for cache
+/// lookup and for the onboarding / Settings download.
+pub const DEFAULT_WHISPER_REPO: &str = "LibraxisAI/whisper-large-v3-turbo-mlx-q8";
+/// The files of a catalog repository the runtime reads, in download order:
+/// the small ones first so a refused request fails before the weights, and
+/// the weights last so a snapshot without them never looks like a model.
+const CATALOG_WHISPER_FILES: [&str; 4] = [
+    "config.json",
+    "generation_config.json",
+    "tokenizer.json",
+    "model.safetensors",
+];
+
+/// One curated Whisper publication the app can download on request.
+///
+/// Each publication owns its artifact list and precision. Sizes are decimal
+/// bytes of published weights. Only complete downloadable bundles are listed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WhisperCatalogProfile {
+    /// Hugging Face repo id. Also the value persisted as `LOCAL_MODEL`.
+    pub repo: &'static str,
+    /// Name shown before the bundle is on disk, e.g. `Large v3`.
+    pub label: &'static str,
+    /// Mel bins the encoder reads (80 or 128).
+    pub mel_bins: usize,
+    /// Decoder depth: the main cost of every decoded token.
+    pub decoder_layers: usize,
+    /// Bytes of the published weight file.
+    pub download_bytes: u64,
+    pub files: &'static [&'static str],
+    /// Affine MLX precision, or None for unquantized Transformers weights.
+    pub quantization_bits: Option<usize>,
+}
+
+/// The files of an MLX catalog repository (LibraxisAI layout), in the same
+/// download order: the weights last.
+const MLX_WHISPER_FILES: [&str; 4] = [
+    "config.json",
+    "tokenizer.json",
+    "mel_filters.npz",
+    "weights.safetensors",
+];
+
+/// The download catalog, default first. A model outside this table (a local
+/// bundle, a fine-tune already in the models directory or the Hugging Face
+/// cache) is still discovered and selectable through the same `LOCAL_MODEL`.
+pub const WHISPER_CATALOG: [WhisperCatalogProfile; 5] = [
+    WhisperCatalogProfile {
+        repo: DEFAULT_WHISPER_REPO,
+        label: "Large v3 Turbo · MLX Q8",
+        mel_bins: 128,
+        decoder_layers: 4,
+        download_bytes: 913_683_718,
+        files: &MLX_WHISPER_FILES,
+        quantization_bits: Some(8),
+    },
+    WhisperCatalogProfile {
+        repo: "LibraxisAI/whisper-large-v3-mlx-q8",
+        label: "Large v3 · MLX Q8",
+        mel_bins: 128,
+        decoder_layers: 32,
+        download_bytes: 1_740_790_320,
+        files: &MLX_WHISPER_FILES,
+        quantization_bits: Some(8),
+    },
+    WhisperCatalogProfile {
+        repo: "LibraxisAI/whisper-large-v3-mlx-GPTQ-Hessian-q4",
+        label: "Large v3 · MLX GPTQ Hessian Q4",
+        mel_bins: 128,
+        decoder_layers: 32,
+        download_bytes: 973_591_027,
+        files: &MLX_WHISPER_FILES,
+        quantization_bits: Some(4),
+    },
+    WhisperCatalogProfile {
+        repo: "openai/whisper-large-v3-turbo",
+        label: "Large v3 Turbo · FP16",
+        mel_bins: 128,
+        decoder_layers: 4,
+        download_bytes: 1_617_824_864,
+        files: &CATALOG_WHISPER_FILES,
+        quantization_bits: None,
+    },
+    WhisperCatalogProfile {
+        repo: "openai/whisper-large-v3",
+        label: "Large v3",
+        mel_bins: 128,
+        decoder_layers: 32,
+        download_bytes: 3_087_130_976,
+        files: &CATALOG_WHISPER_FILES,
+        quantization_bits: None,
+    },
+];
+
+/// The catalog entry a reference names: its repo id, or the repo's bare name
+/// (`whisper-large-v3`), which is how [`DEFAULT_MODEL`] names the default.
+pub fn whisper_catalog_profile(reference: &str) -> Option<&'static WhisperCatalogProfile> {
+    let reference = reference.trim();
+    WHISPER_CATALOG.iter().find(|profile| {
+        profile.repo.eq_ignore_ascii_case(reference)
+            || profile
+                .repo
+                .rsplit_once('/')
+                .is_some_and(|(_, name)| name.eq_ignore_ascii_case(reference))
+    })
+}
+const HUGGING_FACE_ENDPOINT: &str = "https://huggingface.co";
+/// Files every cached snapshot must hold before it is validated as a model.
+/// Whether it also needs `mel_filters.npz` depends on its layout, which the
+/// validator decides from `config.json`.
+const REQUIRED_MODEL_FILES: [&str; 2] = ["config.json", "tokenizer.json"];
 /// Weight file names, of which **any one** satisfies the completeness check —
 /// upstream repos ship either `model.safetensors` or `weights.safetensors`.
 const REQUIRED_MODEL_WEIGHTS: [&str; 2] = crate::whisper_weights::SUPPORTED_NAMES;
@@ -73,7 +174,7 @@ pub fn validate_whisper_model_bundle(path: &Path) -> Result<()> {
 }
 
 /// One child of the user's models directory. Status uses the loader's own
-/// validator, so a renamed quantized bundle is still refused.
+/// validator, so renaming a malformed or unsupported bundle cannot admit it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelDirectoryInfo {
     pub name: String,
@@ -277,8 +378,9 @@ fn models_root_contains_complete_whisper_model(path: &Path) -> bool {
 /// Find a complete Hugging Face cache snapshot for a model reference.
 ///
 /// A reference containing `/` is treated as a repo id and looked up directly.
-/// The bare [`DEFAULT_MODEL`] alias maps to [`DEFAULT_WHISPER_REPO`]. Any other
-/// bare name is a models-dir alias, not a repo, so it yields `None` here.
+/// The bare name of a catalog entry maps to its repo, as [`DEFAULT_MODEL`]
+/// maps to [`DEFAULT_WHISPER_REPO`]. Any other bare name is a models-dir
+/// alias, not a repo, so it yields `None` here.
 fn hf_snapshot_for_model(model_ref: &str) -> Result<Option<PathBuf>> {
     let trimmed = model_ref.trim();
     if trimmed.is_empty() {
@@ -287,8 +389,8 @@ fn hf_snapshot_for_model(model_ref: &str) -> Result<Option<PathBuf>> {
 
     let repo = if trimmed.contains('/') {
         trimmed
-    } else if trimmed == DEFAULT_MODEL {
-        DEFAULT_WHISPER_REPO
+    } else if let Some(profile) = whisper_catalog_profile(trimmed) {
+        profile.repo
     } else {
         return Ok(None);
     };
@@ -303,49 +405,46 @@ fn hf_snapshot_for_model(model_ref: &str) -> Result<Option<PathBuf>> {
     )
 }
 
-/// Find a warm default-repo snapshot containing one valid config/weights pair.
-fn find_cached_default_model_pair() -> Option<PathBuf> {
-    hf_cache::find_snapshot_with_any_matching(
-        DEFAULT_WHISPER_REPO,
-        &["config.json"],
-        &REQUIRED_MODEL_WEIGHTS,
-        |snapshot| crate::whisper_weights::validate_whisper_model_pair(snapshot).is_ok(),
-    )
+/// Whether `error` says a path is simply not there, as opposed to present
+/// and unusable. An explicitly configured cache root that is missing stays an
+/// error: the operator named it.
+fn is_absent_path(error: &anyhow::Error) -> bool {
+    match error.downcast_ref::<hf_cache::CachePathStatus>() {
+        Some(hf_cache::CachePathStatus::Missing { path }) => {
+            !hf_cache::is_configured_cache_base(path)
+        }
+        _ => false,
+    }
 }
 
-/// Find a warm OpenAI snapshot containing a parseable Whisper tokenizer.
-fn find_cached_whisper_tokenizer(
-    architecture: crate::whisper_weights::WhisperArchitecture,
-) -> Option<PathBuf> {
-    hf_cache::find_snapshot_with_any_matching(
-        TOKENIZER_WHISPER_REPO,
-        &["tokenizer.json"],
-        &[],
-        |snapshot| {
-            crate::whisper_weights::validate_whisper_tokenizer_for_architecture(
-                &snapshot.join("tokenizer.json"),
-                architecture,
-            )
-            .is_ok()
-        },
-    )
-}
-
-/// Compose every available official warm-cache artifact and report final truth.
-fn complete_default_model_from_warm_cache(dest: &Path) -> Result<bool> {
-    if crate::whisper_weights::validate_whisper_model_pair(dest).is_err()
-        && let Some(snapshot) = find_cached_default_model_pair()
-        && snapshot != dest
-    {
-        copy_default_model_pair(&snapshot, dest)?;
+/// Locate the default model ([`DEFAULT_MODEL`]).
+///
+/// The Hugging Face cache is its home: a usable snapshot of
+/// [`DEFAULT_WHISPER_REPO`] wins. `<models dir>/whisper-large-v3-turbo-mlx-q8` is the
+/// additional place, which is where installations made before the cache
+/// became the default keep their model. `Ok(None)` means neither place holds
+/// it; an error means a candidate is there and was refused.
+fn find_default_whisper_model(manager: &ModelManager) -> Result<Option<PathBuf>> {
+    let mut refusal = None;
+    match hf_snapshot_for_model(DEFAULT_MODEL) {
+        Ok(Some(snapshot)) => return Ok(Some(snapshot)),
+        Ok(None) => {}
+        Err(error) => {
+            if !is_absent_path(&error) {
+                refusal = Some(error);
+            }
+        }
     }
-    if let Ok(architecture) =
-        crate::whisper_weights::load_whisper_architecture(&dest.join("config.json"))
-        && let Some(snapshot) = find_cached_whisper_tokenizer(architecture)
-    {
-        copy_model_files(&snapshot, dest, &["tokenizer.json"], true)?;
+    let local = manager.get_model_path(DEFAULT_MODEL);
+    match validate_whisper_model_bundle(&local) {
+        Ok(()) => return Ok(Some(canonicalize_or_self(local))),
+        Err(error) => {
+            if refusal.is_none() && !is_absent_path(&error) {
+                refusal = Some(error);
+            }
+        }
     }
-    Ok(is_complete_whisper_model_dir(dest))
+    refusal.map_or(Ok(None), Err)
 }
 
 /// Owner of the resolved runtime models directory.
@@ -509,24 +608,72 @@ impl ModelManager {
 /// 1. Explicit `CODESCRIBE_MODEL_PATH`
 /// 2. Configured local model path / models-dir alias
 /// 3. Configured Hugging Face repo snapshot
-/// 4. Default models-dir alias (`whisper-large-v3-turbo`)
-/// 5. Default Hugging Face snapshot (`mlx-community/whisper-large-v3-turbo`)
+/// 4. Default Hugging Face snapshot (`LibraxisAI/whisper-large-v3-turbo-mlx-q8`)
+/// 5. Default models-dir alias (`whisper-large-v3-turbo-mlx-q8`)
+///
+/// A configured value equal to [`DEFAULT_MODEL`] is the shipped default, not a
+/// choice of the models directory, so it resolves through steps 4 and 5.
 pub fn resolve_runtime_whisper_model_path(configured_model: Option<&str>) -> Result<PathBuf> {
-    let mut path_failure = None;
+    resolve_whisper_model_path(configured_model, true)
+}
+
+/// Resolve the active Whisper model's autoregressive decoder depth (`4` for
+/// `Turbo`, `12` for `Small`, `24` for `Medium`, `32` for `Large v2`/`v3`) so
+/// the live capture scheduler and stop-closure budgets scale with actual
+/// per-token decode latency. Reads `CODESCRIBE_MODEL_PATH` `config.json` first,
+/// then catalog metadata, then on-disk `config.json`, defaulting to `4` (`Turbo`).
+pub fn resolve_whisper_decoder_layers(configured_model: Option<&str>) -> usize {
     if let Ok(path) = std::env::var("CODESCRIBE_MODEL_PATH")
         && !path.trim().is_empty()
     {
         let candidate = expand_home_path(path.trim());
-        match validate_whisper_model_bundle(&candidate) {
-            Ok(()) => return Ok(canonicalize_or_self(candidate)),
-            Err(error) => path_failure = Some(error),
+        if let Ok(arch) =
+            crate::whisper_weights::load_whisper_architecture(&candidate.join("config.json"))
+        {
+            return arch.n_text_layer;
         }
     }
+    if let Some(reference) = configured_model.map(str::trim).filter(|v| !v.is_empty())
+        && let Some(profile) = whisper_catalog_profile(reference)
+    {
+        return profile.decoder_layers;
+    }
+    if let Ok(path) = resolve_whisper_model_path(configured_model, true)
+        && let Ok(arch) =
+            crate::whisper_weights::load_whisper_architecture(&path.join("config.json"))
+    {
+        return arch.n_text_layer;
+    }
+    4
+}
 
+/// The same precedence owner serves runtime admission and selected-model status.
+/// Status does not borrow availability from the runtime's temporary default.
+fn resolve_whisper_model_path(
+    configured_model: Option<&str>,
+    allow_default: bool,
+) -> Result<PathBuf> {
+    if let Ok(path) = std::env::var("CODESCRIBE_MODEL_PATH")
+        && !path.trim().is_empty()
+    {
+        // An explicit path is the operator's choice of model. A bundle that
+        // does not validate is refused here: resolving another model instead
+        // would report a transcription of a model nobody asked for.
+        let candidate = expand_home_path(path.trim());
+        validate_whisper_model_bundle(&candidate).with_context(|| {
+            format!(
+                "CODESCRIBE_MODEL_PATH names {}, which is not a usable Whisper model",
+                candidate.display()
+            )
+        })?;
+        return Ok(canonicalize_or_self(candidate));
+    }
+
+    let mut path_failure = None;
     let manager = ModelManager::new()?;
     let configured_model = configured_model
         .map(str::trim)
-        .filter(|value| !value.is_empty());
+        .filter(|value| !value.is_empty() && *value != DEFAULT_MODEL);
 
     if let Some(model_ref) = configured_model {
         let local_candidate = manager.resolve_model_reference(model_ref);
@@ -561,25 +708,14 @@ pub fn resolve_runtime_whisper_model_path(configured_model: Option<&str>) -> Res
         }
     }
 
-    let default_local = manager.get_model_path(DEFAULT_MODEL);
-    match validate_whisper_model_bundle(&default_local) {
-        Ok(()) => return Ok(canonicalize_or_self(default_local)),
-        Err(error) => {
-            let missing = error
-                .downcast_ref::<hf_cache::CachePathStatus>()
-                .is_some_and(|status| matches!(status, hf_cache::CachePathStatus::Missing { .. }));
-            if path_failure.is_none() && !missing {
-                path_failure = Some(error);
-            }
-        }
-    }
-
-    match hf_snapshot_for_model(DEFAULT_MODEL) {
-        Ok(Some(snapshot)) => return Ok(snapshot),
-        Ok(None) => {}
-        Err(error) => {
-            if path_failure.is_none() {
-                path_failure = Some(error);
+    if configured_model.is_none() || allow_default {
+        match find_default_whisper_model(&manager) {
+            Ok(Some(path)) => return Ok(path),
+            Ok(None) => {}
+            Err(error) => {
+                if path_failure.is_none() {
+                    path_failure = Some(error);
+                }
             }
         }
     }
@@ -589,10 +725,10 @@ pub fn resolve_runtime_whisper_model_path(configured_model: Option<&str>) -> Res
     }
 
     Err(anyhow!(
-        "Unquantized Whisper runtime model not available.\n\
-         Public builds do not embed Whisper; install it from Settings → Dictation,\n\
-         set CODESCRIBE_MODEL_PATH, configure LOCAL_MODEL, or warm the Hugging Face cache.\n\n\
-         Quantized q8 models are intentionally refused.\n\n\
+        "Whisper runtime model not available.\n\
+         Public builds do not embed Whisper; download it from Settings → Dictation\n\
+         (it is saved in the Hugging Face cache), set CODESCRIBE_MODEL_PATH,\n\
+         configure LOCAL_MODEL, or place a bundle in ~/.codescribe/models/{DEFAULT_MODEL}.\n\n\
          Download with: make download-model\n\
          Or: Settings → Dictation → Download Whisper",
     ))
@@ -607,7 +743,8 @@ pub struct WhisperModelStatus {
     pub embedded: bool,
     /// Resolved on-disk model directory, when one was found.
     pub path: Option<String>,
-    /// Directory a download writes into, for display (`~` for the home prefix).
+    /// Directory a download writes into, for display (`~` for the home
+    /// prefix): the Hugging Face hub cache, see `hf_cache::hub_write_root`.
     pub models_dir: String,
     /// Model alias the runtime fallback looks for ([`DEFAULT_MODEL`]).
     pub model_id: String,
@@ -630,35 +767,84 @@ fn display_with_home_tilde(path: &Path) -> String {
     }
 }
 
-/// Snapshot whether Whisper is embedded, already on disk, or still needs download.
-///
-/// Reading the status is also where a `.partial` left next to a model that is
-/// now complete is dropped: this is the one call that runs whenever a surface
-/// showing the model appears, and the `.partial` convention is owned here.
+/// Snapshot whether Whisper is embedded, already on disk, or still needs
+/// download, for the default model.
 pub fn whisper_model_status() -> WhisperModelStatus {
+    whisper_model_status_for(None)
+}
+
+/// Availability of the selected model, never borrowed from a different fallback
+/// bundle. The runtime catalog separately exposes the currently loaded identity.
+/// Explicit environment paths retain their authority and their own metadata.
+pub fn whisper_model_status_for(configured: Option<&str>) -> WhisperModelStatus {
     let embedded = crate::stt::whisper::embedded::is_embedded_available();
-    let manager = ModelManager::new().ok();
-    if let Some(manager) = &manager {
-        let default_dir = manager.get_model_path(DEFAULT_MODEL);
-        if is_complete_whisper_model_dir(&default_dir) {
-            remove_partial_files(&default_dir);
-        }
-    }
-    let path = resolve_runtime_whisper_model_path(None)
+    let reference = configured
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(DEFAULT_MODEL);
+    let override_path = std::env::var("CODESCRIBE_MODEL_PATH")
         .ok()
-        .map(|p| p.display().to_string());
-    let models_dir = manager
-        .as_ref()
-        .map(|manager| display_with_home_tilde(manager.models_dir()))
-        .unwrap_or_else(|| "~/.codescribe/models".to_string());
+        .filter(|value| !value.trim().is_empty());
+    let selected_profile = whisper_catalog_profile(reference);
+    let path = resolve_whisper_model_path(Some(reference), false).ok();
+    if let Some(payload) = crate::stt::whisper::embedded::get_embedded_data() {
+        return WhisperModelStatus {
+            available: true,
+            embedded: true,
+            path: None,
+            models_dir: display_with_home_tilde(&hf_cache::hub_write_root()),
+            model_id: "Whisper".to_string(),
+            repo: "—".to_string(),
+            size_hint: format!("~{:.1} GB", payload.total_size() as f64 / 1e9),
+        };
+    }
+    // HF snapshot parents carry the repository identity even when settings
+    // contain a filesystem path rather than a catalog ID.
+    let cached_repo = path.as_ref().and_then(|path| {
+        path.ancestors().find_map(|part| {
+            part.file_name()?
+                .to_str()?
+                .strip_prefix("models--")
+                .map(|name| name.replace("--", "/"))
+        })
+    });
+    let profile = cached_repo
+        .as_deref()
+        .and_then(whisper_catalog_profile)
+        .or_else(|| {
+            if override_path.is_none() && path.is_none() {
+                selected_profile
+            } else {
+                None
+            }
+        });
+    let repo = profile
+        .map(|profile| profile.repo.to_string())
+        .or(cached_repo)
+        .unwrap_or_else(|| {
+            path.as_ref()
+                .map(|path| path.display().to_string())
+                .unwrap_or_else(|| override_path.as_deref().unwrap_or(reference).to_string())
+        });
+    let model_id = repo.rsplit('/').next().unwrap_or(&repo).to_string();
+    let bytes = profile
+        .map(|profile| profile.download_bytes)
+        .or_else(|| {
+            path.as_ref().and_then(|path| {
+                REQUIRED_MODEL_WEIGHTS
+                    .iter()
+                    .find_map(|name| fs::metadata(path.join(name)).ok().map(|m| m.len()))
+            })
+        })
+        .unwrap_or(0);
     WhisperModelStatus {
         available: embedded || path.is_some(),
         embedded,
-        path,
-        models_dir,
-        model_id: DEFAULT_MODEL.to_string(),
-        repo: DEFAULT_WHISPER_REPO.to_string(),
-        size_hint: "~1.6 GB".to_string(),
+        path: path.map(|path| path.display().to_string()),
+        models_dir: display_with_home_tilde(&hf_cache::hub_write_root()),
+        model_id,
+        repo,
+        size_hint: format!("~{:.1} GB", bytes as f64 / 1e9),
     }
 }
 
@@ -671,16 +857,25 @@ pub fn whisper_model_status() -> WhisperModelStatus {
 pub struct WhisperModelOption {
     /// Value persisted as `LOCAL_MODEL`: a models-dir alias, an HF repo id, or
     /// an explicit path. The runtime resolver accepts all three forms.
+    ///
+    /// [`DEFAULT_MODEL`] names the default model wherever it resolves (the
+    /// Hugging Face cache first, then the models directory), so the row it
+    /// resolves to carries that alias and the other copy, when both exist,
+    /// carries an explicit reference that selects exactly that copy.
     pub id: String,
     /// Human label, e.g. `Large v3 Turbo · FP16`.
     pub label: String,
     /// Resolved on-disk directory this option loads from.
     pub path: String,
-    /// `models_dir` | `hf_cache` | `configured_path` | `env_override`.
+    /// `models_dir` | `hf_cache` | `configured_path` | `env_override` |
+    /// `catalog`. A `catalog` row is a [`WHISPER_CATALOG`] entry with no
+    /// bundle on disk yet: its `path` is empty and it becomes selectable once
+    /// [`download_whisper_model`] has fetched it.
     pub source: String,
     /// The runtime loader accepts this bundle.
     pub usable: bool,
     /// Short refusal/incompleteness reason when the bundle is not selectable.
+    /// `None` for a `catalog` row: nothing was refused, nothing is there yet.
     pub reason: Option<String>,
     /// The runtime resolution for the current configuration lands on this row
     /// (compared by resolved path identity, not by string equality).
@@ -814,17 +1009,17 @@ fn is_whisper_family_dir(path: &Path, name: &str) -> bool {
     .unwrap_or(false)
 }
 
-/// Short single-line refusal reason for the picker; quantized bundles get the
-/// explicit cause instead of a generic validation error.
+/// Short single-line refusal reason for the picker. Unsupported quantization
+/// formats retain their cause; complete MLX affine bundles never reach here.
 fn short_validation_reason(error: &anyhow::Error) -> String {
     if let Some(status) = error.downcast_ref::<hf_cache::CachePathStatus>() {
         return status.to_string();
     }
     if error
         .chain()
-        .any(|cause| cause.to_string().contains("quantized"))
+        .any(|cause| cause.to_string() == "quantized Whisper config is unsupported")
     {
-        return "Quantized weights are not supported by the local engine".to_string();
+        return "Unsupported Whisper quantization format".to_string();
     }
     let message = format!("{error:#}");
     message
@@ -839,9 +1034,9 @@ fn short_validation_reason(error: &anyhow::Error) -> String {
 
 /// `whisper-large-v3-turbo` / `mlx-community/whisper-large-v3` → `Large v3 Turbo`.
 /// Version tokens (`v3`) and pure numbers keep their case; every other token is
-/// capitalized. Usable rows carry the `· FP16` mark — the only weight format
-/// the runtime accepts.
-fn whisper_display_label(reference: &str, usable: bool) -> String {
+/// capitalized. A usable row carries the storage precision of its weights
+/// (`· FP16`, `· FP32`), read from the file rather than assumed.
+fn whisper_display_label(reference: &str, precision: Option<&str>) -> String {
     let base = reference.rsplit('/').next().unwrap_or(reference);
     let base = base.strip_prefix("whisper-").unwrap_or(base);
     let mut words = Vec::new();
@@ -849,26 +1044,89 @@ fn whisper_display_label(reference: &str, usable: bool) -> String {
         if token.is_empty() {
             continue;
         }
-        let is_version =
-            token.starts_with('v') && token.chars().nth(1).is_some_and(|ch| ch.is_ascii_digit());
-        if is_version || token.chars().all(|ch| ch.is_ascii_digit()) {
-            words.push(token.to_string());
-        } else {
-            let mut chars = token.chars();
-            if let Some(first) = chars.next() {
-                words.push(first.to_uppercase().collect::<String>() + chars.as_str());
-            }
+        let lower = token.to_ascii_lowercase();
+        if let Some(precision) = precision
+            && lower.eq_ignore_ascii_case(precision)
+        {
+            // Omit trailing `-q4` / `-q8` / `-fp16` when the measured `· Q4`
+            // suffix already states the exact storage precision.
+            continue;
         }
+        let formatted = match lower.as_str() {
+            "mlx" | "gptq" | "awq" | "dwq" | "fp16" | "fp32" | "bf16" | "q4" | "q8" | "pl" => {
+                token.to_ascii_uppercase()
+            }
+            "lora" => "LoRA".to_string(),
+            _ => {
+                let is_version = token.starts_with('v')
+                    && token.chars().nth(1).is_some_and(|ch| ch.is_ascii_digit());
+                if is_version || token.chars().all(|ch| ch.is_ascii_digit()) {
+                    token.to_string()
+                } else {
+                    let mut chars = token.chars();
+                    match chars.next() {
+                        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                        None => continue,
+                    }
+                }
+            }
+        };
+        words.push(formatted);
     }
     let name = if words.is_empty() {
         reference.to_string()
     } else {
         words.join(" ")
     };
-    if usable {
-        format!("{name} · FP16")
-    } else {
-        name
+    match precision {
+        Some(precision) => format!("{name} · {precision}"),
+        None => name,
+    }
+}
+
+/// Storage precision of a bundle the validator accepted: `FP16`, `FP32`, or
+/// `FP16/FP32` when its tensors mix both. Only the safetensors header is
+/// read. `None` when it cannot be read again; the row then carries no
+/// precision rather than a guessed one.
+fn usable_bundle_precision(bundle: &Path) -> Option<&'static str> {
+    const MAX_HEADER_BYTES: u64 = 16 * 1024 * 1024;
+    let architecture =
+        crate::whisper_weights::load_whisper_architecture(&bundle.join("config.json")).ok()?;
+    if let Some(quantization) = architecture.quantization {
+        return match quantization.bits {
+            4 => Some("Q4"),
+            8 => Some("Q8"),
+            _ => None,
+        };
+    }
+    let weights = resolve_compatible_whisper_weights_path(bundle, architecture).ok()?;
+    let mut file = fs::File::open(weights).ok()?;
+    let mut length = [0_u8; 8];
+    file.read_exact(&mut length).ok()?;
+    let length = u64::from_le_bytes(length);
+    if length == 0 || length > MAX_HEADER_BYTES {
+        return None;
+    }
+    let mut header = vec![0_u8; usize::try_from(length).ok()?];
+    file.read_exact(&mut header).ok()?;
+    let header: serde_json::Value = serde_json::from_slice(&header).ok()?;
+    let (mut half, mut full) = (false, false);
+    for (name, tensor) in header.as_object()? {
+        // The alignment-head index is metadata, not model weights.
+        if name == "__metadata__" || name == "alignment_heads" {
+            continue;
+        }
+        match tensor.get("dtype").and_then(serde_json::Value::as_str) {
+            Some("F16") => half = true,
+            Some("F32") => full = true,
+            _ => {}
+        }
+    }
+    match (half, full) {
+        (true, false) => Some("FP16"),
+        (false, true) => Some("FP32"),
+        (true, true) => Some("FP16/FP32"),
+        (false, false) => None,
     }
 }
 
@@ -894,8 +1152,11 @@ fn push_whisper_option(
         .err()
         .map(|error| short_validation_reason(&error));
     let is_active = active == Some(&canonical);
+    let precision = usable
+        .then(|| usable_bundle_precision(&canonical))
+        .flatten();
     options.push(WhisperModelOption {
-        label: whisper_display_label(&id, usable),
+        label: whisper_display_label(&id, precision),
         id,
         path: canonical.display().to_string(),
         source: source.to_string(),
@@ -920,9 +1181,15 @@ pub fn whisper_model_options(configured: Option<&str>) -> WhisperCatalogInventor
     let configured = configured.map(str::trim).filter(|value| !value.is_empty());
     let mut options: Vec<WhisperModelOption> = Vec::new();
     let mut seen: Vec<PathBuf> = Vec::new();
+    let manager = ModelManager::new().ok();
+    // Where the default alias lands right now; see `WhisperModelOption::id`.
+    let default_target = manager
+        .as_ref()
+        .and_then(|manager| find_default_whisper_model(manager).ok().flatten())
+        .map(canonicalize_or_self);
 
     // 1. Whisper-family children of the resolved models directory.
-    if let Ok(manager) = ModelManager::new()
+    if let Some(manager) = &manager
         && let Ok(root) = hf_cache::resolve_local_path(manager.models_dir())
         && let Ok(entries) = fs::read_dir(root)
     {
@@ -938,8 +1205,19 @@ pub fn whisper_model_options(configured: Option<&str>) -> WhisperCatalogInventor
             if !is_complete_whisper_model_dir(&path) && !is_whisper_family_dir(&path, &name) {
                 continue;
             }
+            // The default alias selects this directory only while the cache
+            // holds no default snapshot; otherwise name the directory itself.
+            let id = if name == DEFAULT_MODEL
+                && default_target
+                    .as_ref()
+                    .is_some_and(|target| target != &canonicalize_or_self(path.clone()))
+            {
+                path.display().to_string()
+            } else {
+                name
+            };
             push_whisper_option(
-                name,
+                id,
                 path,
                 "models_dir",
                 active.as_ref(),
@@ -951,7 +1229,7 @@ pub fn whisper_model_options(configured: Option<&str>) -> WhisperCatalogInventor
 
     // The configured reference and override must not wait for optional caches.
     if let Some(reference) = configured
-        && let Ok(manager) = ModelManager::new()
+        && let Some(manager) = &manager
     {
         let path = manager.resolve_model_reference(reference);
         if hf_cache::resolve_local_path(&path).is_ok()
@@ -1027,6 +1305,12 @@ pub fn whisper_model_options(configured: Option<&str>) -> WhisperCatalogInventor
     for mut option in cached {
         let path = PathBuf::from(&option.path);
         if !seen.contains(&path) {
+            if option.id.eq_ignore_ascii_case(DEFAULT_WHISPER_REPO)
+                && default_target.as_ref() == Some(&path)
+                && configured.is_none_or(|reference| reference == DEFAULT_MODEL)
+            {
+                option.id = DEFAULT_MODEL.to_string();
+            }
             option.active = active.as_ref() == Some(&path);
             seen.push(path);
             options.push(option);
@@ -1039,10 +1323,79 @@ pub fn whisper_model_options(configured: Option<&str>) -> WhisperCatalogInventor
             .then_with(|| b.usable.cmp(&a.usable))
             .then_with(|| a.label.cmp(&b.label))
     });
+
+    // Catalog entries with no row above are offered for download, in catalog
+    // order after everything that was found. A cache root still being read
+    // can add the real row on the next refresh; the entry then leaves here.
+    for profile in &WHISPER_CATALOG {
+        let names_profile = |option: &WhisperModelOption| {
+            option.source != "catalog"
+                && (option.id == DEFAULT_MODEL && profile.repo == DEFAULT_WHISPER_REPO
+                    || whisper_catalog_profile(&option.id) == Some(profile))
+        };
+        let found = options
+            .iter()
+            .any(|option| option.usable && names_profile(option));
+        if !found {
+            // A copy on disk that the loader refuses keeps its row and its
+            // reason, but gives the reference up to the downloadable entry:
+            // selecting the model must lead to a download, not to the refusal.
+            for refused in options.iter_mut().filter(|option| names_profile(option)) {
+                if !refused.path.is_empty() {
+                    refused.id = refused.path.clone();
+                }
+            }
+            // The default entry carries the alias while the alias is what is
+            // configured, so the picker finds the saved selection in it.
+            let id = if profile.repo == DEFAULT_WHISPER_REPO
+                && configured.is_none_or(|reference| reference == DEFAULT_MODEL)
+            {
+                DEFAULT_MODEL
+            } else {
+                profile.repo
+            };
+            options.push(WhisperModelOption {
+                id: id.to_string(),
+                label: profile.label.to_string(),
+                path: String::new(),
+                source: "catalog".to_string(),
+                usable: false,
+                reason: None,
+                active: false,
+            });
+        }
+    }
     WhisperCatalogInventory {
         options,
         discovery_pending,
     }
+}
+
+/// Resolve a saved model reference onto the selectable option id that
+/// represents it in `options`.
+///
+/// Bare catalog names (`whisper-large-v3-turbo`) and case-variant repo ids
+/// (`libraxisai/...`) resolve in the engine via [`whisper_catalog_profile`];
+/// mapping them to the catalog row's `id` keeps the Settings picker aligned
+/// with runtime truth while leaving genuinely refused references untouched.
+pub fn canonical_whisper_selection(configured: &str, options: &[WhisperModelOption]) -> String {
+    let trimmed = configured.trim();
+    if options
+        .iter()
+        .any(|option| option.id == trimmed && (option.usable || option.source == "catalog"))
+    {
+        return trimmed.to_string();
+    }
+    if let Some(profile) = whisper_catalog_profile(trimmed)
+        && let Some(option) = options.iter().find(|option| {
+            (option.usable || option.source == "catalog")
+                && (option.id.eq_ignore_ascii_case(profile.repo)
+                    || whisper_catalog_profile(&option.id) == Some(profile))
+        })
+    {
+        return option.id.clone();
+    }
+    trimmed.to_string()
 }
 
 /// The transfer was stopped on request, so it is not a failure to report.
@@ -1065,414 +1418,155 @@ pub fn is_whisper_download_cancelled(error: &anyhow::Error) -> bool {
     error.downcast_ref::<WhisperDownloadCancelled>().is_some()
 }
 
-/// Download the default Whisper model into `~/.codescribe/models/<DEFAULT_MODEL>/`.
+/// Download the default Whisper model into the Hugging Face cache.
 ///
-/// Files are fetched from the Hugging Face resolve endpoint (same repo as
-/// `make download-model`). Optional `on_progress(file, bytes_done, bytes_total)`
-/// is called during each file transfer. Uses `HF_TOKEN` when set.
+/// The files of [`DEFAULT_WHISPER_REPO`] land in [`hf_cache::hub_write_root`]
+/// in the hub's own layout, so `hf cache ls` lists them and every other
+/// Hugging Face client on the machine can reuse them. Nothing is fetched when
+/// the default model is already usable, in the cache or in the models
+/// directory. Optional `on_progress(file, bytes_done, bytes_total)` is called
+/// during each file transfer. Uses `HF_TOKEN` when set.
 ///
 /// `is_cancelled` is polled before each file and between body chunks. When it
-/// answers `true` the transfer stops, every `.partial` file in the model
-/// directory is removed, and the error carries [`WhisperDownloadCancelled`].
+/// answers `true` the transfer stops, the unfinished file is removed, and the
+/// error carries [`WhisperDownloadCancelled`].
 pub fn download_default_whisper_model<F>(
+    on_progress: F,
+    is_cancelled: &dyn Fn() -> bool,
+) -> Result<PathBuf>
+where
+    F: FnMut(&str, u64, Option<u64>),
+{
+    download_default_whisper_model_from(HUGGING_FACE_ENDPOINT, on_progress, is_cancelled)
+}
+
+fn download_default_whisper_model_from<F>(
+    endpoint: &str,
+    on_progress: F,
+    is_cancelled: &dyn Fn() -> bool,
+) -> Result<PathBuf>
+where
+    F: FnMut(&str, u64, Option<u64>),
+{
+    download_catalog_profile_from(endpoint, &WHISPER_CATALOG[0], on_progress, is_cancelled)
+}
+
+/// Download the catalog model that `reference` names into the Hugging Face
+/// cache; the default model only when `reference` is absent. Explicit local
+/// paths are not silently replaced by a download of another model.
+///
+/// `reference` is the single `LOCAL_MODEL` selection, so the model fetched is
+/// the model the runtime resolves afterwards. The transfer, its per-file and
+/// whole-snapshot validation, the atomic promotion and cancellation are those
+/// of [`download_default_whisper_model`]. Nothing is fetched when the cache
+/// already holds a usable snapshot of that repository.
+pub fn download_whisper_model<F>(
+    reference: Option<&str>,
+    on_progress: F,
+    is_cancelled: &dyn Fn() -> bool,
+) -> Result<PathBuf>
+where
+    F: FnMut(&str, u64, Option<u64>),
+{
+    let profile = match reference.map(str::trim).filter(|value| !value.is_empty()) {
+        None => &WHISPER_CATALOG[0],
+        Some(reference) => whisper_catalog_profile(reference).ok_or_else(|| {
+            anyhow!("Select a catalog Whisper model before downloading: {reference}")
+        })?,
+    };
+    download_catalog_profile_from(HUGGING_FACE_ENDPOINT, profile, on_progress, is_cancelled)
+}
+
+fn download_catalog_profile_from<F>(
+    endpoint: &str,
+    profile: &WhisperCatalogProfile,
     mut on_progress: F,
     is_cancelled: &dyn Fn() -> bool,
 ) -> Result<PathBuf>
 where
     F: FnMut(&str, u64, Option<u64>),
 {
-    let manager = ModelManager::new()?;
-    let dest = manager.get_model_path(DEFAULT_MODEL);
-    if is_complete_whisper_model_dir(&dest) {
-        return Ok(canonicalize_or_self(dest));
-    }
-
-    // Compose from warm official sources first, so Settings "Download" is a
-    // no-op when the pieces are already on disk. Config and weights come from
-    // mlx-community's fp16 conversion; tokenizer comes from OpenAI's matching
-    // Transformers repository. The pinned mel filterbank is fetched below.
-    if complete_default_model_from_warm_cache(&dest)? {
-        return Ok(canonicalize_or_self(dest));
-    }
-
-    fs::create_dir_all(&dest).with_context(|| format!("create {}", dest.display()))?;
-
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(format!(
-            "codescribe-whisper-download/{}",
-            env!("CARGO_PKG_VERSION")
-        ))
-        .timeout(std::time::Duration::from_secs(60 * 30))
-        .build()
-        .context("build HTTP client for Whisper download")?;
-
-    if let Err(err) = fetch_default_whisper_files(&client, &dest, &mut on_progress, is_cancelled) {
-        // A stopped transfer leaves no half-written bytes behind: the next
-        // attempt starts clean and the directory never looks half-installed.
-        if is_whisper_download_cancelled(&err) {
-            remove_partial_files(&dest);
+    if profile.repo == DEFAULT_WHISPER_REPO {
+        let manager = ModelManager::new()?;
+        if let Ok(Some(installed)) = find_default_whisper_model(&manager) {
+            return Ok(installed);
         }
-        return Err(err);
+    } else if let Ok(Some(installed)) = hf_snapshot_for_model(profile.repo) {
+        return Ok(installed);
     }
-
-    validate_whisper_model_bundle(&dest).with_context(|| {
-        format!(
-            "Whisper download finished but bundle validation failed: {}",
-            dest.display()
-        )
-    })?;
-
-    Ok(canonicalize_or_self(dest))
-}
-
-/// Fetch the files of the default bundle into `dest`, cheapest first.
-fn fetch_default_whisper_files<F>(
-    client: &reqwest::blocking::Client,
-    dest: &Path,
-    on_progress: &mut F,
-    is_cancelled: &dyn Fn() -> bool,
-) -> Result<()>
-where
-    F: FnMut(&str, u64, Option<u64>),
-{
-    // Small files first so a failed auth fails fast before multi-GB weights.
-    download_hf_file(
-        client,
-        DEFAULT_WHISPER_REPO,
-        "config.json",
-        &dest.join("config.json"),
-        on_progress,
-        true,
-        is_cancelled,
-    )?;
-    download_hf_file(
-        client,
-        TOKENIZER_WHISPER_REPO,
-        "tokenizer.json",
-        &dest.join("tokenizer.json"),
-        on_progress,
-        true,
-        is_cancelled,
-    )?;
-    download_url_file(
-        client,
-        MEL_FILTERS_URL,
-        "mel_filters.npz",
-        &dest.join("mel_filters.npz"),
-        on_progress,
-        is_cancelled,
-    )?;
-    let weights_dest = dest.join("weights.safetensors");
-    let weights_alt = dest.join("model.safetensors");
-    // An incomplete default bundle is repaired as one model generation. Even
-    // structurally valid installed weights may belong to another architecture,
-    // so pair them with the freshly selected default config instead of reusing
-    // them independently.
-    match download_hf_file(
-        client,
-        DEFAULT_WHISPER_REPO,
-        "weights.safetensors",
-        &weights_dest,
-        on_progress,
-        true,
-        is_cancelled,
-    ) {
-        Ok(()) => remove_other_weight_file(dest, "weights.safetensors")?,
-        // A stopped transfer is not a missing file: never fall back to the
-        // alternate weight name after the user asked the download to end.
-        Err(err) if is_whisper_download_cancelled(&err) => return Err(err),
-        Err(err) => {
-            tracing::warn!(
-                error = %err,
-                "weights.safetensors missing; trying model.safetensors"
-            );
-            download_hf_file(
-                client,
-                DEFAULT_WHISPER_REPO,
-                "model.safetensors",
-                &weights_alt,
-                on_progress,
-                true,
-                is_cancelled,
-            )?;
-            remove_other_weight_file(dest, "model.safetensors")?;
-        }
-    }
-    Ok(())
-}
-
-/// Copy selected model files from a local source into the user models directory.
-///
-/// Lets Settings → Download complete without network traffic when the pieces are
-/// already on disk (warm official caches). Every copied file is validated in a
-/// sibling `.partial` path before atomic promotion. Callers may preserve valid
-/// destinations or deliberately replace a config/weights generation as a pair.
-fn copy_model_files(src: &Path, dest: &Path, names: &[&str], replace_valid: bool) -> Result<()> {
-    if !src.is_dir() {
-        return Ok(());
-    }
-    fs::create_dir_all(dest).with_context(|| format!("create {}", dest.display()))?;
-    for name in names {
-        let from = src.join(name);
-        let to = dest.join(name);
-        if !from.is_file() || (!replace_valid && validate_model_file(name, &to).is_ok()) {
-            continue;
-        }
-        if let Err(err) = validate_model_file(name, &from) {
-            tracing::warn!(source = %from.display(), error = %err, "ignoring invalid cached model artifact");
-            continue;
-        }
-        let partial = partial_path(&to);
-        // nosemgrep: rust.actix.path-traversal.tainted-path.tainted-path -- Both ends are internal: `name` comes from compile-time model file constants, and callers pass HF cache snapshot dirs or ModelManager::get_model_path outputs. No caller-supplied path component reaches here.
-        fs::copy(&from, &partial)
-            .with_context(|| format!("copy {} → {}", from.display(), partial.display()))?;
-        if let Err(err) = validate_model_file(name, &partial) {
-            let _ = fs::remove_file(&partial);
-            return Err(err).with_context(|| format!("validate copied {}", name));
-        }
-        replace_file(&partial, &to)?;
-    }
-    Ok(())
-}
-
-/// Replace config and weights only when both come from one valid default snapshot.
-fn copy_default_model_pair(src: &Path, dest: &Path) -> Result<bool> {
-    if crate::whisper_weights::validate_whisper_model_pair(src).is_err() {
-        return Ok(false);
-    }
-    let architecture = crate::whisper_weights::parse_whisper_config(
-        // nosemgrep: rust.actix.path-traversal.tainted-path.tainted-path -- `src` is a resolved child of an internal HF cache root selected by repository id; no request path component reaches this repair path.
-        &fs::read_to_string(src.join("config.json"))?,
-        &src.join("config.json").display().to_string(),
-    )?;
-    let weights = resolve_compatible_whisper_weights_path(src, architecture)?;
-    let Some(weight_name) = weights.file_name().and_then(|name| name.to_str()) else {
-        return Ok(false);
-    };
-
-    copy_model_files(src, dest, &["config.json"], true)?;
-    copy_model_files(src, dest, &[weight_name], true)?;
-    remove_other_weight_file(dest, weight_name)?;
-    Ok(true)
-}
-
-fn remove_other_weight_file(dest: &Path, selected: &str) -> Result<()> {
-    for name in REQUIRED_MODEL_WEIGHTS {
-        if name == selected {
-            continue;
-        }
-        let stale = dest.join(name);
-        if stale.exists() {
-            fs::remove_file(&stale)
-                .with_context(|| format!("remove stale Whisper weights {}", stale.display()))?;
-        }
-    }
-    Ok(())
-}
-
-/// Fetch one file from the Hugging Face resolve endpoint into `dest`.
-///
-/// Downloads to a sibling `.partial` file and renames on success, so an aborted
-/// transfer can never leave a truncated file that passes bundle validation.
-/// A valid `dest` is preserved unless the caller is repairing a paired default
-/// model generation. `HF_TOKEN` is sent as bearer auth when set, for gated repos.
-fn download_hf_file<F>(
-    client: &reqwest::blocking::Client,
-    repo: &str,
-    filename: &str,
-    dest: &Path,
-    on_progress: &mut F,
-    replace_valid: bool,
-    is_cancelled: &dyn Fn() -> bool,
-) -> Result<()>
-where
-    F: FnMut(&str, u64, Option<u64>),
-{
-    let url = format!("https://huggingface.co/{repo}/resolve/main/{filename}");
-    download_url_file_authenticated(
-        client,
-        &url,
-        filename,
-        dest,
-        on_progress,
-        FetchPolicy {
-            use_hf_token: true,
-            replace_valid,
+    let hub = hf_cache::hub_write_root();
+    crate::hf_hub_download::download_snapshot(
+        &crate::hf_hub_download::HubDownload {
+            endpoint,
+            hub: &hub,
+            repo: profile.repo,
+            revision: "main",
+            files: profile.files,
         },
+        &crate::hf_hub_download::HubChecks {
+            file: &validate_model_file,
+            snapshot: &|snapshot| validate_catalog_snapshot(profile, snapshot),
+        },
+        &mut on_progress,
         is_cancelled,
     )
-}
-
-fn download_url_file<F>(
-    client: &reqwest::blocking::Client,
-    url: &str,
-    filename: &str,
-    dest: &Path,
-    on_progress: &mut F,
-    is_cancelled: &dyn Fn() -> bool,
-) -> Result<()>
-where
-    F: FnMut(&str, u64, Option<u64>),
-{
-    download_url_file_authenticated(
-        client,
-        url,
-        filename,
-        dest,
-        on_progress,
-        FetchPolicy {
-            use_hf_token: false,
-            replace_valid: false,
-        },
-        is_cancelled,
-    )
-}
-
-/// The two decisions one file transfer makes before it opens a socket.
-///
-/// Bundled rather than passed as a pair of positional booleans, which the
-/// cancellation predicate would have grown into a `too_many_arguments` silencer.
-#[derive(Debug, Clone, Copy)]
-struct FetchPolicy {
-    /// Send `HF_TOKEN` as bearer auth, for gated Hugging Face repos.
-    use_hf_token: bool,
-    /// Re-fetch even when `dest` already holds a valid file.
-    replace_valid: bool,
-}
-
-fn download_url_file_authenticated<F>(
-    client: &reqwest::blocking::Client,
-    url: &str,
-    filename: &str,
-    dest: &Path,
-    on_progress: &mut F,
-    policy: FetchPolicy,
-    is_cancelled: &dyn Fn() -> bool,
-) -> Result<()>
-where
-    F: FnMut(&str, u64, Option<u64>),
-{
-    let FetchPolicy {
-        use_hf_token,
-        replace_valid,
-    } = policy;
-    if is_cancelled() {
-        return Err(anyhow::Error::new(WhisperDownloadCancelled));
-    }
-    if !replace_valid && validate_model_file(filename, dest).is_ok() {
-        on_progress(
-            filename,
-            dest.metadata().map(|metadata| metadata.len()).unwrap_or(0),
-            None,
-        );
-        return Ok(());
-    }
-    let mut request = client.get(url);
-    if use_hf_token && let Ok(token) = std::env::var("HF_TOKEN") {
-        let token = token.trim();
-        if !token.is_empty() {
-            request = request.bearer_auth(token);
-        }
-    }
-
-    let mut response = request
-        .send()
-        .with_context(|| format!("GET {url}"))?
-        .error_for_status()
-        .with_context(|| format!("HTTP error for {url}"))?;
-
-    let total = response.content_length();
-    let partial = partial_path(dest);
-
-    if let Some(parent) = partial.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    // nosemgrep: rust.actix.path-traversal.tainted-path.tainted-path -- `partial` is `dest` with a ".partial" suffix on its own file name; `dest` is built from ModelManager::get_model_path(DEFAULT_MODEL) plus REQUIRED_MODEL_* constants, never from request data. The URL is remote, the path is not.
-    let mut file = fs::File::create(&partial)
-        .with_context(|| format!("create partial {}", partial.display()))?;
-
-    use std::io::{Read, Write};
-    let mut buf = [0u8; 1024 * 256];
-    let mut done: u64 = 0;
-    loop {
-        if is_cancelled() {
-            drop(file);
-            if let Err(err) = fs::remove_file(&partial) {
-                tracing::warn!(
-                    error = %err,
-                    "remove cancelled partial {}",
-                    partial.display()
-                );
-            }
-            return Err(anyhow::Error::new(WhisperDownloadCancelled));
-        }
-        let n = response
-            .read(&mut buf)
-            .with_context(|| format!("read body {url}"))?;
-        if n == 0 {
-            break;
-        }
-        file.write_all(&buf[..n])
-            .with_context(|| format!("write {}", partial.display()))?;
-        done += n as u64;
-        on_progress(filename, done, total);
-    }
-    file.flush()?;
-    drop(file);
-
-    if let Err(err) = validate_model_file(filename, &partial) {
-        let _ = fs::remove_file(&partial);
-        return Err(err).with_context(|| format!("validate downloaded {filename}"));
-    }
-    replace_file(&partial, dest)?;
-    on_progress(filename, done, total.or(Some(done)));
-    Ok(())
-}
-
-/// Remove every `*.partial` file directly inside `dir`.
-///
-/// Only regular files are touched: a directory that happens to carry the
-/// suffix is somebody else's artifact and is left where it is. Failures are
-/// logged, never fatal — a leftover partial costs disk, not correctness.
-fn remove_partial_files(dir: &Path) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().is_some_and(|suffix| suffix == "partial")
-            && entry.file_type().is_ok_and(|kind| kind.is_file())
-            && let Err(err) = fs::remove_file(&path)
+    .map_err(|error| {
+        if error
+            .downcast_ref::<crate::hf_hub_download::HubDownloadCancelled>()
+            .is_some()
         {
-            tracing::warn!(error = %err, "remove stale partial {}", path.display());
+            anyhow::Error::new(WhisperDownloadCancelled)
+        } else {
+            error
         }
-    }
+    })
 }
 
-fn partial_path(dest: &Path) -> PathBuf {
-    dest.with_file_name(format!(
-        "{}.partial",
-        dest.file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("download")
-    ))
-}
-
-fn replace_file(partial: &Path, dest: &Path) -> Result<()> {
-    if dest.exists() {
-        fs::remove_file(dest)
-            .with_context(|| format!("remove invalid model artifact {}", dest.display()))?;
+/// A downloaded snapshot is the model its catalog entry describes.
+///
+/// The bundle validates as a Whisper model first; then its mel width and
+/// decoder depth must be the catalog's. A repository whose contents drifted
+/// from the entry is refused before its ref is written, so the label and size
+/// the picker showed never describe a different model.
+fn validate_catalog_snapshot(profile: &WhisperCatalogProfile, snapshot: &Path) -> Result<()> {
+    validate_whisper_model_bundle(snapshot)?;
+    let architecture =
+        crate::whisper_weights::load_whisper_architecture(&snapshot.join("config.json"))?;
+    if architecture.n_mels != profile.mel_bins
+        || architecture.n_text_layer != profile.decoder_layers
+        || architecture.quantization.map(|q| q.bits) != profile.quantization_bits
+        || (architecture.layout == crate::whisper_weights::WhisperLayout::Mlx)
+            != profile.files.contains(&"weights.safetensors")
+    {
+        return Err(anyhow!(
+            "{} was downloaded with {} mel bins and {} decoder layers; \
+             the catalog lists {} and {} (layout and precision must also match)",
+            profile.repo,
+            architecture.n_mels,
+            architecture.n_text_layer,
+            profile.mel_bins,
+            profile.decoder_layers
+        ));
     }
-    fs::rename(partial, dest)
-        .with_context(|| format!("rename {} → {}", partial.display(), dest.display()))
+    Ok(())
 }
 
 fn validate_model_file(filename: &str, path: &Path) -> Result<()> {
     match filename {
         "config.json" => crate::whisper_weights::validate_whisper_config(path),
         "tokenizer.json" => crate::whisper_weights::validate_whisper_tokenizer(path),
+        "generation_config.json" => {
+            let bytes = crate::whisper_weights::read_bounded_metadata_file(
+                path,
+                crate::whisper_weights::MAX_WHISPER_CONFIG_BYTES,
+                "generation config",
+            )?;
+            serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(&bytes)
+                .map(|_| ())
+                .with_context(|| format!("parse Whisper generation config {}", path.display()))
+        }
+        "model.safetensors" | "weights.safetensors" => validate_safetensors_file(path),
         "mel_filters.npz" => crate::whisper_weights::verify_mel_filters(path),
-        "weights.safetensors" | "model.safetensors" => validate_safetensors_file(path),
         _ => Err(anyhow!("unsupported Whisper model artifact: {filename}")),
     }
 }
@@ -1539,6 +1633,7 @@ mod tests {
             broken.join("tokenizer_config.json"),
         )
         .unwrap();
+        let _home = EnvGuard::set("HOME", temp.path());
         let _hf = EnvGuard::set("CODESCRIBE_HF_CACHE", &base);
         let _hf_other = EnvGuard::set("HF_HUB_CACHE", &base);
         let _hf_old = EnvGuard::set("HUGGINGFACE_HUB_CACHE", &base);
@@ -1638,7 +1733,7 @@ mod tests {
         let mimi = root.join("csm-1b");
         create_complete_whisper_model(&active);
         create_complete_whisper_model(&usable);
-        create_q8_whisper_model(&refused);
+        create_unsupported_quantized_whisper_model(&refused);
         fs::create_dir_all(&broken).unwrap();
         fs::create_dir_all(&moshiko).unwrap();
         fs::create_dir_all(&mimi).unwrap();
@@ -1741,11 +1836,11 @@ mod tests {
             .collect()
     }
 
-    fn create_q8_whisper_model(path: &Path) {
+    fn create_unsupported_quantized_whisper_model(path: &Path) {
         create_complete_whisper_model(path);
         fs::write(
             path.join("config.json"),
-            r#"{"quantization":{"group_size":32,"bits":8}}"#,
+            r#"{"quantization":{"group_size":32,"bits":3}}"#,
         )
         .unwrap();
     }
@@ -1874,19 +1969,39 @@ mod tests {
         assert_eq!(manager.list_models().unwrap(), vec!["complete-whisper"]);
     }
 
-    /// Q8 is refused even when every expected file exists.
+    /// Unknown quantization is refused even when every expected file exists.
     #[test]
     #[serial]
-    fn model_manager_rejects_complete_q8_model() {
+    fn model_manager_rejects_unknown_quantization_format() {
         let temp_dir = TempDir::new().unwrap();
         let models_dir = temp_dir.path().join("models");
         let q8 = models_dir.join("renamed-as-fp16");
-        create_q8_whisper_model(&q8);
+        create_unsupported_quantized_whisper_model(&q8);
 
         let _models_dir = EnvGuard::set("CODESCRIBE_MODELS_DIR", &models_dir);
         let manager = ModelManager::new().unwrap();
         assert!(!manager.check_model_exists("renamed-as-fp16"));
         assert!(manager.list_models().unwrap().is_empty());
+    }
+
+    #[test]
+    #[serial]
+    fn model_manager_lists_complete_affine_bundles() {
+        let temp = TempDir::new().unwrap();
+        let models_dir = temp.path().join("models");
+        for bits in [4, 8] {
+            let model = models_dir.join(format!("affine-{bits}"));
+            fs::create_dir_all(&model).unwrap();
+            crate::whisper_weights::affine_tests::write_bundle(&model, bits, 64);
+            validate_whisper_model_bundle(&model).unwrap();
+        }
+        let _models_dir = EnvGuard::set("CODESCRIBE_MODELS_DIR", &models_dir);
+        let manager = ModelManager::new().unwrap();
+        let mut names = manager.list_models().unwrap();
+        names.sort();
+        assert_eq!(names, ["affine-4", "affine-8"]);
+        let rows = inspect_model_directories(temp.path(), None).unwrap();
+        assert!(rows.iter().all(|row| row.status == "usable"));
     }
 
     /// Presence alone is insufficient when the loader architecture is absent.
@@ -2162,253 +2277,6 @@ mod tests {
         );
     }
 
-    /// A valid existing mel asset is reused without contacting the network.
-    #[test]
-    fn valid_existing_mel_skips_download() {
-        let temp_dir = TempDir::new().unwrap();
-        let mel = temp_dir.path().join("mel_filters.npz");
-        fs::write(
-            &mel,
-            decode_hex(include_str!(
-                "../../tests/fixtures/whisper_mel_filters.npz.hex"
-            )),
-        )
-        .unwrap();
-        let client = reqwest::blocking::Client::new();
-        let mut progress = |_name: &str, _done: u64, _total: Option<u64>| {};
-
-        download_url_file(
-            &client,
-            "http://127.0.0.1:0/must-not-be-called",
-            "mel_filters.npz",
-            &mel,
-            &mut progress,
-            &|| false,
-        )
-        .unwrap();
-    }
-
-    /// Invalid warm destinations are replaced from validated cache artifacts.
-    #[test]
-    fn cached_composition_repairs_invalid_destination_files() {
-        let temp_dir = TempDir::new().unwrap();
-        let source = temp_dir.path().join("source");
-        let destination = temp_dir.path().join("destination");
-        create_complete_whisper_model(&source);
-        create_complete_whisper_model(&destination);
-        fs::write(destination.join("config.json"), b"not json").unwrap();
-        fs::write(destination.join("tokenizer.json"), b"not json").unwrap();
-        fs::write(destination.join("mel_filters.npz"), b"bad mel").unwrap();
-        fs::write(destination.join("model.safetensors"), b"bad weights").unwrap();
-
-        copy_model_files(&source, &destination, &REQUIRED_MODEL_FILES, false).unwrap();
-        copy_model_files(&source, &destination, &REQUIRED_MODEL_WEIGHTS, false).unwrap();
-
-        validate_whisper_model_bundle(&destination).unwrap();
-        assert!(!destination.join("config.json.partial").exists());
-        assert!(!destination.join("model.safetensors.partial").exists());
-    }
-
-    /// Default repair replaces individually valid weights from another bundle.
-    #[test]
-    fn cached_default_pair_replaces_stale_valid_weights() {
-        let temp_dir = TempDir::new().unwrap();
-        let source = temp_dir.path().join("source");
-        let destination = temp_dir.path().join("destination");
-        create_complete_whisper_model(&source);
-        create_complete_whisper_model(&destination);
-        fs::rename(
-            destination.join("model.safetensors"),
-            destination.join("weights.safetensors"),
-        )
-        .unwrap();
-
-        assert!(copy_default_model_pair(&source, &destination).unwrap());
-        assert_eq!(
-            fs::read(destination.join("model.safetensors")).unwrap(),
-            fs::read(source.join("model.safetensors")).unwrap()
-        );
-        assert!(!destination.join("weights.safetensors").exists());
-        validate_whisper_model_bundle(&destination).unwrap();
-    }
-
-    /// Offline repair skips invalid newest cache entries for both model pieces.
-    #[test]
-    #[serial]
-    fn cached_repair_falls_back_to_older_valid_snapshots() {
-        use std::fs::FileTimes;
-        use std::time::{Duration, SystemTime};
-
-        let temp_dir = TempDir::new().unwrap();
-        let cache = temp_dir.path().join("cache");
-        let home = temp_dir.path().join("home");
-        fs::create_dir_all(&home).unwrap();
-
-        let _home = EnvGuard::set("HOME", &home);
-        let _cache = EnvGuard::set("CODESCRIBE_HF_CACHE", &cache);
-        let _hf_home = EnvGuard::remove("HF_HOME");
-        let _hf_hub = EnvGuard::remove("HF_HUB_CACHE");
-        let _huggingface_hub = EnvGuard::remove("HUGGINGFACE_HUB_CACHE");
-
-        let snapshot = |repo: &str, revision: &str| {
-            cache
-                .join(format!("models--{}", repo.replace('/', "--")))
-                .join("snapshots")
-                .join(revision)
-        };
-        let set_modified = |path: &Path, seconds: u64| {
-            fs::File::open(path)
-                .unwrap()
-                .set_times(
-                    FileTimes::new()
-                        .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)),
-                )
-                .unwrap();
-        };
-
-        let older_model = snapshot(DEFAULT_WHISPER_REPO, "older");
-        let newer_model = snapshot(DEFAULT_WHISPER_REPO, "newer");
-        create_complete_whisper_model(&older_model);
-        create_complete_whisper_model(&newer_model);
-        fs::write(newer_model.join("model.safetensors"), b"corrupt").unwrap();
-        set_modified(&older_model, 10);
-        set_modified(&newer_model, 20);
-        assert_eq!(find_cached_default_model_pair(), Some(older_model.clone()));
-
-        let older_tokenizer = snapshot(TOKENIZER_WHISPER_REPO, "older");
-        let newer_tokenizer = snapshot(TOKENIZER_WHISPER_REPO, "newer");
-        create_complete_whisper_model(&older_tokenizer);
-        create_complete_whisper_model(&newer_tokenizer);
-        let mut incomplete_tokenizer =
-            tokenizers::Tokenizer::new(tokenizers::models::bpe::BPE::default());
-        incomplete_tokenizer
-            .add_special_tokens([
-                tokenizers::AddedToken::from("<|startoftranscript|>", true),
-                tokenizers::AddedToken::from("<|endoftext|>", true),
-            ])
-            .expect("add fixture special tokens");
-        incomplete_tokenizer
-            .save(newer_tokenizer.join("tokenizer.json"), false)
-            .unwrap();
-        set_modified(&older_tokenizer, 10);
-        set_modified(&newer_tokenizer, 20);
-        let architecture =
-            crate::whisper_weights::load_whisper_architecture(&older_model.join("config.json"))
-                .unwrap();
-        assert_eq!(
-            find_cached_whisper_tokenizer(architecture),
-            Some(older_tokenizer)
-        );
-    }
-
-    /// Cached tokenizer repair preserves an already-valid installed model pair.
-    #[test]
-    #[serial]
-    fn cached_tokenizer_completion_preserves_valid_installed_pair() {
-        use std::os::unix::fs::MetadataExt as _;
-
-        let temp_dir = TempDir::new().unwrap();
-        let cache = temp_dir.path().join("cache");
-        let home = temp_dir.path().join("home");
-        let destination = temp_dir.path().join("destination");
-        create_complete_whisper_model(&destination);
-        fs::remove_file(destination.join("tokenizer.json")).unwrap();
-
-        let model_snapshot = cache
-            .join("models--mlx-community--whisper-large-v3-turbo")
-            .join("snapshots")
-            .join("model-pair");
-        create_complete_whisper_model(&model_snapshot);
-
-        let tokenizer_snapshot = cache
-            .join("models--openai--whisper-large-v3-turbo")
-            .join("snapshots")
-            .join("tokenizer-only");
-        fs::create_dir_all(&tokenizer_snapshot).unwrap();
-        fs::write(
-            tokenizer_snapshot.join("tokenizer.json"),
-            include_bytes!("../../tests/fixtures/whisper_tokenizer.json"),
-        )
-        .unwrap();
-
-        let _home = EnvGuard::set("HOME", &home);
-        let _cache = EnvGuard::set("CODESCRIBE_HF_CACHE", &cache);
-        let _hf_home = EnvGuard::remove("HF_HOME");
-        let _hf_hub = EnvGuard::remove("HF_HUB_CACHE");
-        let _huggingface_hub = EnvGuard::remove("HUGGINGFACE_HUB_CACHE");
-
-        let config_before = fs::read(destination.join("config.json")).unwrap();
-        let weights_before = fs::read(destination.join("model.safetensors")).unwrap();
-        let config_inode = fs::metadata(destination.join("config.json")).unwrap().ino();
-        let weights_inode = fs::metadata(destination.join("model.safetensors"))
-            .unwrap()
-            .ino();
-        let weight_partial_sentinel = destination.join("model.safetensors.partial");
-        fs::create_dir(&weight_partial_sentinel).unwrap();
-
-        assert_eq!(find_cached_default_model_pair(), Some(model_snapshot));
-        assert!(complete_default_model_from_warm_cache(&destination).unwrap());
-        validate_whisper_model_bundle(&destination).unwrap();
-        assert_eq!(
-            fs::read(destination.join("config.json")).unwrap(),
-            config_before
-        );
-        assert_eq!(
-            fs::read(destination.join("model.safetensors")).unwrap(),
-            weights_before
-        );
-        assert_eq!(
-            fs::metadata(destination.join("config.json")).unwrap().ino(),
-            config_inode
-        );
-        assert_eq!(
-            fs::metadata(destination.join("model.safetensors"))
-                .unwrap()
-                .ino(),
-            weights_inode
-        );
-        assert!(weight_partial_sentinel.is_dir());
-    }
-
-    /// A downloaded checksum mismatch is never promoted to the final mel path.
-    #[test]
-    fn corrupt_download_is_removed_before_promotion() {
-        use std::io::{Read as _, Write as _};
-        use std::net::TcpListener;
-
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
-        let server = std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = [0_u8; 1024];
-            let _ = stream.read(&mut request);
-            stream
-                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 7\r\n\r\ncorrupt")
-                .unwrap();
-        });
-
-        let temp_dir = TempDir::new().unwrap();
-        let mel = temp_dir.path().join("mel_filters.npz");
-        let client = reqwest::blocking::Client::new();
-        let mut progress = |_name: &str, _done: u64, _total: Option<u64>| {};
-        let result = download_url_file(
-            &client,
-            &format!("http://{address}/mel_filters.npz"),
-            "mel_filters.npz",
-            &mel,
-            &mut progress,
-            &|| false,
-        );
-        server.join().unwrap();
-
-        assert!(result.is_err());
-        assert!(!mel.exists(), "corrupt download must not be promoted");
-        assert!(
-            !partial_path(&mel).exists(),
-            "failed partial must be removed"
-        );
-    }
-
     /// Complete `CODESCRIBE_MODEL_PATH` wins over the bundled default tier.
     #[test]
     #[serial]
@@ -2479,26 +2347,29 @@ mod tests {
         ]
     }
 
-    /// Incomplete env override does not stick; empty tiers error instead.
+    /// An unusable env override is refused even when another tier would
+    /// resolve: the operator named a model, and no other one may answer.
     #[test]
     #[serial]
-    fn resolve_runtime_whisper_model_path_skips_incomplete_env_override() {
+    fn resolve_runtime_whisper_model_path_refuses_unusable_env_override() {
         let temp_dir = TempDir::new().unwrap();
         let incomplete_env = temp_dir.path().join("env-incomplete");
         std::fs::create_dir_all(&incomplete_env).unwrap();
         std::fs::write(incomplete_env.join("tokenizer.json"), "{}").unwrap();
 
-        let empty_models_dir = temp_dir.path().join("empty-models");
-        std::fs::create_dir_all(&empty_models_dir).unwrap();
+        let models_dir = temp_dir.path().join("models");
+        create_complete_whisper_model(&models_dir.join(DEFAULT_MODEL));
 
         let _hf_isolation = isolate_from_real_hf_cache(temp_dir.path());
         let _env_override = EnvGuard::set("CODESCRIBE_MODEL_PATH", &incomplete_env);
-        let _models_dir = EnvGuard::set("CODESCRIBE_MODELS_DIR", &empty_models_dir);
+        let _models_dir = EnvGuard::set("CODESCRIBE_MODELS_DIR", &models_dir);
 
-        let result = resolve_runtime_whisper_model_path(Some(DEFAULT_MODEL));
+        let error = resolve_runtime_whisper_model_path(Some(DEFAULT_MODEL))
+            .expect_err("a usable default must not answer for an unusable explicit path");
+        let message = format!("{error:#}");
         assert!(
-            result.is_err(),
-            "incomplete env override plus empty downstream tiers must fail loudly, got {result:?}"
+            message.contains("CODESCRIBE_MODEL_PATH") && message.contains("env-incomplete"),
+            "the refusal names the variable and the path, got: {message}"
         );
     }
 
@@ -2536,81 +2407,463 @@ mod tests {
         assert_eq!(returned, phantom);
     }
 
-    /// A cancelled transfer stops mid-body, promotes nothing and leaves no partial.
+    // ── The default model's two homes: the Hugging Face cache first, the
+    //    models directory as the additional place.
+
+    const FIXTURE_COMMIT: &str = "41f01f3fe87f28c78e2fbf8b568835947dd65ed9";
+
+    /// A HOME that holds nothing, an empty hub selected as the cache, and a
+    /// models directory. Nothing of the developer's machine is visible.
+    struct DefaultModelHome {
+        hub: PathBuf,
+        models: PathBuf,
+        _guards: Vec<EnvGuard>,
+    }
+
+    fn default_model_home(temp: &Path) -> DefaultModelHome {
+        let home = temp.join("home");
+        let hub = temp.join("hub");
+        let models = home.join(".codescribe").join("models");
+        fs::create_dir_all(&hub).unwrap();
+        fs::create_dir_all(&models).unwrap();
+        let guards = vec![
+            EnvGuard::set("HOME", &home),
+            EnvGuard::set("CODESCRIBE_HF_CACHE", &hub),
+            EnvGuard::remove("HUGGINGFACE_HUB_CACHE"),
+            EnvGuard::remove("HF_HUB_CACHE"),
+            EnvGuard::remove("HF_HOME"),
+            // Named explicitly: the unset lookup also tries directories
+            // relative to the test binary and the working directory.
+            EnvGuard::set("CODESCRIBE_MODELS_DIR", &models),
+            EnvGuard::remove("CODESCRIBE_MODEL_PATH"),
+            EnvGuard::remove("LOCAL_MODEL"),
+        ];
+        DefaultModelHome {
+            hub,
+            models,
+            _guards: guards,
+        }
+    }
+
+    /// The default MLX Q8 repository as `hf download` leaves it: blobs, and a
+    /// snapshot of relative links to them, including pinned `mel_filters.npz`.
+    fn default_mlx_q8_snapshot_in_hub(hub: &Path) -> PathBuf {
+        let repo = hub.join("models--LibraxisAI--whisper-large-v3-turbo-mlx-q8");
+        let snapshot = repo.join("snapshots").join(FIXTURE_COMMIT);
+        let blobs = repo.join("blobs");
+        fs::create_dir_all(&snapshot).unwrap();
+        let mel_donor = hub.join("_mel_donor");
+        create_complete_whisper_model(&mel_donor);
+        let mel_bytes = fs::read(mel_donor.join("mel_filters.npz")).unwrap();
+        fs::remove_dir_all(&mel_donor).unwrap();
+        crate::whisper_weights::affine_tests::write_bundle(&snapshot, 8, 32);
+        fs::write(snapshot.join("mel_filters.npz"), mel_bytes).unwrap();
+        fs::create_dir_all(&blobs).unwrap();
+        for (index, entry) in fs::read_dir(&snapshot).unwrap().enumerate() {
+            let file = entry.unwrap().path();
+            let etag = hex::encode([index as u8 + 1; 20]);
+            fs::rename(&file, blobs.join(&etag)).unwrap();
+            std::os::unix::fs::symlink(Path::new("../../blobs").join(etag), &file).unwrap();
+        }
+        fs::create_dir_all(repo.join("refs")).unwrap();
+        fs::write(repo.join("refs").join("main"), FIXTURE_COMMIT).unwrap();
+        snapshot
+    }
+
+    /// An OpenAI Transformers repository as `hf download` leaves it: blobs, and a
+    /// snapshot of relative links to them. No `mel_filters.npz`.
+    fn openai_snapshot_in_hub(hub: &Path) -> PathBuf {
+        let repo = hub.join("models--openai--whisper-large-v3-turbo");
+        let snapshot = repo.join("snapshots").join(FIXTURE_COMMIT);
+        let blobs = repo.join("blobs");
+        crate::whisper_weights::write_transformers_bundle(&snapshot);
+        fs::write(
+            snapshot.join("generation_config.json"),
+            r#"{"alignment_heads": [[0, 0]]}"#,
+        )
+        .unwrap();
+        fs::create_dir_all(&blobs).unwrap();
+        for (index, entry) in fs::read_dir(&snapshot).unwrap().enumerate() {
+            let file = entry.unwrap().path();
+            let etag = hex::encode([index as u8 + 1; 20]);
+            fs::rename(&file, blobs.join(&etag)).unwrap();
+            std::os::unix::fs::symlink(Path::new("../../blobs").join(etag), &file).unwrap();
+        }
+        fs::create_dir_all(repo.join("refs")).unwrap();
+        fs::write(repo.join("refs").join("main"), FIXTURE_COMMIT).unwrap();
+        snapshot
+    }
+
+    fn canonical(path: impl AsRef<Path>) -> PathBuf {
+        path.as_ref().canonicalize().unwrap()
+    }
+
+    /// The catalog once every cache root has been read.
+    fn settled_catalog(configured: Option<&str>) -> Vec<WhisperModelOption> {
+        let started = Instant::now();
+        loop {
+            let catalog = whisper_model_options(configured);
+            if !catalog.discovery_pending {
+                return catalog.options;
+            }
+            assert!(
+                started.elapsed() < Duration::from_secs(5),
+                "cache discovery never settled"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
     #[test]
-    fn cancelled_download_removes_its_partial_and_reports_cancellation() {
-        use std::io::{Read as _, Write as _};
-        use std::net::TcpListener;
+    #[serial]
+    fn default_model_resolves_from_an_mlx_q8_snapshot_in_the_hf_cache() {
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let snapshot = default_mlx_q8_snapshot_in_hub(&home.hub);
+        assert!(snapshot.join("mel_filters.npz").exists());
 
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
-        let server = std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = [0_u8; 1024];
-            let _ = stream.read(&mut request);
-            // The client stops reading; a refused write is the expected end.
-            let _ =
-                stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 16\r\n\r\nsixteen bytes!!!");
-        });
+        for configured in [
+            None,
+            Some(DEFAULT_MODEL),
+            Some("libraxisai/whisper-large-v3-turbo-mlx-q8"),
+        ] {
+            let resolved = resolve_runtime_whisper_model_path(configured).unwrap();
+            assert_eq!(canonical(resolved), canonical(&snapshot), "{configured:?}");
+        }
+        let status = whisper_model_status();
+        assert!(status.available);
+        assert_eq!(canonical(status.path.unwrap()), canonical(&snapshot));
+        assert_eq!(status.repo, DEFAULT_WHISPER_REPO);
 
-        let temp_dir = TempDir::new().unwrap();
-        let mel = temp_dir.path().join("mel_filters.npz");
-        let client = reqwest::blocking::Client::new();
-        let mut progress = |_name: &str, _done: u64, _total: Option<u64>| {};
-        // False once, so the transfer starts and is stopped between chunks.
-        let polls = std::cell::Cell::new(0_u32);
-        let result = download_url_file(
-            &client,
-            &format!("http://{address}/mel_filters.npz"),
-            "mel_filters.npz",
-            &mel,
-            &mut progress,
-            &|| {
-                let seen = polls.get();
-                polls.set(seen + 1);
-                seen > 0
-            },
+        let rows = settled_catalog(Some(DEFAULT_MODEL));
+        let row = rows
+            .iter()
+            .find(|row| row.source == "hf_cache")
+            .unwrap_or_else(|| panic!("no cache row in {rows:?}"));
+        assert!(row.usable && row.active, "{row:?}");
+        assert_eq!(row.id, DEFAULT_MODEL);
+        assert!(row.label.contains("Q8"), "{row:?}");
+        assert_eq!(PathBuf::from(&row.path), canonical(&snapshot));
+    }
+
+    #[test]
+    #[serial]
+    fn openai_fp16_snapshot_remains_selectable_in_the_hf_cache() {
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let snapshot = openai_snapshot_in_hub(&home.hub);
+        assert!(!snapshot.join("mel_filters.npz").exists());
+
+        let resolved =
+            resolve_runtime_whisper_model_path(Some("openai/whisper-large-v3-turbo")).unwrap();
+        assert_eq!(canonical(resolved), canonical(&snapshot));
+        // Selecting the missing default does not borrow availability from OpenAI FP16.
+        assert!(!whisper_model_status_for(Some(DEFAULT_WHISPER_REPO)).available);
+        let fp16_status = whisper_model_status_for(Some("openai/whisper-large-v3-turbo"));
+        assert!(fp16_status.available);
+        assert_eq!(fp16_status.repo, "openai/whisper-large-v3-turbo");
+    }
+
+    /// An installation made before the cache became the default: its model
+    /// stays ready and a download request fetches nothing.
+    #[test]
+    #[serial]
+    fn mlx_bundle_in_the_models_directory_is_ready_without_a_download() {
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let installed = home.models.join(DEFAULT_MODEL);
+        create_complete_whisper_model(&installed);
+        assert!(installed.join("mel_filters.npz").is_file());
+
+        for configured in [None, Some(DEFAULT_MODEL)] {
+            let resolved = resolve_runtime_whisper_model_path(configured).unwrap();
+            assert_eq!(resolved, canonical(&installed), "{configured:?}");
+        }
+        let status = whisper_model_status();
+        assert!(status.available);
+        assert_eq!(status.path.as_deref(), canonical(&installed).to_str());
+
+        // Port 1 answers nothing: reaching the network would fail the call.
+        let downloaded =
+            download_default_whisper_model_from("http://127.0.0.1:1", |_, _, _| {}, &|| false)
+                .unwrap();
+        assert_eq!(downloaded, canonical(&installed));
+        assert_eq!(fs::read_dir(&home.hub).unwrap().count(), 0);
+
+        let rows = settled_catalog(Some(DEFAULT_MODEL));
+        let row = rows.iter().find(|row| row.source == "models_dir").unwrap();
+        assert!(row.usable && row.active, "{row:?}");
+        assert_eq!(row.id, DEFAULT_MODEL);
+    }
+
+    /// A ref and a snapshot that never received its files, as an interrupted
+    /// `hf download` leaves them, do not hide the installed model.
+    #[test]
+    #[serial]
+    fn unfinished_default_snapshot_in_the_cache_does_not_hide_the_installed_model() {
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let installed = home.models.join(DEFAULT_MODEL);
+        create_complete_whisper_model(&installed);
+        let repo = home
+            .hub
+            .join("models--LibraxisAI--whisper-large-v3-turbo-mlx-q8");
+        let empty = repo.join("snapshots").join(FIXTURE_COMMIT);
+        fs::create_dir_all(&empty).unwrap();
+        fs::create_dir_all(repo.join("refs")).unwrap();
+        fs::write(repo.join("refs").join("main"), FIXTURE_COMMIT).unwrap();
+
+        assert_eq!(
+            resolve_runtime_whisper_model_path(Some(DEFAULT_MODEL)).unwrap(),
+            canonical(&installed)
         );
-        let _ = server.join();
-
-        let error = result.expect_err("a cancelled transfer must not report success");
-        assert!(
-            is_whisper_download_cancelled(&error),
-            "cancellation must be distinguishable from a failure, got: {error:#}"
+        // A tokenizer alone, as older releases cached it from this repository.
+        fs::write(
+            empty.join("tokenizer.json"),
+            fs::read(installed.join("tokenizer.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            resolve_runtime_whisper_model_path(Some(DEFAULT_MODEL)).unwrap(),
+            canonical(&installed)
         );
-        assert!(!mel.exists(), "a cancelled download must promote nothing");
+        assert!(whisper_model_status().available);
+
+        // Without the installed model the same cache state reads as "not
+        // installed", with the guidance, not as a broken path.
+        fs::remove_dir_all(&installed).unwrap();
+        let error = resolve_runtime_whisper_model_path(Some(DEFAULT_MODEL)).unwrap_err();
         assert!(
-            !partial_path(&mel).exists(),
-            "a cancelled download must leave no partial file"
+            format!("{error:#}").contains("Settings → Dictation"),
+            "{error:#}"
+        );
+        assert!(!whisper_model_status().available);
+    }
+
+    #[test]
+    #[serial]
+    fn hf_cache_wins_when_the_default_model_is_in_both_places() {
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let installed = home.models.join(DEFAULT_MODEL);
+        create_complete_whisper_model(&installed);
+        let snapshot = default_mlx_q8_snapshot_in_hub(&home.hub);
+
+        for configured in [None, Some(DEFAULT_MODEL)] {
+            let resolved = resolve_runtime_whisper_model_path(configured).unwrap();
+            assert_eq!(canonical(resolved), canonical(&snapshot), "{configured:?}");
+        }
+
+        let rows = settled_catalog(Some(DEFAULT_MODEL));
+        let cached = rows.iter().find(|row| row.source == "hf_cache").unwrap();
+        let local = rows.iter().find(|row| row.source == "models_dir").unwrap();
+        assert!(cached.usable && cached.active, "{cached:?}");
+        assert_eq!(cached.id, DEFAULT_MODEL);
+        assert!(local.usable && !local.active, "{local:?}");
+        // The additional copy stays selectable: its id names exactly it.
+        assert_ne!(local.id, DEFAULT_MODEL);
+        assert_eq!(
+            resolve_runtime_whisper_model_path(Some(&local.id)).unwrap(),
+            canonical(&installed)
         );
     }
 
-    /// Reading the status drops a `.partial` stranded next to a complete model.
+    /// The production download against a local stand-in for the endpoint:
+    /// the default MLX Q8 model lands in the selected hub and is loaded by the runtime.
     #[test]
     #[serial]
-    fn whisper_model_status_drops_a_partial_left_next_to_a_complete_model() {
-        let temp_dir = TempDir::new().unwrap();
-        let models_dir = temp_dir.path().join("models");
-        let model = models_dir.join(DEFAULT_MODEL);
-        create_complete_whisper_model(&model);
-        let stale = model.join("weights.safetensors.partial");
-        fs::write(&stale, b"half a download").unwrap();
-        let foreign_directory = model.join("tokenizer.json.partial");
-        fs::create_dir(&foreign_directory).unwrap();
+    fn download_puts_the_default_model_in_the_hf_cache_and_the_resolver_finds_it() {
+        use crate::hf_hub_download::test_hub::{MockHub, Served};
 
-        let _models_dir = EnvGuard::set("CODESCRIBE_MODELS_DIR", &models_dir);
-        let _env_override = EnvGuard::remove("CODESCRIBE_MODEL_PATH");
-        let _hf_cache = EnvGuard::remove("CODESCRIBE_HF_CACHE");
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let source = temp.path().join("source");
+        fs::create_dir_all(&source).unwrap();
+        let donor = temp.path().join("mel_donor");
+        create_complete_whisper_model(&donor);
+        crate::whisper_weights::affine_tests::write_bundle(&source, 8, 32);
+        fs::copy(
+            donor.join("mel_filters.npz"),
+            source.join("mel_filters.npz"),
+        )
+        .unwrap();
+        let body = |name: &str| fs::read(source.join(name)).unwrap();
+        let files = HashMap::from([
+            ("config.json", Served::small(1, &body("config.json"))),
+            ("tokenizer.json", Served::small(2, &body("tokenizer.json"))),
+            (
+                "mel_filters.npz",
+                Served::small(3, &body("mel_filters.npz")),
+            ),
+            (
+                "weights.safetensors",
+                Served::lfs(&body("weights.safetensors")),
+            ),
+        ]);
+        let hub = MockHub::start(FIXTURE_COMMIT, files);
+        assert!(!whisper_model_status().available);
 
-        let status = whisper_model_status();
+        let mlx_profile = WhisperCatalogProfile {
+            repo: DEFAULT_WHISPER_REPO,
+            label: "MLX Q8 Fixture",
+            mel_bins: 80,
+            decoder_layers: 1,
+            download_bytes: 0,
+            files: WHISPER_CATALOG[0].files,
+            quantization_bits: Some(8),
+        };
+        let seen = std::cell::RefCell::new(Vec::new());
+        let downloaded = download_catalog_profile_from(
+            &hub.endpoint,
+            &mlx_profile,
+            |file, _, _| {
+                if seen.borrow().last().map(String::as_str) != Some(file) {
+                    seen.borrow_mut().push(file.to_string());
+                }
+            },
+            &|| false,
+        )
+        .unwrap();
 
-        assert!(status.available);
-        assert!(!stale.exists(), "a stale partial must be dropped");
-        assert!(
-            foreign_directory.is_dir(),
-            "only regular partial files are removed"
+        let repo = home
+            .hub
+            .join("models--LibraxisAI--whisper-large-v3-turbo-mlx-q8");
+        assert_eq!(downloaded, repo.join("snapshots").join(FIXTURE_COMMIT));
+        assert_eq!(
+            fs::read_to_string(repo.join("refs").join("main")).unwrap(),
+            FIXTURE_COMMIT
         );
-        assert_eq!(status.models_dir, display_with_home_tilde(&models_dir));
+        assert_eq!(*seen.borrow(), WHISPER_CATALOG[0].files);
+        assert!(
+            hub.requests().iter().all(|line| {
+                line.contains("/LibraxisAI/whisper-large-v3-turbo-mlx-q8/resolve/")
+            }),
+            "one repository only: {:?}",
+            hub.requests()
+        );
+        assert_eq!(
+            canonical(resolve_runtime_whisper_model_path(Some(DEFAULT_MODEL)).unwrap()),
+            canonical(&downloaded)
+        );
+        let status = whisper_model_status();
+        assert!(status.available);
+        assert_eq!(status.models_dir, display_with_home_tilde(&home.hub));
+        assert_eq!(fs::read_dir(&home.models).unwrap().count(), 0);
+    }
+
+    /// A catalog entry with the dimensions of the Transformers test bundle, so a download
+    /// of the fixture passes the catalog check under any Transformers repository name.
+    fn fixture_profile(repo: &'static str) -> WhisperCatalogProfile {
+        WhisperCatalogProfile {
+            repo,
+            label: "Fixture",
+            mel_bins: 80,
+            decoder_layers: 1,
+            download_bytes: 0,
+            files: &CATALOG_WHISPER_FILES,
+            quantization_bits: None,
+        }
+    }
+
+    fn fixture_hub() -> crate::hf_hub_download::test_hub::MockHub {
+        use crate::hf_hub_download::test_hub::{MockHub, Served};
+
+        let source = TempDir::new().unwrap();
+        crate::whisper_weights::write_transformers_bundle(source.path());
+        let body = |name: &str| fs::read(source.path().join(name)).unwrap();
+        MockHub::start(
+            FIXTURE_COMMIT,
+            HashMap::from([
+                ("config.json", Served::small(1, &body("config.json"))),
+                (
+                    "generation_config.json",
+                    Served::small(2, br#"{"alignment_heads": [[0, 0]]}"#),
+                ),
+                ("tokenizer.json", Served::small(3, &body("tokenizer.json"))),
+                ("model.safetensors", Served::lfs(&body("model.safetensors"))),
+            ]),
+        )
+    }
+
+    /// The selection decides which model the status describes: a downloaded
+    /// catalog model is available although the default was never fetched.
+    #[test]
+    #[serial]
+    fn a_downloaded_catalog_model_is_available_without_the_default() {
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let hub = fixture_hub();
+        let selection = "openai/whisper-large-v3";
+
+        let downloaded = download_catalog_profile_from(
+            &hub.endpoint,
+            &fixture_profile(selection),
+            |_, _, _| {},
+            &|| false,
+        )
+        .unwrap();
+
+        assert_eq!(
+            downloaded,
+            home.hub
+                .join("models--openai--whisper-large-v3")
+                .join("snapshots")
+                .join(FIXTURE_COMMIT)
+        );
+        assert!(!whisper_model_status().available);
+        let status = whisper_model_status_for(Some(selection));
+        assert!(status.available);
+        assert_eq!(status.path.map(canonical), Some(canonical(&downloaded)));
+        assert_eq!(status.repo, selection);
+        assert_eq!(status.model_id, "whisper-large-v3");
+        assert_eq!(status.size_hint, "~3.1 GB");
+    }
+
+    /// A repository that no longer holds the model its entry describes is
+    /// refused before anything is installed.
+    #[test]
+    #[serial]
+    fn a_download_that_differs_from_its_catalog_entry_installs_nothing() {
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let hub = fixture_hub();
+        let selection = "openai/whisper-large-v3";
+        let profile = WhisperCatalogProfile {
+            decoder_layers: 32,
+            ..fixture_profile(selection)
+        };
+
+        let error = download_catalog_profile_from(&hub.endpoint, &profile, |_, _, _| {}, &|| false)
+            .unwrap_err();
+
+        let message = format!("{error:#}");
+        assert!(message.contains("1 decoder layers"), "{message}");
+        assert!(!is_whisper_download_cancelled(&error));
+        let repo = home.hub.join("models--openai--whisper-large-v3");
+        assert!(!repo.join("refs").join("main").exists());
+        assert!(!repo.join("snapshots").join(FIXTURE_COMMIT).exists());
+        assert!(!whisper_model_status_for(Some(selection)).available);
+    }
+
+    /// A stop requested by the user is reported as such, not as a failure.
+    #[test]
+    #[serial]
+    fn cancelled_download_reports_cancellation_and_installs_nothing() {
+        use crate::hf_hub_download::test_hub::{MockHub, Served};
+
+        let temp = TempDir::new().unwrap();
+        let home = default_model_home(temp.path());
+        let hub = MockHub::start(
+            FIXTURE_COMMIT,
+            HashMap::from([("config.json", Served::small(1, b"{}"))]),
+        );
+
+        let error =
+            download_default_whisper_model_from(&hub.endpoint, |_, _, _| {}, &|| true).unwrap_err();
+
+        assert!(is_whisper_download_cancelled(&error), "{error:#}");
+        assert_eq!(fs::read_dir(&home.hub).unwrap().count(), 0);
+        assert!(!whisper_model_status().available);
     }
 
     /// Status surface advertises default model id, repo, and size-hint shape.
@@ -2693,5 +2946,157 @@ mod tests {
         assert_eq!(rows[0].path, "first");
         assert!(!rows[0].usable);
         assert_eq!(rows[0].reason.as_deref(), Some("invalid bundle"));
+    }
+
+    #[test]
+    fn whisper_catalog_profile_matches_case_insensitively() {
+        let turbo_q8 = whisper_catalog_profile("libraxisai/WHISPER-large-v3-turbo-mlx-q8").unwrap();
+        assert_eq!(turbo_q8.repo, DEFAULT_WHISPER_REPO);
+        assert_eq!(turbo_q8.mel_bins, 128);
+        assert_eq!(turbo_q8.decoder_layers, 4);
+        assert_eq!(turbo_q8.quantization_bits, Some(8));
+        assert_eq!(turbo_q8.download_bytes, 913_683_718);
+        assert_eq!(turbo_q8.files, &MLX_WHISPER_FILES);
+
+        let lv3_q8 = whisper_catalog_profile("libraxisai/whisper-large-v3-mlx-q8").unwrap();
+        assert_eq!(lv3_q8.repo, "LibraxisAI/whisper-large-v3-mlx-q8");
+        assert_eq!(lv3_q8.mel_bins, 128);
+        assert_eq!(lv3_q8.decoder_layers, 32);
+        assert_eq!(lv3_q8.quantization_bits, Some(8));
+        assert_eq!(lv3_q8.download_bytes, 1_740_790_320);
+        assert_eq!(lv3_q8.files, &MLX_WHISPER_FILES);
+
+        let lv3_q4 =
+            whisper_catalog_profile("libraxisai/whisper-large-v3-mlx-gptq-hessian-q4").unwrap();
+        assert_eq!(
+            lv3_q4.repo,
+            "LibraxisAI/whisper-large-v3-mlx-GPTQ-Hessian-q4"
+        );
+        assert_eq!(lv3_q4.mel_bins, 128);
+        assert_eq!(lv3_q4.decoder_layers, 32);
+        assert_eq!(lv3_q4.quantization_bits, Some(4));
+        assert_eq!(lv3_q4.download_bytes, 973_591_027);
+        assert_eq!(lv3_q4.files, &MLX_WHISPER_FILES);
+
+        let fp16_turbo = whisper_catalog_profile("OPENAI/whisper-large-v3-turbo").unwrap();
+        assert_eq!(fp16_turbo.repo, "openai/whisper-large-v3-turbo");
+        assert_eq!(fp16_turbo.mel_bins, 128);
+        assert_eq!(fp16_turbo.decoder_layers, 4);
+        assert_eq!(fp16_turbo.quantization_bits, None);
+        assert_eq!(fp16_turbo.download_bytes, 1_617_824_864);
+        assert_eq!(fp16_turbo.files, &CATALOG_WHISPER_FILES);
+
+        let fp16_v3 = whisper_catalog_profile("OPENAI/whisper-large-v3").unwrap();
+        assert_eq!(fp16_v3.repo, "openai/whisper-large-v3");
+        assert_eq!(fp16_v3.mel_bins, 128);
+        assert_eq!(fp16_v3.decoder_layers, 32);
+        assert_eq!(fp16_v3.quantization_bits, None);
+        assert_eq!(fp16_v3.download_bytes, 3_087_130_976);
+        assert_eq!(fp16_v3.files, &CATALOG_WHISPER_FILES);
+
+        assert!(
+            whisper_catalog_profile("LibraxisAI/whisper-large-v3-turbo-mlx-GPTQ-Hessian-q4")
+                .is_none()
+        );
+        assert!(whisper_catalog_profile("openai/whisper-small").is_none());
+    }
+
+    #[test]
+    #[serial]
+    fn curated_whisper_catalog_profiles_are_offered_for_download() {
+        let temp = TempDir::new().unwrap();
+        let _home = default_model_home(temp.path());
+
+        let rows = settled_catalog(Some(DEFAULT_MODEL));
+        let offered: Vec<&WhisperModelOption> =
+            rows.iter().filter(|row| row.source == "catalog").collect();
+        let ids: Vec<&str> = offered.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(ids.len(), WHISPER_CATALOG.len(), "{rows:?}");
+        assert_eq!(
+            ids,
+            vec![
+                DEFAULT_MODEL,
+                "LibraxisAI/whisper-large-v3-mlx-q8",
+                "LibraxisAI/whisper-large-v3-mlx-GPTQ-Hessian-q4",
+                "openai/whisper-large-v3-turbo",
+                "openai/whisper-large-v3",
+            ]
+        );
+        for row in &offered {
+            assert!(!row.usable && !row.active && row.path.is_empty(), "{row:?}");
+        }
+    }
+
+    #[test]
+    fn whisper_display_label_formats_mlx_and_precision_without_duplication() {
+        assert_eq!(
+            whisper_display_label("whisper-large-v3-turbo-mlx-GPTQ-Hessian-q4", Some("Q4")),
+            "Large v3 Turbo MLX GPTQ Hessian · Q4"
+        );
+        assert_eq!(
+            whisper_display_label("whisper-large-v3-turbo-mlx-q8", Some("Q8")),
+            "Large v3 Turbo MLX · Q8"
+        );
+        assert_eq!(
+            whisper_display_label("whisper-large-v3-turbo-pl-bigos-mlx-q8", Some("Q8")),
+            "Large v3 Turbo PL Bigos MLX · Q8"
+        );
+        assert_eq!(
+            whisper_display_label("openai/whisper-large-v3-turbo", Some("FP16")),
+            "Large v3 Turbo · FP16"
+        );
+    }
+
+    #[test]
+    fn bare_catalog_reference_resolves_to_selectable_option_id_without_masking_refusals() {
+        let installed_openai = WhisperModelOption {
+            id: "openai/whisper-large-v3-turbo".to_string(),
+            label: "Large v3 Turbo · FP16".to_string(),
+            path: "/cache/openai-turbo".to_string(),
+            source: "hf_cache".to_string(),
+            usable: true,
+            reason: None,
+            active: true,
+        };
+        let default_alias = WhisperModelOption {
+            id: DEFAULT_MODEL.to_string(),
+            label: "Large v3 Turbo MLX · Q8".to_string(),
+            path: String::new(),
+            source: "catalog".to_string(),
+            usable: false,
+            reason: None,
+            active: false,
+        };
+        let refused_custom = WhisperModelOption {
+            id: "/broken/custom-model".to_string(),
+            label: "Broken".to_string(),
+            path: "/broken/custom-model".to_string(),
+            source: "configured_path".to_string(),
+            usable: false,
+            reason: Some("missing weights".to_string()),
+            active: false,
+        };
+        let options = vec![installed_openai, default_alias, refused_custom];
+
+        assert_eq!(
+            canonical_whisper_selection("whisper-large-v3-turbo", &options),
+            "openai/whisper-large-v3-turbo"
+        );
+        assert_eq!(
+            canonical_whisper_selection("OPENAI/WHISPER-LARGE-V3-TURBO", &options),
+            "openai/whisper-large-v3-turbo"
+        );
+        assert_eq!(
+            canonical_whisper_selection(DEFAULT_MODEL, &options),
+            DEFAULT_MODEL
+        );
+        assert_eq!(
+            canonical_whisper_selection("libraxisai/whisper-large-v3-turbo-mlx-q8", &options),
+            DEFAULT_MODEL
+        );
+        assert_eq!(
+            canonical_whisper_selection("/broken/custom-model", &options),
+            "/broken/custom-model"
+        );
     }
 }

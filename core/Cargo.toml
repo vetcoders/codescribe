@@ -50,6 +50,10 @@ candle-transformers = { version = "0.11", features = ["metal"] }
 # Planned real FFT for the Whisper log-mel front end (see stt/whisper/mel.rs).
 realfft = "3.5"
 candle-nn = "0.11"
+# Fused Whisper kernels (stt/whisper/metal_kernels.rs) compile their own Metal
+# library and encode through Candle's command encoder; same versions Candle uses.
+candle-metal-kernels = "0.11"
+objc2-metal = "0.3"
 tokenizers = "0.23"
 indicatif = "0.18"
 zip = "8.6"
